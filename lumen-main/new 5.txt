@@ -1,0 +1,7 @@
+
+
+Good morning. Today we’re demonstrating Lumen.
+
+Today, crafting a verified Splunk detection and its corresponding SOC triage playbook takes about 3 engineering hours—costing roughly $600 per rule. While public LLMs exist, they hallucinate because they don't know your environment's props, transforms, or indexes—and defense compliance prohibits sending proprietary logs to external clouds.
+
+Lumen solves this by grounding an enterprise LM AI agent in our local Splunk configurations inside a strictly air-gapped 5-tool sandbox. It ingests your actual inputs, maps coverage gaps against MITRE ATT&CK, authors tuned SPL, generates analyst playbooks, and packages deployable Splunk apps with synthetic tests.

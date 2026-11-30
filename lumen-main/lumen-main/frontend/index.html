@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumen - Detection Engineering Workspace</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- ====================================================================
+       VIEW 1: FIRST-TIME SETUP WIZARD (TURBINE CASCADE AESTHETIC)
+       Ultra-flat, abstract, minimal, low-contrast soft matte UI
+  ===================================================================== -->
+  <div id="wizard-view" class="wizard-viewport hidden">
+    <button type="button" id="btn-wizard-back" class="wizard-back-btn">&larr; back to workspace</button>
+
+    <!-- Top minimal step history blades (completed steps recede above active plane) -->
+    <div id="turbine-top-stack" class="turbine-top-stack"></div>
+
+    <!-- Active Stage Container -->
+    <div class="turbine-stage-wrapper">
+
+      <!-- STEP 1: API KEY -->
+      <section id="wizard-step-1" class="turbine-active-plane" data-step="1">
+        <div class="minimal-step-content step-1-layout">
+          <div class="wizard-kicker">SETUP 01 / 03</div>
+          <h1 class="wizard-heading">Connect Lumen</h1>
+          <p class="wizard-copy">Connect the approved LM AI agent used to generate and tailor Splunk detections.</p>
+          <label for="wiz-api-key" class="minimal-prompt-label">LM AI bearer token</label>
+          <div class="capsule-input-row">
+            <input
+              id="wiz-api-key"
+              type="password"
+              class="capsule-input"
+              placeholder="Paste token"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="wiz-step1-next" class="capsule-advance-btn" title="Continue" disabled>
+              <span>&rarr;</span>
+            </button>
+          </div>
+          <label for="wiz-agent-id" class="minimal-prompt-label wizard-org-label">Agent ID</label>
+          <input id="wiz-agent-id" class="wizard-org-input" type="text" value="2f715717-3eba-4f20-895b-2a98784628da" spellcheck="false" />
+          <label for="wiz-organization" class="minimal-prompt-label wizard-org-label">Organization</label>
+          <input id="wiz-organization" class="wizard-org-input" type="text" placeholder="Enter organization" spellcheck="false" />
+
+          <div class="minimal-sub-options">
+            <button id="toggle-api-overrides" type="button" class="text-whisper-btn">advanced endpoint</button>
+            <div id="api-overrides-drawer" class="api-overrides-drawer hidden">
+              <div class="override-field">
+                <span>endpoint</span>
+                <input id="wiz-api-base" type="text" value="https://api.ai.us.lmco.com/api/v1" spellcheck="false" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: CONTEXT INGESTION (NODES SIDE-BY-SIDE) -->
+      <section id="wizard-step-2" class="turbine-active-plane hidden" data-step="2">
+        <div class="minimal-step-content step-2-layout">
+          <div class="minimal-header-line">
+            <div>
+              <div class="wizard-kicker">SETUP 02 / 03</div>
+              <h1 class="wizard-heading">Show us your logging environment</h1>
+              <p class="wizard-copy">The builder needs enough evidence to connect systems, inputs, indexes, sourcetypes, fields, and existing detections.</p>
+            </div>
+            <button type="button" id="btn-context-help" class="context-help-btn">What context do I need?</button>
+          </div>
+
+          <div id="context-help-panel" class="context-help-panel hidden">
+            <strong>Start with collection evidence, then add samples where parsing is unclear.</strong>
+            <p><code>inputs.conf</code> shows which appliances and systems are collected and where their data goes. <code>indexes.conf</code> shows storage destinations. <code>props.conf</code> and <code>transforms.conf</code> show how fields are extracted. Existing <code>savedsearches.conf</code> prevents duplicate alerts.</p>
+            <p>ICDs, architecture diagrams, CMDB or asset CSVs explain what the systems are and how they connect. If you cannot provide inputs or parsing configs, include representative raw logs for every appliance or log format. A folder scan finds relevant files even when many apps contain files with the same name.</p>
+          </div>
+
+          <!-- Drag & Drop / Picker Surface -->
+          <div id="wiz-dropzone" class="minimal-dropzone">
+            <div class="dropzone-main-hint">Drop a Splunk folder, config export, ICD, inventory, or sample logs</div>
+            <div class="dropzone-actions-row">
+              <div class="context-add-menu wizard-add-menu">
+                <button type="button" id="wiz-add-trigger" class="context-add-trigger" aria-label="Add context">+</button>
+                <div class="context-add-options">
+                  <button type="button" id="wiz-pick-files-btn">files</button>
+                  <button type="button" id="wiz-pick-folder-btn">smart folder</button>
+                </div>
+              </div>
+              <button type="button" id="wiz-load-template-btn" class="matte-pill-btn subtle" title="Load a starter Splunk environment to explore or test">load sample splunk context</button>
+            </div>
+            <!-- Hidden file inputs -->
+            <input id="hidden-file-input" type="file" multiple class="hidden" />
+            <input id="hidden-folder-input" type="file" webkitdirectory directory multiple class="hidden" />
+
+          </div>
+
+          <!-- Horizontal Accumulating Context Nodes Stream -->
+          <div class="nodes-stream-header">
+            <span id="wiz-node-counter" class="whisper-label">0 nodes added</span>
+            <button type="button" id="wiz-clear-nodes-btn" class="text-whisper-btn hidden">clear all</button>
+          </div>
+          <div id="wiz-nodes-Wall" class="nodes-horizontal-flow"></div>
+
+          <!-- Specifics Checklist & Suggested Context Hints -->
+          <div class="context-guidance-grid">
+            <div class="guidance-box">
+              <div class="guidance-title">specifics for functional alerts</div>
+              <div id="wiz-mandatory-list" class="specifics-checklist"></div>
+            </div>
+            <div class="guidance-box">
+              <div class="guidance-title">suggested program context</div>
+              <div class="suggested-chips-wrap">
+                <span class="hint-chip" data-hint="network_assets">Network Infrastructure / Asset IP Lists</span>
+                <span class="hint-chip" data-hint="icds">ICDs (Interface Control Documents)</span>
+                <span class="hint-chip" data-hint="threat_intel">Threat Intelligence / MITRE ATT&amp;CK Priorities</span>
+                <span class="hint-chip" data-hint="sample_logs">Sample Raw Device/OS Logs</span>
+              </div>
+              <p class="guidance-footnote">
+                Works with any Splunk environment (<code>etc/system/local</code>, <code>etc/apps/&lt;App&gt;</code>, or individual <code>.conf</code> / <code>.csv</code> / <code>.log</code> files).
+              </p>
+            </div>
+          </div>
+
+          <div class="step-footer-nav">
+            <button type="button" id="wiz-step2-next" class="capsule-continue-btn" disabled>
+              continue &rarr;
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: LAUNCH MODE SELECTION -->
+      <section id="wizard-step-3" class="turbine-active-plane hidden" data-step="3">
+        <div class="minimal-step-content step-3-layout">
+          <div class="wizard-kicker">SETUP 03 / 03</div>
+          <h1 class="wizard-heading">Your workspace is ready</h1>
+          <div class="minimal-prompt-label">Choose a starting point</div>
+          <div id="wiz-env-summary-line" class="whisper-label"></div>
+
+          <div class="launch-mode-cards">
+            <button type="button" id="btn-begin-gap-analysis" class="launch-card-btn primary-launch">
+              <span class="launch-card-title">Begin Analysis</span>
+              <span class="launch-card-desc">Scan ingested Splunk configs, lookups, and context to map coverage and populate tailored alert recommendations</span>
+            </button>
+
+            <button type="button" id="btn-open-environment" class="launch-card-btn secondary-launch">
+              <span class="launch-card-title">Open environment</span>
+              <span class="launch-card-desc">Enter the 3-pane workspace directly and chat with the agent to author custom detections from scratch</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Faded / Locked Turbine Cascade Blades (projected on 2D plane) -->
+    <div id="turbine-bottom-stack" class="turbine-bottom-stack">
+      <div class="turbine-blade blade-level-1" data-target-step="2">
+        <span class="blade-hint-label">context</span>
+      </div>
+      <div class="turbine-blade blade-level-2" data-target-step="3">
+        <span class="blade-hint-label">launch</span>
+      </div>
+      <div class="turbine-blade blade-level-3"></div>
+    </div>
+
+  </div>
+
+  <!-- ====================================================================
+       VIEW 2: MAIN AGENTIC WORKSPACE (3-PANE IDE LAYOUT)
+       Pane 1: Context Nodes | Pane 2: Alerts Workbench | Pane 3: Co-Pilot Chat
+  ===================================================================== -->
+  <div id="workspace-view" class="workspace-viewport">
+
+    <!-- Top Workspace Header Bar -->
+    <header class="workspace-topbar">
+      <div class="topbar-left">
+        <span class="workspace-title"><i class="lumen-mark"></i> LUMEN</span>
+        <div class="brand-divider"></div>
+        <button type="button" id="btn-workspace-menu" class="workspace-switcher" title="Switch or create a workspace">
+          <span id="workspace-name-label">Primary SOC Workspace</span>
+          <span>&#9662;</span>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <button type="button" id="btn-run-gap-top" class="topbar-secondary-btn first-run-attention">
+          Begin Analysis
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <div id="usage-meter" class="usage-meter" title="AI token usage for this app session">
+          <span>AI usage</span>
+          <strong id="usage-total">0</strong>
+          <i><b id="usage-fill"></b></i>
+        </div>
+        <div id="savings-meter" class="savings-meter">
+          <span>estimated savings</span>
+          <strong id="savings-total">$0</strong>
+          <i class="savings-chevron"></i>
+          <div class="savings-breakdown">
+            <div><span>alert drafts</span><strong id="savings-alerts">$0</strong></div>
+            <div><span>playbooks</span><strong id="savings-playbooks">$0</strong></div>
+            <small>Alert: 2 hours / $400<br />Playbook: 1 hour / $200</small>
+          </div>
+        </div>
+        <button type="button" id="btn-undo-alert" class="topbar-undo-btn hidden">
+          undo delete (<span id="undo-count-label">0</span>)
+        </button>
+        <button type="button" id="btn-ai-debug" class="topbar-secondary-btn debug-toggle">
+          <i id="debug-activity-dot"></i> AI debug
+        </button>
+        <button type="button" id="btn-open-alert-library" class="topbar-secondary-btn">memory</button>
+        <button type="button" id="btn-theme-toggle" class="topbar-secondary-btn theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">&#9790;</button>
+        <button type="button" id="btn-open-settings" class="topbar-secondary-btn">settings</button>
+        <button type="button" id="btn-open-build-modal" class="topbar-build-btn">
+          Build (<span id="selected-alerts-count">0</span>)
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Pane Agentic Grid -->
+    <main id="workspace-panes" class="workspace-three-panes">
+
+      <!-- PANE 1: CONTEXT NODES WINDOW -->
+      <aside class="ide-pane pane-context">
+        <div class="pane-header">
+          <span class="pane-title">Context</span>
+          <div class="pane-header-actions">
+            <div class="context-add-menu">
+              <button type="button" id="context-add-trigger" class="context-add-trigger" aria-label="Add context">+</button>
+              <div class="context-add-options">
+                <button type="button" id="ws-add-files-btn">files</button>
+                <button type="button" id="ws-add-folder-btn">smart folder</button>
+              </div>
+            </div>
+            <button type="button" id="btn-toggle-context-pane" class="pane-mini-btn context-collapse-btn" title="Collapse context pane">&lsaquo;</button>
+          </div>
+        </div>
+
+        <!-- Environment quick telemetry pills -->
+        <div id="ws-env-metrics" class="ws-env-metrics"></div>
+
+        <!-- Dropzone & Interactive Context Nodes list -->
+        <div id="ws-context-dropzone" class="ws-context-body">
+          <div id="ws-nodes-container" class="ws-nodes-grid"></div>
+        </div>
+
+        <div id="context-ingest-status" class="pane-footer-whisper">
+          drop files/folders anytime to update environment model
+        </div>
+      </aside>
+      <div class="pane-resize-handle" data-resize-pane="context" title="Drag to resize context pane"></div>
+
+      <!-- PANE 2: ALERTS WORKBENCH WINDOW (GAP ANALYSIS & DETECTION BUILDER) -->
+      <section class="ide-pane pane-alerts">
+        <div class="pane-header">
+          <div class="pane-title-group">
+            <span class="pane-title">Alerts</span>
+            <span id="alerts-total-pill" class="count-pill">0</span>
+            <button type="button" id="btn-new-manual-alert" class="pane-mini-btn active first-run-attention">+ AI alert</button>
+          </div>
+          <div class="pane-header-actions">
+            <button type="button" id="btn-toggle-alert-view" class="pane-mini-btn">compact</button>
+            <button type="button" id="btn-select-all-alerts" class="pane-mini-btn">select all</button>
+            <button type="button" id="btn-deselect-all-alerts" class="pane-mini-btn">none</button>
+            <button type="button" id="btn-delete-selected-alerts" class="pane-mini-btn">delete selected</button>
+          </div>
+        </div>
+
+        <div class="alert-organizer">
+          <input id="alert-search" type="search" placeholder="Filter alerts..." />
+          <select id="alert-group" title="Group alerts">
+            <option value="none">No grouping</option>
+            <option value="index">Group by index</option>
+            <option value="sourcetype">Group by sourcetype</option>
+            <option value="mitre_tactic">Group by MITRE tactic</option>
+            <option value="status">Group by status</option>
+          </select>
+          <select id="alert-sort" title="Sort alerts">
+            <option value="priority">Priority</option>
+            <option value="title">Name</option>
+            <option value="severity">Severity</option>
+          </select>
+        </div>
+
+        <!-- Gap Analysis Live Progress / Coverage Banner -->
+        <div id="gap-analysis-banner" class="gap-banner hidden">
+          <div class="gap-banner-top">
+            <span id="gap-step-text" class="gap-step-text">Scanning context nodes...</span>
+            <span id="gap-pct-text" class="gap-pct-text">0%</span>
+          </div>
+          <div class="gap-progress-track">
+            <div id="gap-progress-fill" class="gap-progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="gap-coverage-pills" class="gap-coverage-pills"></div>
+        </div>
+
+        <!-- Undo Toast Banner -->
+        <div id="undo-toast-bar" class="undo-toast-bar hidden">
+          <span id="undo-toast-text">Alert removed.</span>
+          <button type="button" id="btn-toast-undo" class="toast-undo-link">Undo</button>
+        </div>
+
+        <!-- Alerts Card List -->
+        <div id="alerts-workbench-list" class="alerts-workbench-list"></div>
+      </section>
+      <div class="pane-resize-handle" data-resize-pane="chat" title="Drag to resize Co-Pilot pane"></div>
+
+      <!-- PANE 3: AGENT CHAT WINDOW (JUNIOR SOC ANALYST CO-PILOT) -->
+      <aside class="ide-pane pane-chat">
+        <div class="pane-header">
+          <span class="pane-title">Co-Pilot</span>
+          <span id="ws-agent-badge" class="chat-model-select">LM AI agent</span>
+        </div>
+
+        <div id="ai-debug-panel" class="ai-debug-panel hidden">
+          <div class="ai-debug-header">
+            <div>
+              <span class="pane-title">AI execution trace</span>
+              <small id="debug-status-text">Idle</small>
+            </div>
+            <div>
+              <button type="button" id="btn-clear-debug" class="pane-mini-btn">clear</button>
+              <button type="button" id="btn-copy-debug" class="pane-mini-btn">copy</button>
+              <button type="button" id="btn-close-debug" class="pane-mini-btn">Go back</button>
+            </div>
+          </div>
+          <div class="ai-debug-notice">
+            Shows request lifecycle, model metadata, usage, tool calls, and AI-provided reasoning summaries. Private hidden chain-of-thought is not exposed.
+          </div>
+          <div id="debug-event-list" class="debug-event-list"></div>
+          <details class="debug-details">
+            <summary>Sanitized request</summary>
+            <pre id="debug-request-preview"></pre>
+          </details>
+          <details class="debug-details">
+            <summary>Response metadata and preview</summary>
+            <pre id="debug-response-preview"></pre>
+          </details>
+        </div>
+
+        <!-- Quick Starter Prompts for SOC Analysts -->
+        <div class="chat-quick-chips">
+          <button type="button" class="quick-prompt-chip" data-prompt="Alert when someone logs in">
+            "Alert when someone logs in"
+          </button>
+          <button type="button" class="quick-prompt-chip" data-prompt="Watch the firewall">
+            "Watch the firewall"
+          </button>
+          <button type="button" class="quick-prompt-chip" data-prompt="Alert on >= 5 failed SSH root logins within 5 minutes">
+            "5+ failed SSH root logins in 5m"
+          </button>
+          <button type="button" class="quick-prompt-chip" data-prompt='type=USER_AUTH msg=audit(1710000800.111:402): pid=3109 uid=0 auid=1001 msg=&apos;op=PAM:authentication acct="svc_deploy" exe="/usr/sbin/sshd" addr=10.40.12.99 terminal=ssh res=failed&apos;'>
+            Paste sample raw log
+          </button>
+        </div>
+
+        <!-- Chat Transcript -->
+        <div id="chat-messages-list" class="chat-messages-list"></div>
+
+        <!-- Chat Input Area -->
+        <form id="chat-form" class="chat-input-form">
+          <div id="chat-draft-bubble" class="chat-draft-bubble hidden" tabindex="0"></div>
+          <textarea
+            id="chat-input"
+            rows="3"
+            placeholder="Describe an alert to add or refine, or paste a sample raw log line..."
+          ></textarea>
+          <div class="chat-form-footer">
+            <label class="chat-force-toggle" title="Generate a provisional draft even when context is incomplete">
+              <input id="chat-force-toggle" type="checkbox" />
+              force draft
+            </label>
+            <button type="submit" id="chat-send-btn" class="chat-send-btn">send &rarr;</button>
+          </div>
+        </form>
+      </aside>
+
+    </main>
+
+  </div>
+
+  <div id="gap-wizard-backdrop" class="gap-wizard-backdrop hidden">
+    <div class="gap-wizard-shell" role="dialog" aria-modal="true" aria-labelledby="gap-wizard-title">
+      <div class="gap-wizard-noise"></div>
+      <header class="gap-wizard-header">
+        <div>
+          <span class="gap-wizard-brand">LUMEN</span>
+          <span id="gap-wizard-progress-label">01 &mdash; YOUR INDEX</span>
+        </div>
+        <div class="gap-wizard-header-actions">
+          <button type="button" id="btn-close-gap-wizard" class="gap-wizard-close" aria-label="Close gap analysis">&times;</button>
+        </div>
+      </header>
+
+      <main id="gap-wizard-stage" class="gap-wizard-stage">
+        <section id="gap-wizard-overview" class="gap-story-slide">
+          <div class="gap-story-copy">
+            <span class="gap-story-kicker">YOUR SPLUNK, IN FOCUS</span>
+            <h2 id="gap-wizard-title">INDEXES</h2>
+            <p>Lumen will move through each of your indexes and look for places where detection coverage could be added.</p>
+            <div class="gap-story-statline">
+              <strong id="gap-overview-index-count">0</strong><span>indexes</span>
+              <strong id="gap-overview-alert-count">0</strong><span>alerts remembered</span>
+            </div>
+            <button type="button" id="btn-gap-scratch-all" class="gap-inline-action">Generate detections for all indexes &rarr;</button>
+          </div>
+          <div id="gap-index-orbit" class="gap-index-orbit" aria-label="Detected indexes"></div>
+        </section>
+
+        <section id="gap-wizard-index" class="gap-story-slide hidden">
+          <nav id="gap-index-nav" class="gap-index-nav" aria-label="Gap analysis indexes"></nav>
+          <div class="gap-index-story">
+            <span class="gap-story-kicker">INDEX <b id="gap-index-position">1 OF 1</b></span>
+            <h2 id="gap-index-name">main</h2>
+            <p id="gap-index-meta">Active telemetry</p>
+            <div class="gap-choice-grid">
+              <button type="button" class="gap-choice-card" data-gap-mode="scratch">
+                <span>01</span>
+                <strong>Generate missing detection coverage</strong>
+                <small>Assess this index and create only the missing, relevant coverage.</small>
+              </button>
+              <button type="button" class="gap-choice-card" data-gap-mode="specific">
+                <span>02</span>
+                <strong>I have something in mind</strong>
+                <small>Tell Lumen exactly what outcomes or behaviors you want detected.</small>
+              </button>
+            </div>
+            <div id="gap-specific-request" class="gap-specific-request hidden">
+              <label for="gap-specific-input">What should this index detect?</label>
+              <textarea id="gap-specific-input" rows="3" placeholder="Example: privileged account changes, repeated VPN failures, and logging interruptions"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section id="gap-wizard-review" class="gap-story-slide hidden">
+          <div class="gap-story-copy">
+            <span class="gap-story-kicker">REVIEW THE PLAN</span>
+            <h2>Every index has a direction.</h2>
+            <p id="gap-review-summary"></p>
+            <div class="gap-plan-metrics">
+              <div><strong>1</strong><span>request per index</span></div>
+              <div><strong id="gap-plan-request-count">0</strong><span>index requests</span></div>
+            </div>
+            <div id="gap-review-list" class="gap-review-list"></div>
+          </div>
+        </section>
+
+        <section id="gap-wizard-generating" class="gap-story-slide gap-generation-slide hidden">
+          <div class="gap-generation-head">
+            <span class="gap-story-kicker" id="gap-generation-kicker">BUILDING COVERAGE</span>
+            <h2 id="gap-generation-title">Creating your detection program...</h2>
+            <p id="gap-generation-copy">Each index request checks the alerts already created before drafting the next set.</p>
+          </div>
+          <div class="gap-coverage-dashboard">
+            <div class="gap-score-ring" id="gap-score-ring">
+              <strong id="gap-live-score">0%</strong>
+              <span>baseline coverage</span>
+            </div>
+            <div class="gap-live-metrics">
+              <div><span>Alerts created</span><strong id="gap-live-alerts">0</strong></div>
+              <div><span>Indexes covered</span><strong id="gap-live-indexes">0</strong></div>
+              <div><span>ATT&amp;CK tactics</span><strong id="gap-live-tactics">0</strong></div>
+            </div>
+          </div>
+          <div id="gap-generated-alerts" class="gap-generated-alerts" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <footer class="gap-wizard-footer">
+        <button type="button" id="btn-gap-wizard-back" class="gap-wizard-secondary hidden">&larr; back</button>
+        <div class="gap-wizard-dots" id="gap-wizard-dots"></div>
+        <div class="gap-wizard-footer-actions">
+          <button type="button" id="btn-gap-skip-index" class="gap-wizard-secondary hidden">skip this index</button>
+          <button type="button" id="btn-gap-wizard-next" class="gap-wizard-primary">meet your indexes &rarr;</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="ai-alert-backdrop" class="modal-backdrop hidden">
+    <form id="ai-alert-form" class="quick-alert-popover">
+      <div class="quick-alert-head">
+        <div>
+          <span class="page-eyebrow">NEW AI ALERT</span>
+          <h3>What should Lumen detect?</h3>
+        </div>
+        <button type="button" id="btn-close-ai-alert" class="modal-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <textarea id="ai-alert-description" rows="4" placeholder="Describe the behavior, users, systems, or outcome you want to monitor..." required></textarea>
+      <div class="quick-alert-foot">
+        <span>Uses your loaded Splunk context</span>
+        <button type="submit" id="btn-create-ai-alert" class="topbar-build-btn">Create draft &rarr;</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="first-run-backdrop" class="modal-backdrop hidden">
+    <div class="first-run-card">
+      <div class="first-run-mark">L</div>
+      <div class="page-eyebrow">WELCOME TO YOUR WORKSPACE</div>
+      <h2>Lumen detection engineering.</h2>
+      <p>The workspace always opens first. Setup connects the approved LM AI agent and gathers enough Splunk context to build accurate detections.</p>
+      <div class="first-run-actions">
+        <button type="button" id="btn-first-run-skip" class="topbar-secondary-btn">Explore workspace</button>
+        <button type="button" id="btn-first-run-wizard" class="topbar-build-btn">Start setup wizard</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="workspace-modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Workspaces and projects</h3>
+        <button type="button" id="btn-close-workspace-modal" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">Keep context, detections, schedules, and co-pilot history separated by project.</p>
+        <div id="workspace-list" class="workspace-list"></div>
+        <div class="workspace-modal-actions">
+          <button type="button" id="btn-workspace-setup" class="topbar-secondary-btn">Setup current workspace</button>
+          <button type="button" id="btn-new-workspace" class="topbar-build-btn">New Workspace</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Workspace settings</h3>
+        <button type="button" id="btn-close-settings" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-form-row">
+          <label for="settings-api-key">LM AI bearer token</label>
+          <input id="settings-api-key" type="password" placeholder="Leave blank to keep the configured token" autocomplete="off" />
+        </div>
+        <div class="modal-form-row">
+          <label for="settings-api-base">API endpoint</label>
+          <input id="settings-api-base" type="text" value="https://api.ai.us.lmco.com/api/v1" />
+        </div>
+        <div class="modal-form-row">
+          <label for="settings-agent-id">Agent ID</label>
+          <input id="settings-agent-id" type="text" value="2f715717-3eba-4f20-895b-2a98784628da" />
+        </div>
+        <div class="modal-form-row">
+          <label for="settings-organization">Organization</label>
+          <input id="settings-organization" type="text" placeholder="Enter organization" />
+          <small id="connection-status" class="settings-note">The token remains in backend memory and is sent only to the configured LM AI endpoint.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-test-connection" class="topbar-secondary-btn">Test connection</button>
+        <button type="button" id="btn-save-settings" class="topbar-build-btn">Save connection</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="alert-library-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card modal-library">
+      <div class="modal-header">
+        <div>
+          <h3>Lumen memory</h3>
+          <small id="memory-stats" class="settings-note">Local searchable index</small>
+        </div>
+        <button type="button" id="btn-close-alert-library" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="memory-search-row">
+        <input id="memory-search-input" type="search" placeholder="Search alerts, SPL, sourcetypes, MITRE techniques, or context..." />
+        <button type="button" id="btn-memory-search" class="topbar-build-btn">search</button>
+      </div>
+      <div class="memory-tabs">
+        <button type="button" class="memory-tab active" data-memory-kind="existing_alert">existing alerts</button>
+        <button type="button" class="memory-tab" data-memory-kind="generated_alert">new alerts</button>
+        <button type="button" class="memory-tab" data-memory-kind="context">context memory</button>
+        <button type="button" class="memory-tab" data-memory-kind="all">all</button>
+      </div>
+      <div id="memory-results" class="memory-results"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL 1: BUILD & ONE-CLICK PACKAGING + TEST CASE GENERATOR
+  ===================================================================== -->
+  <div id="build-modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Build Splunk Detection Package (.zip &amp; .spl)</h3>
+        <button type="button" id="btn-close-build-modal" class="modal-close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-lead">
+          Packaging <strong id="modal-alert-count">0</strong> selected detection(s), merged <code>.conf</code> files, lookup tables, SOC playbooks, and <code>Deploy-To-Splunk.bat</code>.
+        </p>
+
+        <div class="modal-form-row">
+          <label for="build-app-name">Target Splunk App Folder Name (<code>etc/apps/&lt;AppName&gt;</code>)</label>
+          <input id="build-app-name" type="text" value="Splunk_Program_Detections" />
+        </div>
+
+        <div class="modal-form-row">
+          <label for="build-splunk-path">Default Splunk Installation Path (for <code>Deploy-To-Splunk.bat</code>)</label>
+          <input id="build-splunk-path" type="text" value="C:\Program Files\Splunk" />
+        </div>
+
+        <div class="modal-section-label">Select Test Case &amp; Simulation Mode</div>
+        <div class="test-mode-options">
+          <label class="test-mode-radio selected">
+            <input type="radio" name="build_test_mode" value="live_simulator" checked />
+            <div class="radio-body">
+              <div class="radio-title">1. Include Live Synthetic Test Injector (Recommended)</div>
+              <div class="radio-desc">
+                Generates <code>Run-Simulator.bat</code>, <code>.stash_hec</code> raw trigger events, and 1-click <code>seed_synthetic_test_alerts</code> / <code>clear_synthetic_test_alerts</code> macros to inject fake alerts into Splunk for immediate verification.
+              </div>
+            </div>
+          </label>
+
+          <label class="test-mode-radio">
+            <input type="radio" name="build_test_mode" value="verification_guide" />
+            <div class="radio-body">
+              <div class="radio-title">2. Include Test Cases &amp; SPL Verification Guide</div>
+              <div class="radio-desc">
+                Includes <code>TEST_CASES_AND_SPL_VERIFICATION.md</code> with sample raw log payloads and standalone <code>| makeresults</code> SPL test queries for each alert.
+              </div>
+            </div>
+          </label>
+
+          <label class="test-mode-radio">
+            <input type="radio" name="build_test_mode" value="alerts_only" />
+            <div class="radio-body">
+              <div class="radio-title">3. Package Alerts Only (No Test Data)</div>
+              <div class="radio-desc">
+                Produces only production <code>savedsearches.conf</code>, <code>macros.conf</code>, <code>props.conf</code>, <code>transforms.conf</code>, <code>lookups/*.csv</code>, <code>.spl</code>, and <code>Deploy-To-Splunk.bat</code>.
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-build" class="matte-pill-btn">cancel</button>
+        <button type="button" id="btn-confirm-download-zip" class="topbar-build-btn">
+          Download .zip Package
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL 2: CONTEXT NODE FILE INSPECTOR
+  ===================================================================== -->
+  <div id="node-preview-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="preview-node-title">Context File</h3>
+        <button type="button" id="btn-close-node-preview" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="preview-node-path" class="whisper-label"></div>
+        <pre id="preview-node-content" class="code-preview-box"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
