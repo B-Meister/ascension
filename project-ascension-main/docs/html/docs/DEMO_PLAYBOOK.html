@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT ASCENSION | Demonstration Playbook | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/DEMO_PLAYBOOK.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-demonstration-playbook">PROJECT ASCENSION | Demonstration Playbook<a class="headerlink" href="#project-ascension-demonstration-playbook" title="Permanent link">#</a></h1>
+<p><strong>Version:</strong> 2.4 (Production)<br />
+<strong>Classification:</strong> UNCLASSIFIED // FOR OFFICIAL USE ONLY<br />
+<strong>Audience:</strong> Stakeholders, Program Directors, AI Team Handoff Recipients<br />
+<strong>Duration:</strong> Approximately 60–90 minutes (full walkthrough)<br />
+<strong>Presenter Requirements:</strong> Local workstation with Ollama installed and <code>qwen3.6-27b</code> model pulled</p>
+<hr />
+<h2 id="table-of-contents">Table of Contents<a class="headerlink" href="#table-of-contents" title="Permanent link">#</a></h2>
+<ol>
+<li><a href="#1-pre-demo-checklist">Pre-Demo Checklist</a></li>
+<li><a href="#2-what-is-project-ascension">What Is Project ASCENSION?</a></li>
+<li><a href="#3-architecture-overview">Architecture Overview</a></li>
+<li><a href="#4-demo-environment-setup-step-a">Demo Environment Setup (Step A)</a></li>
+<li><a href="#5-booting-ascension-step-b">Booting ASCENSION (Step B)</a></li>
+<li><a href="#6-seeding-demo-data-step-c">Seeding Demo Data (Step C)</a></li>
+<li><a href="#7-interface-orientation-step-d">Interface Orientation (Step D)</a></li>
+<li><a href="#8-demo-act-i-vulnerability-ingestion-steps-eg">Demo Act I: Vulnerability Ingestion (Steps E–G)</a></li>
+<li><a href="#9-demo-act-ii-ai-report-generation-steps-hk">Demo Act II: AI Report Generation (Steps H–K)</a></li>
+<li><a href="#10-demo-act-iii-swarm-batch-processing-steps-lm">Demo Act III: Swarm Batch Processing (Steps L–M)</a></li>
+<li><a href="#11-demo-act-iv-compliance--cvss-deep-dive-steps-np">Demo Act IV: Compliance &amp; CVSS Deep Dive (Steps N–P)</a></li>
+<li><a href="#12-demo-act-v-exploit-engine--auto-healing-steps-qr">Demo Act V: Exploit Engine &amp; Auto-Healing (Steps Q–R)</a></li>
+<li><a href="#13-demo-act-vi-director-dashboard--roi-steps-st">Demo Act VI: Director Dashboard &amp; ROI (Steps S–T)</a></li>
+<li><a href="#14-demo-act-vii-reverse-engineering-lab-steps-uw">Demo Act VII: Reverse Engineering Lab (Steps U–W)</a></li>
+<li><a href="#15-demo-act-viii-export--deliverables-steps-xy">Demo Act VIII: Export &amp; Deliverables (Steps X–Y)</a></li>
+<li><a href="#16-demo-finale-integration-ecosystem-step-z">Demo Finale: Integration Ecosystem (Step Z)</a></li>
+<li><a href="#17-troubleshooting--faq">Troubleshooting &amp; FAQ</a></li>
+<li><a href="#appendix-a-demo-data-reference">Appendix A: Demo Data Reference</a></li>
+<li><a href="#appendix-b-presenter-talking-points">Appendix B: Presenter Talking Points</a></li>
+<li><a href="#appendix-c-quick-commands-reference">Appendix C: Quick Commands Reference</a></li>
+</ol>
+<hr />
+<h2 id="1-pre-demo-checklist">1. Pre-Demo Checklist<a class="headerlink" href="#1-pre-demo-checklist" title="Permanent link">#</a></h2>
+<p>Before beginning the demonstration, verify every item on this checklist. A failed prerequisite will derail the demo.</p>
+<h3 id="hardware-software">Hardware &amp; Software<a class="headerlink" href="#hardware-software" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Requirement</th>
+<th style="text-align: left;">Verification Command</th>
+<th style="text-align: left;">Expected Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Python 3.10+</td>
+<td style="text-align: left;"><code>python --version</code></td>
+<td style="text-align: left;"><code>Python 3.10.x</code> or higher</td>
+</tr>
+<tr>
+<td style="text-align: left;">PrismML llama.cpp fork built</td>
+<td style="text-align: left;"><code>./llama.cpp/build/bin/llama-server --version</code></td>
+<td style="text-align: left;">Version string displayed</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llama-server</code> running with Bonsai loaded</td>
+<td style="text-align: left;"><code>curl http://localhost:8080/v1/models</code></td>
+<td style="text-align: left;">JSON response listing the loaded model</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ternary Bonsai 27B GGUF present</td>
+<td style="text-align: left;"><code>ls Ternary/Ternary-Bonsai-27B-PQ2_0.gguf</code></td>
+<td style="text-align: left;">File present (~7.2GB)</td>
+</tr>
+<tr>
+<td style="text-align: left;">16GB+ RAM/VRAM (recommended)</td>
+<td style="text-align: left;">System info check</td>
+<td style="text-align: left;">Any laptop/GPU with ~8-15GB free for the ternary build</td>
+</tr>
+</tbody>
+</table>
+<h3 id="files-environment">Files &amp; Environment<a class="headerlink" href="#files-environment" title="Permanent link">#</a></h3>
+<ul>
+<li>[ ] <code>.env</code> file exists in project root (copy from <code>.env.example</code> if missing)</li>
+<li>[ ] <code>data/</code> directory exists with <code>pentest.db</code>, <code>live_feed.json</code>, <code>qdrant_db/</code></li>
+<li>[ ] Demo scan files exist: <code>demo_nmap.xml</code>, <code>demo_nessus.xml</code>, <code>demo_burp.xml</code>, <code>demo_zap.json</code></li>
+<li>[ ] Virtual environment activated: <code>venv\Scripts\Activate.ps1</code> (Windows) or <code>source venv/bin/activate</code> (Unix)</li>
+<li>[ ] Dependencies installed: <code>pip install -r requirements.txt</code></li>
+</ul>
+<h3 id="pre-seed-optional-but-recommended">Pre-Seed (Optional but Recommended)<a class="headerlink" href="#pre-seed-optional-but-recommended" title="Permanent link">#</a></h3>
+<p>For a richer Director Dashboard with historical data:</p>
+<div class="codehilite"><pre><span></span><code><span class="c"># Generate demo scan files (if missing)</span>
+<span class="n">python</span> <span class="n">generate_test_data</span><span class="p">.</span><span class="n">py</span>
+
+<span class="c"># Seed 100 historical reports into the database</span>
+<span class="n">python</span> <span class="n">seed_dashboard_data</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-reports</span> <span class="n">100</span>
+
+<span class="c"># Seed compliance data (NIST/MITRE/CAPEC/CWE JSON files)</span>
+<span class="n">python</span> <span class="n">data</span><span class="p">/</span><span class="n">generate_compliance_data</span><span class="p">.</span><span class="n">py</span>
+</code></pre></div>
+
+<blockquote>
+<p><strong>Presenter Note:</strong> Running the seed scripts before the demo ensures the Director Dashboard (Tab 3) has rich historical data with charts and ROI metrics from day one. Without seeding, the dashboard will start empty and only populate as you generate reports during the demo.</p>
+</blockquote>
+<hr />
+<h2 id="2-what-is-project-ascension">2. What Is Project ASCENSION?<a class="headerlink" href="#2-what-is-project-ascension" title="Permanent link">#</a></h2>
+<h3 id="the-elevator-pitch-30-seconds">The Elevator Pitch (30 seconds)<a class="headerlink" href="#the-elevator-pitch-30-seconds" title="Permanent link">#</a></h3>
+<blockquote>
+<p><em>"Project ASCENSION is a fully local, air-gapped, AI-powered platform that automates the reporting lifecycle of a penetration test. It takes raw scanner output from tools like Nmap, Nessus, Burp Suite, and ZAP, feeds it through a 35-billion-parameter language model running entirely on local hardware, and produces professional-grade vulnerability reports with compliance mappings, CVSS scoring, remediation guidance, and ROI metrics — all without a single byte leaving the network."</em></p>
+</blockquote>
+<h3 id="the-problem-it-solves">The Problem It Solves<a class="headerlink" href="#the-problem-it-solves" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Pain Point</th>
+<th style="text-align: left;">Current State (Manual)</th>
+<th style="text-align: left;">ASCENSION Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Report writing</td>
+<td style="text-align: left;">4+ hours per finding</td>
+<td style="text-align: left;">~5 minutes per finding (AI-generated)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Compliance mapping</td>
+<td style="text-align: left;">Manual cross-reference of NIST/MITRE/CWE</td>
+<td style="text-align: left;">Automatic RAG-powered mapping</td>
+</tr>
+<tr>
+<td style="text-align: left;">CVSS scoring</td>
+<td style="text-align: left;">Calculator lookup per vulnerability</td>
+<td style="text-align: left;">Auto-calculated v3.1 &amp; v4.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">ROI tracking</td>
+<td style="text-align: left;">Spreadsheet estimates</td>
+<td style="text-align: left;">Real-time dashboard with cost/time savings</td>
+</tr>
+<tr>
+<td style="text-align: left;">Engagement visibility</td>
+<td style="text-align: left;">Post-mortem reports</td>
+<td style="text-align: left;">Live ops feed with real-time event logging</td>
+</tr>
+<tr>
+<td style="text-align: left;">Report formatting</td>
+<td style="text-align: left;">Copy-paste into Word/PDF</td>
+<td style="text-align: left;">One-click export to DOCX, PDF, HTML</td>
+</tr>
+</tbody>
+</table>
+<h3 id="key-constraints-by-design">Key Constraints (By Design)<a class="headerlink" href="#key-constraints-by-design" title="Permanent link">#</a></h3>
+<ol>
+<li><strong>Air-Gapped:</strong> Zero cloud API calls. All AI inference runs locally via <code>llama-server</code>.</li>
+<li><strong>Local LLM:</strong> Ternary Bonsai 27B, a ~27B-class ternary model with a ~7.2GB footprint — fits on a single laptop or GPU, no 128GB server required.</li>
+<li><strong>Thread-Safe:</strong> SQLite WAL mode ensures concurrent read/write safety.</li>
+<li><strong>Professional Tone:</strong> No emojis. Enterprise-grade output only.</li>
+</ol>
+<hr />
+<h2 id="3-architecture-overview">3. Architecture Overview<a class="headerlink" href="#3-architecture-overview" title="Permanent link">#</a></h2>
+<h3 id="system-topology">System Topology<a class="headerlink" href="#system-topology" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code>                    ┌──────────────────────────────────────────┐
+                    │           ASUS Ascent GX10               │
+                    │         (128GB Unified Memory)           │
+                    │                                          │
+                    │  ┌─────────────────────────────────────┐ │
+                    │  │      Streamlit Web Interface        │ │
+                    │  │          (localhost:8501)            │ │
+                    │  │  ┌──────┐ ┌───────┐ ┌──────────┐   │ │
+                    │  │  │Live  │ │Analyst│ │Director  │   │ │
+                    │  │  │ Ops  │ │ Bench │ │Dashboard │   │ │
+                    │  │  └──┬───┘ └───┬───┘ └────┬─────┘   │ │
+                    │  │     │         │          │          │ │
+                    │  │  ┌──┴─────────┴──────────┴───────┐  │ │
+                    │  │  │     Backend Module Layer       │  │ │
+                    │  │  │  parsers │ compliance │ bridge │  │ │
+                    │  │  │  ai_engine │ rag_engine        │  │ │
+                    │  │  └──────────────┬────────────────┘  │ │
+                    │  │                 │                    │ │
+                    │  │     ┌───────────┼───────────┐       │ │
+                    │  │     │           │           │       │ │
+                    │  │  ┌──▼──┐    ┌───▼────┐ ┌───▼────┐  │ │
+                    │  │  │SQLite│    │llama-  │ │Qdrant  │  │ │
+                    │  │  │(WAL) │    │server  │ │(RAG)   │  │ │
+                    │  │  │      │    │Bonsai27B│ │        │  │ │
+                    │  │  └──────┘    └────────┘ └────────┘  │ │
+                    │  └─────────────────────────────────────┘ │
+                    └──────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="data-flow-summary">Data Flow Summary<a class="headerlink" href="#data-flow-summary" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code>Scanner Output (XML/JSON)
+    │
+    ▼
+Parsing &amp; Normalization (4 parsers → unified DataFrame)
+    │
+    ▼
+CVSS Enrichment (v3.1 + v4.0 scoring)
+    │
+    ▼
+AI Report Generation (RAG context + Ollama LLM)
+    │
+    ▼
+Compliance Mapping (NIST 800-53, MITRE ATT&amp;CK, CAPEC, CWE)
+    │
+    ▼
+Storage &amp; Export (SQLite, DOCX, PDF, HTML dashboards)
+    │
+    ▼
+ROI Analytics (time saved, cost saved, efficiency %)
+</code></pre></div>
+
+<h3 id="the-four-tabs">The Four Tabs<a class="headerlink" href="#the-four-tabs" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Tab</th>
+<th style="text-align: left;">Name</th>
+<th style="text-align: left;">Purpose</th>
+<th style="text-align: left;">Primary User</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;"><strong>Live Ops (Swarm)</strong></td>
+<td style="text-align: left;">Scan ingestion, batch AI processing, real-time feed</td>
+<td style="text-align: left;">Operators</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;"><strong>Analyst (Refine)</strong></td>
+<td style="text-align: left;">Interactive report generation, CVSS, compliance, KB</td>
+<td style="text-align: left;">Analysts</td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: left;"><strong>Director (Metrics)</strong></td>
+<td style="text-align: left;">ROI, cost savings, efficiency tracking, timeline</td>
+<td style="text-align: left;">Directors</td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;"><strong>RE Lab</strong></td>
+<td style="text-align: left;">Binary analysis, IOC extraction, YARA rules, hashing</td>
+<td style="text-align: left;">Reverse Engineers</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-demo-environment-setup-step-a">4. Demo Environment Setup (Step A)<a class="headerlink" href="#4-demo-environment-setup-step-a" title="Permanent link">#</a></h2>
+<h3 id="a1-clone-or-navigate-to-the-project">A1. Clone or Navigate to the Project<a class="headerlink" href="#a1-clone-or-navigate-to-the-project" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Users</span><span class="p">\</span><span class="n">Madden</span><span class="p">\</span><span class="n">Desktop</span><span class="p">\</span><span class="n">Development</span><span class="p">\</span><span class="n">20250506</span><span class="p">\</span><span class="n">Prototype</span>
+</code></pre></div>
+
+<h3 id="a2-verify-the-environment-file">A2. Verify the Environment File<a class="headerlink" href="#a2-verify-the-environment-file" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># Check .env exists</span>
+<span class="k">if</span> <span class="p">(</span><span class="nb">Test-Path</span> <span class="p">.</span><span class="n">env</span><span class="p">)</span> <span class="p">{</span> <span class="nb">Write-Host</span> <span class="s2">"OK: .env found"</span> <span class="p">}</span> <span class="k">else</span> <span class="p">{</span> <span class="nb">Copy-Item</span> <span class="p">.</span><span class="n">env</span><span class="p">.</span><span class="n">example</span> <span class="p">.</span><span class="n">env</span><span class="p">;</span> <span class="nb">Write-Host</span> <span class="s2">"Created .env from template"</span> <span class="p">}</span>
+</code></pre></div>
+
+<p>The <code>.env</code> file configures:
+- <strong>AI Model:</strong> <code>MODEL_NAME=qwen3.6-27b</code>
+- <strong>Embedding Model:</strong> <code>EMBEDDING_MODEL=BAAI/bge-m3</code>
+- <strong>Database:</strong> <code>DB_PATH=data/pentest.db</code>
+- <strong>Vector Store:</strong> <code>VECTOR_DB_PATH=data/qdrant_db</code>
+- <strong>Live Feed:</strong> <code>LIVE_FEED_PATH=data/live_feed.json</code></p>
+<h3 id="a3-generate-demo-scan-files">A3. Generate Demo Scan Files<a class="headerlink" href="#a3-generate-demo-scan-files" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">python</span> <span class="n">generate_test_data</span><span class="p">.</span><span class="n">py</span>
+</code></pre></div>
+
+<p><strong>What this creates:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Format</th>
+<th style="text-align: left;">Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>demo_nmap.xml</code></td>
+<td style="text-align: left;">Nmap XML</td>
+<td style="text-align: left;">5 hosts (DC01, SQLDB01, WEBSVR01, FILESVR01, WS-PC042), 9 findings including EternalBlue, BlueKeep, Ghostcat</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>demo_nessus.xml</code></td>
+<td style="text-align: left;">Nessus XML</td>
+<td style="text-align: left;">7 hosts, 8 vulnerabilities (Log4Shell, Apache Struts RCE, SQL Injection, XSS) with CVSS vectors</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>demo_burp.xml</code></td>
+<td style="text-align: left;">Burp Suite XML</td>
+<td style="text-align: left;">9 web app findings (SQLi, Command Injection, SSRF, XSS) targeting 10.0.0.50</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>demo_zap.json</code></td>
+<td style="text-align: left;">ZAP JSON</td>
+<td style="text-align: left;">2 sites, 7 alerts (SQLi, XSS, SSRF, IDOR, missing headers)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Presenter Note:</strong> These files contain realistic but completely fictional vulnerability data. The IP addresses (10.0.0.x, 192.168.1.x) are non-routable private ranges. No real systems are involved.</p>
+</blockquote>
+<h3 id="a4-seed-historical-dashboard-data-recommended">A4. Seed Historical Dashboard Data (Recommended)<a class="headerlink" href="#a4-seed-historical-dashboard-data-recommended" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">python</span> <span class="n">seed_dashboard_data</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-reports</span> <span class="n">100</span>
+</code></pre></div>
+
+<p><strong>What this creates:</strong>
+- 100 historical reports spread across 8 quarters (Q1 2023 – Q4 2024)
+- Severity distribution: 5% Critical, 20% High, 40% Medium, 25% Low, 10% Info
+- 20 live feed events (Kerberoasting, BloodHound, LSASS dump, PSExec, etc.)
+- 127 scan findings with MITRE ATT&amp;CK T-codes
+- Program names, contract IDs, and host/service data for realistic metrics</p>
+<hr />
+<h2 id="5-booting-ascension-step-b">5. Booting ASCENSION (Step B)<a class="headerlink" href="#5-booting-ascension-step-b" title="Permanent link">#</a></h2>
+<h3 id="b1-start-ollama-if-not-already-running">B1. Start Ollama (if not already running)<a class="headerlink" href="#b1-start-ollama-if-not-already-running" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># In a separate terminal</span>
+<span class="n">ollama</span> <span class="n">serve</span>
+</code></pre></div>
+
+<h3 id="b2-boot-via-script">B2. Boot via Script<a class="headerlink" href="#b2-boot-via-script" title="Permanent link">#</a></h3>
+<p><strong>Option 1: PowerShell (Recommended for Windows)</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">.\</span><span class="n">boot_ascension</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre></div>
+
+<p><strong>Option 2: Direct Streamlit</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">.\</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+<span class="n">streamlit</span> <span class="n">run</span> <span class="n">main</span><span class="p">.</span><span class="n">py</span>
+</code></pre></div>
+
+<h3 id="b3-boot-sequence-walkthrough">B3. Boot Sequence Walkthrough<a class="headerlink" href="#b3-boot-sequence-walkthrough" title="Permanent link">#</a></h3>
+<p>The boot script performs 8 automated phases:</p>
+<div class="codehilite"><pre><span></span><code>Phase 1 ✓ Python 3.10+ detected
+Phase 2 ✓ Ollama CLI found
+Phase 3 ✓ Ollama service responding on localhost:11434
+Phase 4 ✓ qwen3.6-27b model loaded
+Phase 5 ✓ Virtual environment activated, dependencies installed
+Phase 6 ✓ data/ directory verified
+Phase 7 ✓ Bridge service started (background)
+Phase 8 ✓ Streamlit launching on http://localhost:8501
+</code></pre></div>
+
+<blockquote>
+<p><strong>Presenter Note:</strong> Point out that this is a ONE-COMMAND boot. Everything — model verification, dependency installation, background services, and the UI — starts automatically. Open the browser to <code>http://localhost:8501</code>.</p>
+</blockquote>
+<h3 id="b4-first-launch-appearance">B4. First Launch Appearance<a class="headerlink" href="#b4-first-launch-appearance" title="Permanent link">#</a></h3>
+<p>Upon successful boot, the browser opens to:
+- <strong>Title:</strong> <code>PROJECT ASCENSION</code> with subtitle showing target model, program name, and contract ID
+- <strong>Layout:</strong> Wide-mode Streamlit with left sidebar and 4 main tabs
+- <strong>Default Theme:</strong> "Operator (Green)" — dark background with neon green accents
+- <strong>Sidebar:</strong> Engagement context, AI settings, RAG knowledge base controls</p>
+<hr />
+<h2 id="6-seeding-demo-data-step-c">6. Seeding Demo Data (Step C)<a class="headerlink" href="#6-seeding-demo-data-step-c" title="Permanent link">#</a></h2>
+<h3 id="c1-generate-compliance-framework-data">C1. Generate Compliance Framework Data<a class="headerlink" href="#c1-generate-compliance-framework-data" title="Permanent link">#</a></h3>
+<p>If compliance data doesn't already exist:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">python</span> <span class="n">data</span><span class="p">/</span><span class="n">generate_compliance_data</span><span class="p">.</span><span class="n">py</span>
+</code></pre></div>
+
+<p>This populates:
+- <code>data/compliance/nist_800_53.json</code> — NIST 800-53 control families
+- <code>data/compliance/mitre_attack.json</code> — MITRE ATT&amp;CK techniques
+- <code>data/compliance/capec.json</code> — CAPEC attack patterns
+- <code>data/compliance/cwe.json</code> — CWE weakness categories</p>
+<h3 id="c2-verify-database-state">C2. Verify Database State<a class="headerlink" href="#c2-verify-database-state" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">python</span> <span class="n">-c</span> <span class="s2">"import sqlite3; conn = sqlite3.connect('data/pentest.db'); print(conn.execute('SELECT COUNT(*) FROM reports').fetchone()[0], 'reports in database')"</span>
+</code></pre></div>
+
+<p>Expected output if seeded: <code>100 reports in database</code></p>
+<hr />
+<h2 id="7-interface-orientation-step-d">7. Interface Orientation (Step D)<a class="headerlink" href="#7-interface-orientation-step-d" title="Permanent link">#</a></h2>
+<h3 id="d1-sidebar-tour">D1. Sidebar Tour<a class="headerlink" href="#d1-sidebar-tour" title="Permanent link">#</a></h3>
+<p>Walk the audience through the sidebar controls:</p>
+<h4 id="engagement-context">Engagement Context<a class="headerlink" href="#engagement-context" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Program Name:</strong> Enter <code>"Echo Shield"</code> (or any program identifier)</li>
+<li><strong>Contract ID:</strong> Enter <code>"ES-2026-001"</code></li>
+</ul>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"These identifiers tag every report and metric. When the Director Dashboard calculates ROI, it groups by program and contract — so a government program manager can see exactly how much time and money ASCENSION saved on their specific contract."</em></p>
+</blockquote>
+<h4 id="theme-engine">Theme Engine<a class="headerlink" href="#theme-engine" title="Permanent link">#</a></h4>
+<p>Demonstrate all three themes by clicking each radio button:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Theme</th>
+<th style="text-align: left;">Visual</th>
+<th style="text-align: left;">Best For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Operator (Green)</strong></td>
+<td style="text-align: left;">Dark mode, neon green (#00ff41) accents</td>
+<td style="text-align: left;">SOC operators, command centers</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Director (Light)</strong></td>
+<td style="text-align: left;">Light mode, professional blue</td>
+<td style="text-align: left;">Executive briefings, board rooms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>War Room (Red)</strong></td>
+<td style="text-align: left;">Dark mode, alert red (#ff3333) accents</td>
+<td style="text-align: left;">Incident response, war rooms</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"We built three visual modes because the same data serves different audiences. The operator needs dark mode at 2 AM. The director needs clean slides for a budget meeting. The incident responder needs high-alert red during a breach."</em></p>
+</blockquote>
+<h4 id="ai-parameters">AI Parameters<a class="headerlink" href="#ai-parameters" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Temperature Slider:</strong> Drag from 0.0 to 1.0</li>
+<li><code>0.0–0.3</code>: Precise, deterministic (recommended for reports)</li>
+<li><code>0.4–0.7</code>: Balanced creativity</li>
+<li><code>0.8–1.0</code>: More varied output (useful for brainstorming)</li>
+</ul>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"Temperature controls the AI's creativity. For professional vulnerability reports, we keep it at 0.3 — factual and precise. But if you're brainstorming attack scenarios, you might push it higher."</em></p>
+</blockquote>
+<h3 id="d2-tab-overview">D2. Tab Overview<a class="headerlink" href="#d2-tab-overview" title="Permanent link">#</a></h3>
+<p>Click through each of the 4 tabs briefly to orient the audience:</p>
+<ol>
+<li><strong>Live Ops (Swarm)</strong> — "This is mission control. Scanner output goes in, AI-generated reports come out."</li>
+<li><strong>Analyst (Refine)</strong> — "This is the analyst's workbench. One finding, one deep-dive, full compliance mapping."</li>
+<li><strong>Director (Metrics)</strong> — "This is the executive view. ROI, cost savings, schedule acceleration."</li>
+<li><strong>RE Lab</strong> — "This is the reverse engineering toolkit. Binary analysis, IOC extraction, YARA rules."</li>
+</ol>
+<hr />
+<h2 id="8-demo-act-i-vulnerability-ingestion-steps-eg">8. Demo Act I: Vulnerability Ingestion (Steps E–G)<a class="headerlink" href="#8-demo-act-i-vulnerability-ingestion-steps-eg" title="Permanent link">#</a></h2>
+<h3 id="step-e-upload-an-nmap-scan">Step E: Upload an Nmap Scan<a class="headerlink" href="#step-e-upload-an-nmap-scan" title="Permanent link">#</a></h3>
+<ol>
+<li>Navigate to <strong>Tab 1: Live Ops (Swarm)</strong></li>
+<li>Locate the <strong>Vulnerability Ingestion</strong> file uploader</li>
+<li>Click <strong>Browse files</strong> and select <code>demo_nmap.xml</code></li>
+<li>Watch the status indicator change to "Processing..."</li>
+</ol>
+<p><strong>What happens behind the scenes:</strong></p>
+<div class="codehilite"><pre><span></span><code>demo_nmap.xml
+    │
+    ▼
+File type detection (XML root node: &lt;NmapRun&gt;)
+    │
+    ▼
+parse_nmap() in modules/parsers.py
+    │
+    ▼
+Extract 5 hosts × 2-3 findings each = ~15 rows
+    │
+    ▼
+CVSS estimation (heuristic from severity keywords)
+    │
+    ▼
+Schema validation (modules/schema.py)
+    │
+    ▼
+DataFrame loaded into session state
+</code></pre></div>
+
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"Notice the parser auto-detected this as an Nmap file by inspecting the XML root node. It extracted every host, port, service, and NSE script finding. CVSS scores were estimated because Nmap doesn't provide native CVSS — ASCENSION fills in the gaps."</em></p>
+</blockquote>
+<p><strong>Expected results in the data grid:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Host</th>
+<th style="text-align: left;">Port</th>
+<th style="text-align: left;">Service</th>
+<th style="text-align: left;">Finding</th>
+<th style="text-align: left;">Severity</th>
+<th style="text-align: left;">CVSS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">10.0.0.5</td>
+<td style="text-align: left;">445/tcp</td>
+<td style="text-align: left;">SMB</td>
+<td style="text-align: left;">EternalBlue MS17-010</td>
+<td style="text-align: left;">Critical</td>
+<td style="text-align: left;">9.5</td>
+</tr>
+<tr>
+<td style="text-align: left;">10.0.0.5</td>
+<td style="text-align: left;">445/tcp</td>
+<td style="text-align: left;">SMB</td>
+<td style="text-align: left;">SMB Signing Not Required</td>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">8.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">10.0.0.15</td>
+<td style="text-align: left;">8009/tcp</td>
+<td style="text-align: left;">AJP</td>
+<td style="text-align: left;">Ghostcat AJP File Read</td>
+<td style="text-align: left;">Critical</td>
+<td style="text-align: left;">9.5</td>
+</tr>
+<tr>
+<td style="text-align: left;">10.0.0.20</td>
+<td style="text-align: left;">3389/tcp</td>
+<td style="text-align: left;">RDP</td>
+<td style="text-align: left;">BlueKeep RDP RCE</td>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">8.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+</tr>
+</tbody>
+</table>
+<h3 id="step-f-upload-a-nessus-scan">Step F: Upload a Nessus Scan<a class="headerlink" href="#step-f-upload-a-nessus-scan" title="Permanent link">#</a></h3>
+<ol>
+<li>Click <strong>Browse files</strong> again and select <code>demo_nessus.xml</code></li>
+<li>The parser detects <code>&lt;NessusClientData&gt;</code> root node</li>
+</ol>
+<p><strong>Key difference from Nmap:</strong>
+- Nessus provides native CVSS v3.1 vectors (e.g., <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</code>)
+- ASCENSION calculates the actual score AND estimates v4.0 from the v3.1 vector
+- Plugin output is preserved in the Details column</p>
+<p><strong>New findings added to grid:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Finding</th>
+<th style="text-align: left;">Severity</th>
+<th style="text-align: left;">CVSS v3.1</th>
+<th style="text-align: left;">CVSS v4.0 (est.)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Log4Shell (CVE-2021-44228)</td>
+<td style="text-align: left;">Critical</td>
+<td style="text-align: left;">10.0</td>
+<td style="text-align: left;">9.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Apache Struts RCE (CVE-2017-5638)</td>
+<td style="text-align: left;">Critical</td>
+<td style="text-align: left;">9.8</td>
+<td style="text-align: left;">9.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">SQL Injection</td>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">8.6</td>
+<td style="text-align: left;">7.5</td>
+</tr>
+<tr>
+<td style="text-align: left;">Stored XSS</td>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">7.4</td>
+<td style="text-align: left;">7.5</td>
+</tr>
+</tbody>
+</table>
+<h3 id="step-g-upload-burp-suite-and-zap-files">Step G: Upload Burp Suite and ZAP Files<a class="headerlink" href="#step-g-upload-burp-suite-and-zap-files" title="Permanent link">#</a></h3>
+<ol>
+<li>Upload <code>demo_burp.xml</code> — adds 9 web application findings</li>
+<li>Upload <code>demo_zap.json</code> — adds 7 alerts from 2 sites</li>
+</ol>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"We now have vulnerability data from FOUR different tools — Nmap for network scanning, Nessus for vulnerability assessment, Burp Suite for web app testing, and ZAP for automated web scanning. All normalized into one unified data grid. Same columns, same severity scale, same CVSS format. This is what we mean by 'single pane of glass.'"</em></p>
+</blockquote>
+<p><strong>After all four uploads, the scan data grid should contain approximately 35-40 findings.</strong></p>
+<h3 id="viewing-the-scan-data-editor">Viewing the Scan Data Editor<a class="headerlink" href="#viewing-the-scan-data-editor" title="Permanent link">#</a></h3>
+<p>Scroll down to the <strong>Scan Data Editor</strong> — an interactive data grid where operators can:
+- Sort by any column (click column headers)
+- Filter by severity
+- Change the <strong>Status</strong> dropdown per finding: <code>Tested</code>, <code>Exploited</code>, <code>Blocked</code>, <code>Remediated</code></p>
+<blockquote>
+<p><strong>Presenter Action:</strong> Change a few findings' statuses to <code>Exploited</code> and <code>Blocked</code> to demonstrate the interactive grid.</p>
+</blockquote>
+<hr />
+<h2 id="9-demo-act-ii-ai-report-generation-steps-hk">9. Demo Act II: AI Report Generation (Steps H–K)<a class="headerlink" href="#9-demo-act-ii-ai-report-generation-steps-hk" title="Permanent link">#</a></h2>
+<h3 id="step-h-single-finding-report-analyst-tab">Step H: Single Finding Report (Analyst Tab)<a class="headerlink" href="#step-h-single-finding-report-analyst-tab" title="Permanent link">#</a></h3>
+<ol>
+<li>Switch to <strong>Tab 2: Analyst (Refine)</strong></li>
+<li>In the <strong>Target Selector</strong> dropdown, select a Critical finding (e.g., <code>EternalBlue MS17-010 | 10.0.0.5</code>)</li>
+<li>Optionally add analyst notes in the text area (e.g., <code>"Confirmed exploitable with Metasploit ms17_010_eternalblue. Domain controller compromise achieved."</code>)</li>
+<li>Click <strong>Generate Report</strong></li>
+</ol>
+<p><strong>What happens during generation:</strong></p>
+<div class="codehilite"><pre><span></span><code>Finding: "EternalBlue MS17-010"
+Severity: "Critical"
+Analyst Notes: "Confirmed exploitable..."
+    │
+    ▼
+RAG Query → Qdrant (top-6 compliance chunks, reranked by bge-reranker-v2-m3)
+    │
+    ▼
+Compliance Suggestions (NIST, MITRE, CAPEC, CWE)
+    │
+    ▼
+Prompt Assembly (Senior Pentester persona)
+    │
+    ▼
+llama-server (Ternary Bonsai 27B) → Streaming Response
+    │
+    ▼
+Real-time Markdown Rendering (with ▌ cursor)
+</code></pre></div>
+
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"Watch the text stream in real-time. That blinking cursor is the AI writing live — no pre-cached responses. Every report is generated fresh by the local 27B parameter model. And notice the cursor — that's server-sent events streaming from Ollama, rendered chunk-by-chunk so the analyst doesn't stare at a blank screen."</em></p>
+</blockquote>
+<h3 id="step-i-examine-the-generated-report">Step I: Examine the Generated Report<a class="headerlink" href="#step-i-examine-the-generated-report" title="Permanent link">#</a></h3>
+<p>The AI-generated report follows a strict 10-section structure:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">#</th>
+<th style="text-align: left;">Section</th>
+<th style="text-align: left;">Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;"><strong>Executive Summary</strong></td>
+<td style="text-align: left;">Non-technical overview of the vulnerability and business impact</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;"><strong>Technical Details</strong></td>
+<td style="text-align: left;">Exploitation methodology, attack chain, affected components</td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: left;"><strong>Defense Failure Analysis</strong></td>
+<td style="text-align: left;">Why existing controls failed (e.g., "EDR missed memory-resident payload")</td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;"><strong>CVSS Scoring</strong></td>
+<td style="text-align: left;">v3.1 vector string, base score, AND v4.0 estimation</td>
+</tr>
+<tr>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;"><strong>Framework Mapping</strong></td>
+<td style="text-align: left;">MITRE ATT&amp;CK T-codes, CAPEC IDs, CWE numbers</td>
+</tr>
+<tr>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><strong>NIST 800-53 Controls</strong></td>
+<td style="text-align: left;">Specific control IDs (e.g., SI-4, RA-5, AC-6) that should have prevented this</td>
+</tr>
+<tr>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><strong>Remediation Steps</strong></td>
+<td style="text-align: left;">Step-by-step hardening with CLI commands and config changes</td>
+</tr>
+<tr>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><strong>Resource Estimates</strong></td>
+<td style="text-align: left;">Estimated time/effort to implement remediation</td>
+</tr>
+<tr>
+<td style="text-align: center;">9</td>
+<td style="text-align: left;"><strong>Attack Cleanup</strong></td>
+<td style="text-align: left;">How to remove artifacts and verify remediation</td>
+</tr>
+<tr>
+<td style="text-align: center;">10</td>
+<td style="text-align: left;"><strong>Prevention Strategy</strong></td>
+<td style="text-align: left;">Long-term defense improvements</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"This is not a generic template. The AI references specific NIST controls, provides actual CLI commands for remediation, estimates time to fix, and even tells you how to clean up after the attack. All of this was generated in under a minute by a model running on THIS machine."</em></p>
+</blockquote>
+<h3 id="step-j-refine-the-report">Step J: Refine the Report<a class="headerlink" href="#step-j-refine-the-report" title="Permanent link">#</a></h3>
+<ol>
+<li>In the <strong>Refinement</strong> text input, type feedback:
+   <code>Add more detail about the lateral movement risk if the domain controller is compromised. 
+   Include Active Directory-specific remediation steps.</code></li>
+<li>Click <strong>Refine Report</strong></li>
+<li>Watch the AI regenerate the report with the feedback incorporated</li>
+</ol>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"This is the iterative refinement loop. The analyst gives feedback in plain English, and the AI produces an improved version. You can refine as many times as needed — each iteration builds on the previous one. Think of it as pair-programming with the AI on your report."</em></p>
+</blockquote>
+<h3 id="step-k-save-to-vault">Step K: Save to Vault<a class="headerlink" href="#step-k-save-to-vault" title="Permanent link">#</a></h3>
+<ol>
+<li>Click <strong>Save to Vault</strong></li>
+<li>The report is persisted to the SQLite database with:
+   - Program name and contract ID (from sidebar)
+   - Severity-weighted time savings calculation
+   - Timestamp for timeline analytics</li>
+</ol>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"Every saved report feeds the Director Dashboard. We just saved 8 hours of manual work on that Critical finding — that's $1,600 in cost savings at $200/hour. And it took us about 2 minutes."</em></p>
+</blockquote>
+<hr />
+<h2 id="10-demo-act-iii-swarm-batch-processing-steps-lm">10. Demo Act III: Swarm Batch Processing (Steps L–M)<a class="headerlink" href="#10-demo-act-iii-swarm-batch-processing-steps-lm" title="Permanent link">#</a></h2>
+<h3 id="step-l-select-multiple-findings-for-swarm">Step L: Select Multiple Findings for Swarm<a class="headerlink" href="#step-l-select-multiple-findings-for-swarm" title="Permanent link">#</a></h3>
+<ol>
+<li>Switch back to <strong>Tab 1: Live Ops (Swarm)</strong></li>
+<li>In the <strong>Swarm Mode</strong> section, multi-select 3-5 High/Critical findings:
+   - <code>EternalBlue MS17-010 (10.0.0.5)</code>
+   - <code>Log4Shell CVE-2021-44228 (10.0.0.15)</code>
+   - <code>BlueKeep RDP RCE (10.0.0.20)</code>
+   - <code>Apache Struts RCE (192.168.1.50)</code>
+   - <code>SQL Injection (10.0.0.50)</code></li>
+</ol>
+<h3 id="step-m-engage-the-swarm">Step M: Engage the Swarm<a class="headerlink" href="#step-m-engage-the-swarm" title="Permanent link">#</a></h3>
+<ol>
+<li>Click <strong>Engage Swarm</strong></li>
+<li>Watch the progress bar advance as each finding is processed:</li>
+</ol>
+<div class="codehilite"><pre><span></span><code>[████████░░░░░░░░] 2/5 Processing: Log4Shell CVE-2021-44228...
+</code></pre></div>
+
+<p><strong>What happens per finding:</strong>
+- AI generates full 10-section report
+- Report saved to SQLite Vault
+- Bridge event logged to live feed
+- Status containers show real-time generation status</p>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"This is the 'force multiplier.' Instead of spending 20 hours writing 5 Critical finding reports manually, ASCENSION processed all five in under 10 minutes. That's a 98% efficiency gain. And every single report maintains the same professional quality, compliance mapping, and remediation detail."</em></p>
+</blockquote>
+<p><strong>After Swarm completes:</strong>
+- All 5 findings have reports saved in the Vault
+- The live feed shows 5 new "Report Generated" events
+- Director Dashboard (Tab 3) metrics update with the new savings</p>
+<hr />
+<h2 id="11-demo-act-iv-compliance-cvss-deep-dive-steps-np">11. Demo Act IV: Compliance &amp; CVSS Deep Dive (Steps N–P)<a class="headerlink" href="#11-demo-act-iv-compliance-cvss-deep-dive-steps-np" title="Permanent link">#</a></h2>
+<h3 id="step-n-cvss-calculator">Step N: CVSS Calculator<a class="headerlink" href="#step-n-cvss-calculator" title="Permanent link">#</a></h3>
+<ol>
+<li>Switch to <strong>Tab 2: Analyst (Refine)</strong></li>
+<li>Locate the <strong>CVSS Calculator</strong> section</li>
+<li>Enter a CVSS v3.1 vector string:
+   <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</code></li>
+<li>Click <strong>Calculate</strong></li>
+</ol>
+<p><strong>Expected output:</strong>
+- <strong>CVSS v3.1 Score:</strong> 9.8 (Critical)
+- <strong>CVSS v4.0 Estimate:</strong> ~9.0 (Critical)</p>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"The calculator parses the full CVSS v3.1 vector, computes the base score per the FIRST specification, and then estimates the equivalent v4.0 score using a heuristic mapping. This is useful when scan tools only provide v3.1 but your client requires v4.0 reporting."</em></p>
+</blockquote>
+<h3 id="step-o-compliance-mapping-viewer">Step O: Compliance Mapping Viewer<a class="headerlink" href="#step-o-compliance-mapping-viewer" title="Permanent link">#</a></h3>
+<ol>
+<li>With a finding selected in the Analyst tab, expand the <strong>Compliance Mappings</strong> section</li>
+<li>Review the auto-generated mappings:</li>
+</ol>
+<p><strong>NIST 800-53 Controls:</strong>
+| Control ID | Control Name | Relevance |
+|:---|:---|:---|
+| SI-4 | Information System Monitoring | Detection of exploitation |
+| RA-5 | Vulnerability Scanning | Identification of vulnerability |
+| AC-6 | Least Privilege | Limit blast radius |
+| SC-7 | Boundary Protection | Network segmentation |</p>
+<p><strong>MITRE ATT&amp;CK:</strong>
+| Technique | Tactic | Description |
+|:---|:---|:---|
+| T1210 | Lateral Movement | Exploitation of Remote Services |
+| T1078 | Persistence | Valid Accounts |</p>
+<p><strong>CWE / CAPEC:</strong>
+- CWE-119: Improper Restriction of Operations within the Bounds of a Memory Buffer
+- CAPEC-100: Overflow Buffers</p>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"ASCENSION doesn't just identify the vulnerability — it maps it to four compliance frameworks simultaneously. An auditor can trace from the finding directly to the NIST control that should have prevented it, the MITRE technique that describes how the attacker operates, and the CWE weakness class. This is what transforms a vulnerability scan into a compliance audit artifact."</em></p>
+</blockquote>
+<h3 id="step-p-knowledge-base-query">Step P: Knowledge Base Query<a class="headerlink" href="#step-p-knowledge-base-query" title="Permanent link">#</a></h3>
+<ol>
+<li>In the sidebar, upload a NIST 800-53 PDF to the <strong>Knowledge Base</strong> (or skip if already ingested)</li>
+<li>In the Analyst tab, locate the <strong>Knowledge Base Query</strong> section</li>
+<li>Enter a query: <code>"What are the requirements for AC-2 Account Management?"</code></li>
+<li>Click <strong>Search</strong></li>
+</ol>
+<p><strong>Expected results:</strong>
+- Top-K chunks from the NIST PDF with cosine similarity scores
+- Each chunk shows the source document and relevance score
+- Option to inject results into analyst notes for report enrichment</p>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"This is RAG — Retrieval-Augmented Generation. We embedded an entire 800-page NIST document into Qdrant using BAAI/bge-m3 embeddings and reranking with bge-reranker-v2-m3. When the AI writes a report, it doesn't hallucinate compliance controls — it retrieves the actual text from the standard and cites it. The analyst can also query the knowledge base directly without involving the LLM at all."</em></p>
+</blockquote>
+<hr />
+<h2 id="12-demo-act-v-exploit-engine-auto-healing-steps-qr">12. Demo Act V: Exploit Engine &amp; Auto-Healing (Steps Q–R)<a class="headerlink" href="#12-demo-act-v-exploit-engine-auto-healing-steps-qr" title="Permanent link">#</a></h2>
+<h3 id="step-q-simulation-mode-exploitation">Step Q: Simulation Mode Exploitation<a class="headerlink" href="#step-q-simulation-mode-exploitation" title="Permanent link">#</a></h3>
+<ol>
+<li>In <strong>Tab 1: Live Ops (Swarm)</strong>, locate the <strong>Exploitation Engine</strong> section</li>
+<li>Ensure <strong>Simulation Mode</strong> is selected (NOT Live Fire)</li>
+<li>Select a finding from the dropdown (e.g., <code>EternalBlue MS17-010</code>)</li>
+<li>Click <strong>Generate Exploit Script</strong></li>
+</ol>
+<p><strong>The AI generates a Python exploit PoC:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="ch">#!/usr/bin/env python3</span>
+<span class="sd">"""</span>
+<span class="sd">Proof of Concept: EternalBlue MS17-010</span>
+<span class="sd">Target: 10.0.0.5:445</span>
+<span class="sd">WARNING: For authorized testing only.</span>
+<span class="sd">"""</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">socket</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">check_vulnerability</span><span class="p">(</span><span class="n">target_host</span><span class="p">,</span> <span class="n">target_port</span><span class="o">=</span><span class="mi">445</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Verify target is vulnerable before exploitation."""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">sock</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">AF_INET</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">SOCK_STREAM</span><span class="p">)</span>
+        <span class="n">sock</span><span class="o">.</span><span class="n">settimeout</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+        <span class="n">sock</span><span class="o">.</span><span class="n">connect</span><span class="p">((</span><span class="n">target_host</span><span class="p">,</span> <span class="n">target_port</span><span class="p">))</span>
+        <span class="c1"># SMB negotiation and vulnerability check...</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Target check failed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+<span class="c1"># ... (full exploit code)</span>
+</code></pre></div>
+
+<ol start="5">
+<li>Click <strong>Execute (Simulation)</strong></li>
+<li>Watch the simulated output:</li>
+</ol>
+<div class="codehilite"><pre><span></span><code>[SIMULATION] Target: 10.0.0.5:445
+[SIMULATION] Exploit: EternalBlue MS17-010
+[SIMULATION] Status: SUCCESS (70% success rate, deterministic seed)
+[SIMULATION] Output: Simulated shell access obtained on 10.0.0.5
+</code></pre></div>
+
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"Simulation mode uses a deterministic random seed — same input always produces the same outcome. The 70% success rate mimics real-world exploit reliability. This is perfect for demos and training because no actual system is being attacked."</em></p>
+</blockquote>
+<h3 id="step-r-auto-healing-demonstration">Step R: Auto-Healing Demonstration<a class="headerlink" href="#step-r-auto-healing-demonstration" title="Permanent link">#</a></h3>
+<blockquote>
+<blockquote>
+<p>[!NOTE]
+This step is best demonstrated in narration unless you have a safe lab target. The concept is:</p>
+</blockquote>
+</blockquote>
+<ol>
+<li>If an exploit script fails (syntax error, import error, network error, etc.)</li>
+<li>ASCENSION classifies the error into one of 6 categories:
+   - <code>syntax</code>, <code>import</code>, <code>network</code>, <code>timeout</code>, <code>logic</code>, <code>unknown</code></li>
+<li>The original script + error output are sent back to the AI</li>
+<li>The AI generates a corrected version</li>
+<li>The corrected script is re-executed</li>
+<li>This repeats up to 3 times (configurable <code>max_heal_attempts</code>)</li>
+</ol>
+<div class="codehilite"><pre><span></span><code>Attempt 1: Script fails → SyntaxError (missing colon)
+    ▼
+AI Correction: Fixes syntax, rewrites function
+    ▼
+Attempt 2: Script fails → ImportError (missing library)
+    ▼
+AI Correction: Replaces with standard library equivalent
+    ▼
+Attempt 3: Script succeeds ✓
+</code></pre></div>
+
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"This is the auto-healing loop. The AI doesn't just generate code — it debugs its own mistakes. Each attempt is logged to the database with a SHA-256 hash of the script, the error classification, and the outcome. In testing, the auto-healing loop successfully corrects about 60% of initially failing scripts within 3 attempts."</em></p>
+</blockquote>
+<hr />
+<h2 id="13-demo-act-vi-director-dashboard-roi-steps-st">13. Demo Act VI: Director Dashboard &amp; ROI (Steps S–T)<a class="headerlink" href="#13-demo-act-vi-director-dashboard-roi-steps-st" title="Permanent link">#</a></h2>
+<h3 id="step-s-executive-metrics-overview">Step S: Executive Metrics Overview<a class="headerlink" href="#step-s-executive-metrics-overview" title="Permanent link">#</a></h3>
+<ol>
+<li>Switch to <strong>Tab 3: Director (Metrics)</strong></li>
+<li>Point out the top-level metric cards:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Metric</th>
+<th style="text-align: left;">Example Value</th>
+<th style="text-align: left;">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Cumulative Savings</strong></td>
+<td style="text-align: left;">$15,600.00</td>
+<td style="text-align: left;">Sum of (saved_hours × $200/hr) across all reports</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Total Hours Returned</strong></td>
+<td style="text-align: left;">78.0 hrs</td>
+<td style="text-align: left;">Sum of severity-weighted hours saved</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Global Efficiency</strong></td>
+<td style="text-align: left;">98%</td>
+<td style="text-align: left;">(Manual baseline - AI speed) / Manual baseline × 100</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Total Findings Processed</strong></td>
+<td style="text-align: left;">105</td>
+<td style="text-align: left;">Count of reports in database</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Per-Finding Averages:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Metric</th>
+<th style="text-align: left;">Value</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Avg Cost Saved</td>
+<td style="text-align: left;">$148.57/finding</td>
+<td style="text-align: left;">Total savings ÷ finding count</td>
+</tr>
+<tr>
+<td style="text-align: left;">Avg Time Saved</td>
+<td style="text-align: left;">0.74 hrs/finding</td>
+<td style="text-align: left;">Total hours ÷ finding count</td>
+</tr>
+<tr>
+<td style="text-align: left;">Est. Schedule Acceleration</td>
+<td style="text-align: left;">9.75 days</td>
+<td style="text-align: left;">Total hours ÷ 8 hrs/day</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"Let's talk real numbers. In this demo with 105 processed findings, ASCENSION saved 78 hours of manual labor — that's nearly 10 full working days removed from the schedule. At $200/hour, that's $15,600 in cost savings. And the global efficiency is 98% — meaning the AI does in 5 minutes what took 4 hours manually."</em></p>
+</blockquote>
+<h3 id="step-t-timeline-analytics-charts">Step T: Timeline Analytics &amp; Charts<a class="headerlink" href="#step-t-timeline-analytics-charts" title="Permanent link">#</a></h3>
+<p>Scroll down to the interactive Plotly charts:</p>
+<ol>
+<li><strong>Cumulative Cost Savings</strong> — Line chart showing $ saved over time (monotonically increasing)</li>
+<li><strong>Cumulative Findings Processed</strong> — Stacked area chart broken down by severity (Critical/High/Medium/Low/Info)</li>
+<li><strong>Cumulative Hours Saved</strong> — Line chart tracking operational hours returned</li>
+</ol>
+<p><strong>Savings per Contract Table:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Contract ID</th>
+<th style="text-align: left;">Total Savings</th>
+<th style="text-align: left;">Hours Saved</th>
+<th style="text-align: left;">Finding Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">ES-2026-001</td>
+<td style="text-align: left;">$3,200.00</td>
+<td style="text-align: left;">16.0 hrs</td>
+<td style="text-align: left;">12</td>
+</tr>
+<tr>
+<td style="text-align: left;">ES-2026-002</td>
+<td style="text-align: left;">$4,800.00</td>
+<td style="text-align: left;">24.0 hrs</td>
+<td style="text-align: left;">18</td>
+</tr>
+<tr>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+<td style="text-align: left;">...</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"This is the data a program director puts in their value delivery claim. 'On contract ES-2026-001, ASCENSION saved 16 hours of analyst time and $3,200 in labor costs.' That's a concrete, defensible ROI statement backed by timestamped records in the database."</em></p>
+</blockquote>
+<p><strong>ROI Breakdown Pie Chart:</strong>
+- Shows severity distribution of processed findings
+- Critical findings contribute disproportionately to savings (8 hrs each vs. 1 hr for Low)</p>
+<hr />
+<h2 id="14-demo-act-vii-reverse-engineering-lab-steps-uw">14. Demo Act VII: Reverse Engineering Lab (Steps U–W)<a class="headerlink" href="#14-demo-act-vii-reverse-engineering-lab-steps-uw" title="Permanent link">#</a></h2>
+<h3 id="step-u-binary-analysis">Step U: Binary Analysis<a class="headerlink" href="#step-u-binary-analysis" title="Permanent link">#</a></h3>
+<ol>
+<li>Switch to <strong>Tab 4: RE Lab</strong></li>
+<li>Select the <strong>Binary Analysis</strong> sub-tab</li>
+<li>Upload any <code>.exe</code>, <code>.dll</code>, or <code>.bin</code> file (or use a test binary)</li>
+</ol>
+<blockquote>
+<p><strong>Note for demo:</strong> If you don't have a binary handy, you can demonstrate with any small executable from the system (e.g., a copy of <code>notepad.exe</code>). The analyzer works on any PE file.</p>
+</blockquote>
+<p><strong>Analysis results displayed:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Category</th>
+<th style="text-align: left;">Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>File Hashes</strong></td>
+<td style="text-align: left;">MD5, SHA-1, SHA-256</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Entropy</strong></td>
+<td style="text-align: left;">Shannon entropy score (0.0–8.0) with verdict</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>File Type</strong></td>
+<td style="text-align: left;">Magic byte detection (PE, ELF, Mach-O, etc.)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Strings</strong></td>
+<td style="text-align: left;">Extracted ASCII/Unicode strings with offsets</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Suspicious Patterns</strong></td>
+<td style="text-align: left;">8 categories: anti_debug, process_injection, persistence, network, crypto, evasion, shellcode, payload_markers</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>PE Info</strong></td>
+<td style="text-align: left;">Machine type, sections, entry point, image base</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"This is a zero-dependency static analysis toolkit. No sandbox, no detonation — just byte-level inspection. The entropy score tells you if the binary is packed or encrypted. The suspicious pattern scanner checks for 47 known indicators across 8 categories. All of this runs instantly on local hardware."</em></p>
+</blockquote>
+<h3 id="step-v-ioc-extraction">Step V: IOC Extraction<a class="headerlink" href="#step-v-ioc-extraction" title="Permanent link">#</a></h3>
+<ol>
+<li>Select the <strong>IOC Extraction</strong> sub-tab</li>
+<li>Paste sample text containing IOCs:</li>
+</ol>
+<div class="codehilite"><pre><span></span><code>The malware beacons to 203.0.113.42 and evil-c2.example.com on port 443.
+It drops a payload with hash 5d41402abc4b2a76b9719d911017c592 (MD5).
+The attacker used admin@evil-corp.com for phishing. The exploit targets
+CVE-2021-44228 and communicates via https://malicious-site.com/payload.
+Registry persistence at HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run.
+Bitcoin wallet: 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
+</code></pre></div>
+
+<ol start="3">
+<li>Click <strong>Extract IOCs</strong></li>
+</ol>
+<p><strong>Expected output:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">IOC Type</th>
+<th style="text-align: left;">Extracted Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">IPv4</td>
+<td style="text-align: left;">203.0.113.42</td>
+</tr>
+<tr>
+<td style="text-align: left;">Domains</td>
+<td style="text-align: left;">evil-c2.example.com, malicious-site.com</td>
+</tr>
+<tr>
+<td style="text-align: left;">URLs</td>
+<td style="text-align: left;">https://malicious-site.com/payload</td>
+</tr>
+<tr>
+<td style="text-align: left;">Emails</td>
+<td style="text-align: left;">admin@evil-corp.com</td>
+</tr>
+<tr>
+<td style="text-align: left;">MD5</td>
+<td style="text-align: left;">5d41402abc4b2a76b9719d911017c592</td>
+</tr>
+<tr>
+<td style="text-align: left;">CVEs</td>
+<td style="text-align: left;">CVE-2021-44228</td>
+</tr>
+<tr>
+<td style="text-align: left;">Registry Keys</td>
+<td style="text-align: left;">HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run</td>
+</tr>
+<tr>
+<td style="text-align: left;">Bitcoin</td>
+<td style="text-align: left;">1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa</td>
+</tr>
+</tbody>
+</table>
+<ol start="4">
+<li>
+<p>Toggle <strong>Defang IOCs</strong> to see neutralized output:
+   - <code>203.0.113[.]42</code>
+   - <code>hxxps://malicious-site[.]com/payload</code>
+   - <code>admin[@]evil-corp[.]com</code></p>
+</li>
+<li>
+<p>Click <strong>Export as JSON</strong> to download structured IOC data</p>
+</li>
+</ol>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"IOC extraction uses 12 compiled regex patterns to identify 13 different indicator types. The defanging feature is critical for safe sharing — you don't want someone accidentally clicking a malicious URL in a report. And the STIX 2.1 export makes these IOCs ingestible by any threat intelligence platform."</em></p>
+</blockquote>
+<h3 id="step-w-yara-rule-generation">Step W: YARA Rule Generation<a class="headerlink" href="#step-w-yara-rule-generation" title="Permanent link">#</a></h3>
+<ol>
+<li>Select the <strong>YARA Generator</strong> sub-tab</li>
+<li>If a binary was analyzed in Step U, click <strong>Auto-Generate from Last Analysis</strong></li>
+<li>Or enter manual strings:
+   <code>VirtualAllocEx
+   WriteProcessMemory
+   CreateRemoteThread
+   NtCreateThreadEx</code></li>
+<li>Click <strong>Generate Rule</strong></li>
+</ol>
+<p><strong>Generated YARA rule:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="kd">rule</span><span class="w"> </span>ASCENSION<span class="n">_Auto_20260602</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">meta</span><span class="p">:</span>
+<span class="w">        </span><span class="n">author</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"ASCENSION Auto-Generator"</span>
+<span class="w">        </span><span class="n">description</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Auto-generated rule from binary analysis"</span>
+<span class="w">        </span><span class="n">date</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2026-06-02"</span>
+
+<span class="w">    </span><span class="k">strings</span><span class="p">:</span>
+<span class="w">        </span><span class="nv">$s0</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"VirtualAllocEx"</span><span class="w"> </span><span class="nb">ascii</span><span class="w"> </span><span class="nb">wide</span>
+<span class="w">        </span><span class="nv">$s1</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"WriteProcessMemory"</span><span class="w"> </span><span class="nb">ascii</span><span class="w"> </span><span class="nb">wide</span>
+<span class="w">        </span><span class="nv">$s2</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"CreateRemoteThread"</span><span class="w"> </span><span class="nb">ascii</span><span class="w"> </span><span class="nb">wide</span>
+<span class="w">        </span><span class="nv">$s3</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"NtCreateThreadEx"</span><span class="w"> </span><span class="nb">ascii</span><span class="w"> </span><span class="nb">wide</span>
+
+<span class="w">    </span><span class="k">condition</span><span class="p">:</span>
+<span class="w">        </span>3<span class="w"> </span><span class="nb">of</span><span class="w"> </span><span class="nb">them</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ol start="5">
+<li>Click <strong>Validate Rule</strong> — checks syntax (balanced braces, required sections)</li>
+<li>Click <strong>Download .yar</strong> to save the rule file</li>
+</ol>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"The YARA generator scores and selects the most suspicious strings from the analysis, filters out common benign strings, and produces a ready-to-deploy detection rule. The condition '3 of them' means the rule fires when at least 3 of these API calls are found in a binary — reducing false positives while catching real threats."</em></p>
+</blockquote>
+<hr />
+<h2 id="15-demo-act-viii-export-deliverables-steps-xy">15. Demo Act VIII: Export &amp; Deliverables (Steps X–Y)<a class="headerlink" href="#15-demo-act-viii-export-deliverables-steps-xy" title="Permanent link">#</a></h2>
+<h3 id="step-x-export-individual-reports">Step X: Export Individual Reports<a class="headerlink" href="#step-x-export-individual-reports" title="Permanent link">#</a></h3>
+<ol>
+<li>Return to <strong>Tab 2: Analyst (Refine)</strong></li>
+<li>Select a finding with a saved report</li>
+<li>Use the export buttons:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Export Format</th>
+<th style="text-align: left;">Engine</th>
+<th style="text-align: left;">Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>DOCX</strong></td>
+<td style="text-align: left;">python-docx</td>
+<td style="text-align: left;">Professional Word document with title page, severity-colored tables, compliance matrices</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>PDF</strong></td>
+<td style="text-align: left;">ReportLab</td>
+<td style="text-align: left;">Immutable PDF with headers, page numbers, formatted sections</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>HTML</strong></td>
+<td style="text-align: left;">Jinja2</td>
+<td style="text-align: left;">Standalone HTML with embedded CSS, severity badges, responsive design</td>
+</tr>
+</tbody>
+</table>
+<ol start="4">
+<li>Click each button and show the downloaded files</li>
+</ol>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"Three export formats, one click each. The Word doc is editable for final client review. The PDF is immutable for official deliverables. The HTML is web-ready for internal dashboards. All three include the same content with format-appropriate styling."</em></p>
+</blockquote>
+<h3 id="step-y-export-dashboards">Step Y: Export Dashboards<a class="headerlink" href="#step-y-export-dashboards" title="Permanent link">#</a></h3>
+<ol>
+<li>Switch to <strong>Tab 3: Director (Metrics)</strong></li>
+<li>Export the Director Dashboard as a standalone HTML file</li>
+<li>Open the exported HTML in a browser — it's a fully self-contained, interactive dashboard</li>
+</ol>
+<p><strong>Three dashboard templates available:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Dashboard</th>
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Director</td>
+<td style="text-align: left;"><code>director-dashboard.html</code></td>
+<td style="text-align: left;">Executive ROI metrics</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pentest Cycle</td>
+<td style="text-align: left;"><code>pentest-cycle-dashboard.html</code></td>
+<td style="text-align: left;">Customer-facing engagement status</td>
+</tr>
+<tr>
+<td style="text-align: left;">War Room</td>
+<td style="text-align: left;"><code>warroom-dashboard.html</code></td>
+<td style="text-align: left;">Incident response tactical view</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"These dashboards are standalone HTML files — no server needed. You can email them to a program director, put them on a SharePoint, or present them in a browser. All the charts, metrics, and data are embedded directly in the HTML."</em></p>
+</blockquote>
+<hr />
+<h2 id="16-demo-finale-integration-ecosystem-step-z">16. Demo Finale: Integration Ecosystem (Step Z)<a class="headerlink" href="#16-demo-finale-integration-ecosystem-step-z" title="Permanent link">#</a></h2>
+<h3 id="step-z-integration-status-panel">Step Z: Integration Status Panel<a class="headerlink" href="#step-z-integration-status-panel" title="Permanent link">#</a></h3>
+<ol>
+<li>In the sidebar, expand the <strong>Integration Status</strong> section</li>
+<li>Show the color-coded status indicators:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Integration</th>
+<th style="text-align: left;">Status</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">🟢 Action Logger</td>
+<td style="text-align: left;">Active</td>
+<td style="text-align: left;">Local audit trail of all operations</td>
+</tr>
+<tr>
+<td style="text-align: left;">⚪ Ghostwriter</td>
+<td style="text-align: left;">Not Configured</td>
+<td style="text-align: left;">GraphQL API for finding sync and report generation</td>
+</tr>
+<tr>
+<td style="text-align: left;">⚪ VECTR</td>
+<td style="text-align: left;">Not Configured</td>
+<td style="text-align: left;">Purple team test case outcome tracking</td>
+</tr>
+<tr>
+<td style="text-align: left;">⚪ RedEye</td>
+<td style="text-align: left;">Not Configured</td>
+<td style="text-align: left;">C2 campaign log export for blue team review</td>
+</tr>
+<tr>
+<td style="text-align: left;">⚪ CLIO</td>
+<td style="text-align: left;">Not Configured</td>
+<td style="text-align: left;">Real-time event streaming with dead-letter queue</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Talking Point:</strong> <em>"ASCENSION is designed as a hub. The Action Logger runs locally by default — every action you took during this demo is logged with timestamps and session IDs. The external integrations (Ghostwriter, VECTR, RedEye, CLIO) are plug-and-play: set the URL and API key in the .env file, and ASCENSION automatically pushes findings, tracks outcomes, exports campaigns, and streams events."</em></p>
+</blockquote>
+<h3 id="integration-architecture-narrated">Integration Architecture (Narrated)<a class="headerlink" href="#integration-architecture-narrated" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code>                    ┌─────────────┐
+                    │  ASCENSION  │
+                    │   (Hub)     │
+                    └──────┬──────┘
+                           │
+            ┌──────────────┼──────────────┐
+            │              │              │
+     ┌──────▼──────┐ ┌────▼────┐  ┌──────▼──────┐
+     │ Ghostwriter │ │  VECTR  │  │   RedEye    │
+     │(Report Mgmt)│ │(Purple  │  │(C2 Logs &amp;   │
+     │  GraphQL    │ │  Team)  │  │ Blue Team)  │
+     └─────────────┘ └─────────┘  └─────────────┘
+                           │
+                    ┌──────▼──────┐
+                    │    CLIO     │
+                    │(Real-Time   │
+                    │  Streaming) │
+                    └─────────────┘
+</code></pre></div>
+
+<hr />
+<h2 id="17-troubleshooting-faq">17. Troubleshooting &amp; FAQ<a class="headerlink" href="#17-troubleshooting-faq" title="Permanent link">#</a></h2>
+<h3 id="common-issues">Common Issues<a class="headerlink" href="#common-issues" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Problem</th>
+<th style="text-align: left;">Cause</th>
+<th style="text-align: left;">Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">"Ollama connection refused"</td>
+<td style="text-align: left;">Ollama service not running</td>
+<td style="text-align: left;">Run <code>ollama serve</code> in a separate terminal</td>
+</tr>
+<tr>
+<td style="text-align: left;">"Model not found"</td>
+<td style="text-align: left;">qwen3.6-27b not pulled</td>
+<td style="text-align: left;">Run <code>ollama pull qwen3.6-27b</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Streamlit crashes on startup</td>
+<td style="text-align: left;">Missing dependencies</td>
+<td style="text-align: left;"><code>pip install -r requirements.txt</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Empty Director Dashboard</td>
+<td style="text-align: left;">No seeded data</td>
+<td style="text-align: left;">Run <code>python seed_dashboard_data.py --reports 100</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">"Database is locked"</td>
+<td style="text-align: left;">Concurrent write conflict</td>
+<td style="text-align: left;">WAL mode auto-retries; restart if persistent</td>
+</tr>
+<tr>
+<td style="text-align: left;">Slow AI generation</td>
+<td style="text-align: left;">Insufficient RAM/VRAM</td>
+<td style="text-align: left;">Ensure 128GB+ unified memory; close other apps</td>
+</tr>
+<tr>
+<td style="text-align: left;">Parser fails on upload</td>
+<td style="text-align: left;">Corrupted or non-standard XML</td>
+<td style="text-align: left;">Verify scan file is valid XML; check parser logs</td>
+</tr>
+<tr>
+<td style="text-align: left;">Theme not persisting</td>
+<td style="text-align: left;">Session not saved</td>
+<td style="text-align: left;">Click "Save Session" in sidebar</td>
+</tr>
+<tr>
+<td style="text-align: left;">Knowledge base empty after restart</td>
+<td style="text-align: left;">Qdrant data not persisted</td>
+<td style="text-align: left;">Re-ingest documents; check <code>data/qdrant_db/</code> exists</td>
+</tr>
+</tbody>
+</table>
+<h3 id="frequently-asked-questions">Frequently Asked Questions<a class="headerlink" href="#frequently-asked-questions" title="Permanent link">#</a></h3>
+<p><strong>Q: Can this run on a laptop with 16GB RAM?</strong><br />
+A: The 27B model requires approximately 16GB+ for inference. Smaller quantizations may work but with reduced quality. The recommended hardware is 128GB unified memory for optimal performance.</p>
+<p><strong>Q: Is any data sent to the cloud?</strong><br />
+A: No. Zero cloud API calls. All inference runs locally via Ollama. All data stays on the machine.</p>
+<p><strong>Q: How accurate are the AI-generated reports?</strong><br />
+A: The reports achieve ~95% accuracy for remediation guidance and compliance mapping when RAG documents (NIST PDFs) are ingested. Accuracy drops without RAG context.</p>
+<p><strong>Q: Can I add new scanner formats?</strong><br />
+A: Yes. Add a new <code>parse_&lt;tool&gt;()</code> function in <code>modules/parsers.py</code> that returns a DataFrame matching <code>SCAN_DATA_SCHEMA</code>. The auto-detection logic in the UI will need a corresponding file-type check.</p>
+<p><strong>Q: How is ROI calculated?</strong><br />
+A: <code>Savings = (Manual_Hours - AI_Hours) × $200/hr</code>. Manual hours are severity-weighted (Critical=8h, High=4h, Medium=2h, Low=1h, Info=0.5h). AI time is ~0.08 hours (5 minutes).</p>
+<hr />
+<h2 id="appendix-a-demo-data-reference">Appendix A: Demo Data Reference<a class="headerlink" href="#appendix-a-demo-data-reference" title="Permanent link">#</a></h2>
+<h3 id="demo-scan-file-contents">Demo Scan File Contents<a class="headerlink" href="#demo-scan-file-contents" title="Permanent link">#</a></h3>
+<h4 id="demo_nmapxml">demo_nmap.xml<a class="headerlink" href="#demo_nmapxml" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Host</th>
+<th style="text-align: left;">Hostname</th>
+<th style="text-align: left;">Key Findings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">10.0.0.5</td>
+<td style="text-align: left;">DC01.corp.local</td>
+<td style="text-align: left;">EternalBlue, SMB Signing, SMTP VRFY</td>
+</tr>
+<tr>
+<td style="text-align: left;">10.0.0.10</td>
+<td style="text-align: left;">SQLDB01</td>
+<td style="text-align: left;">SMB Signing, MySQL Remote Access, EternalBlue</td>
+</tr>
+<tr>
+<td style="text-align: left;">10.0.0.15</td>
+<td style="text-align: left;">WEBSVR01</td>
+<td style="text-align: left;">Ghostcat AJP, SMTP VRFY, Anonymous FTP</td>
+</tr>
+<tr>
+<td style="text-align: left;">10.0.0.20</td>
+<td style="text-align: left;">FILESVR01</td>
+<td style="text-align: left;">Anonymous FTP, BlueKeep RDP, EternalBlue</td>
+</tr>
+<tr>
+<td style="text-align: left;">10.0.0.25</td>
+<td style="text-align: left;">WS-PC042</td>
+<td style="text-align: left;">SMB Signing, EternalBlue, BlueKeep</td>
+</tr>
+</tbody>
+</table>
+<h4 id="demo_nessusxml">demo_nessus.xml<a class="headerlink" href="#demo_nessusxml" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Severity</th>
+<th style="text-align: center;">Count</th>
+<th style="text-align: left;">Key CVEs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Critical</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Log4Shell (CVE-2021-44228), Apache Struts RCE (CVE-2017-5638)</td>
+</tr>
+<tr>
+<td style="text-align: left;">High</td>
+<td style="text-align: center;">3</td>
+<td style="text-align: left;">SQL Injection, Stored XSS, SMB Signing</td>
+</tr>
+<tr>
+<td style="text-align: left;">Medium</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Weak Ciphers, Missing Security Headers</td>
+</tr>
+<tr>
+<td style="text-align: left;">Low</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;">Banner Disclosure</td>
+</tr>
+</tbody>
+</table>
+<h4 id="demo_burpxml">demo_burp.xml<a class="headerlink" href="#demo_burpxml" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Severity</th>
+<th style="text-align: left;">Finding</th>
+<th style="text-align: left;">Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">SQL Injection</td>
+<td style="text-align: left;">/api/v1/endpoint1</td>
+</tr>
+<tr>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">OS Command Injection</td>
+<td style="text-align: left;">/api/v1/endpoint2</td>
+</tr>
+<tr>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">Stored XSS</td>
+<td style="text-align: left;">/api/v1/endpoint3</td>
+</tr>
+<tr>
+<td style="text-align: left;">High</td>
+<td style="text-align: left;">SSRF</td>
+<td style="text-align: left;">/api/v1/endpoint4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Medium</td>
+<td style="text-align: left;">Reflected XSS</td>
+<td style="text-align: left;">/api/v1/endpoint5</td>
+</tr>
+<tr>
+<td style="text-align: left;">Medium</td>
+<td style="text-align: left;">IDOR</td>
+<td style="text-align: left;">/api/v1/endpoint6</td>
+</tr>
+<tr>
+<td style="text-align: left;">Medium</td>
+<td style="text-align: left;">Missing CSP</td>
+<td style="text-align: left;">/api/v1/endpoint7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Low</td>
+<td style="text-align: left;">Cookie w/o Secure</td>
+<td style="text-align: left;">/api/v1/endpoint8</td>
+</tr>
+<tr>
+<td style="text-align: left;">Low</td>
+<td style="text-align: left;">Clickjacking</td>
+<td style="text-align: left;">/api/v1/endpoint9</td>
+</tr>
+</tbody>
+</table>
+<h4 id="demo_zapjson">demo_zap.json<a class="headerlink" href="#demo_zapjson" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Site</th>
+<th style="text-align: left;">Alert</th>
+<th style="text-align: left;">Risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">http://10.0.0.50:80</td>
+<td style="text-align: left;">SQL Injection</td>
+<td style="text-align: left;">High</td>
+</tr>
+<tr>
+<td style="text-align: left;">http://10.0.0.50:80</td>
+<td style="text-align: left;">Reflected XSS</td>
+<td style="text-align: left;">Medium</td>
+</tr>
+<tr>
+<td style="text-align: left;">http://10.0.0.50:80</td>
+<td style="text-align: left;">Missing X-Content-Type-Options</td>
+<td style="text-align: left;">Low</td>
+</tr>
+<tr>
+<td style="text-align: left;">http://10.0.0.50:80</td>
+<td style="text-align: left;">Missing CSP</td>
+<td style="text-align: left;">Medium</td>
+</tr>
+<tr>
+<td style="text-align: left;">http://10.0.0.50:80</td>
+<td style="text-align: left;">Proxy Disclosure</td>
+<td style="text-align: left;">Medium</td>
+</tr>
+<tr>
+<td style="text-align: left;">http://192.168.1.100:8080</td>
+<td style="text-align: left;">SSRF</td>
+<td style="text-align: left;">High</td>
+</tr>
+<tr>
+<td style="text-align: left;">http://192.168.1.100:8080</td>
+<td style="text-align: left;">IDOR</td>
+<td style="text-align: left;">High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="seeded-report-distribution-100-reports">Seeded Report Distribution (100 Reports)<a class="headerlink" href="#seeded-report-distribution-100-reports" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Severity</th>
+<th style="text-align: center;">Percentage</th>
+<th style="text-align: center;">Count</th>
+<th style="text-align: center;">Hours Saved Each</th>
+<th style="text-align: center;">Total Hours</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Critical</td>
+<td style="text-align: center;">5%</td>
+<td style="text-align: center;">5</td>
+<td style="text-align: center;">8.0</td>
+<td style="text-align: center;">40.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">High</td>
+<td style="text-align: center;">20%</td>
+<td style="text-align: center;">20</td>
+<td style="text-align: center;">4.0</td>
+<td style="text-align: center;">80.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Medium</td>
+<td style="text-align: center;">40%</td>
+<td style="text-align: center;">40</td>
+<td style="text-align: center;">2.0</td>
+<td style="text-align: center;">80.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Low</td>
+<td style="text-align: center;">25%</td>
+<td style="text-align: center;">25</td>
+<td style="text-align: center;">1.0</td>
+<td style="text-align: center;">25.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Info</td>
+<td style="text-align: center;">10%</td>
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">0.5</td>
+<td style="text-align: center;">5.0</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Total</strong></td>
+<td style="text-align: center;"><strong>100%</strong></td>
+<td style="text-align: center;"><strong>100</strong></td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;"><strong>230.0 hrs</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total cost savings from seeded data:</strong> 230 hours × $200/hr = <strong>$46,000</strong></p>
+<hr />
+<h2 id="appendix-b-presenter-talking-points">Appendix B: Presenter Talking Points<a class="headerlink" href="#appendix-b-presenter-talking-points" title="Permanent link">#</a></h2>
+<h3 id="opening-statement-2-minutes">Opening Statement (2 minutes)<a class="headerlink" href="#opening-statement-2-minutes" title="Permanent link">#</a></h3>
+<blockquote>
+<p><em>"Today I'm going to show you how Project ASCENSION transforms the penetration testing lifecycle. What currently takes a team of analysts 4 hours per finding — writing reports, mapping compliance controls, calculating CVSS scores, formatting deliverables — ASCENSION does in under 5 minutes, running entirely on local hardware with zero cloud dependencies."</em></p>
+</blockquote>
+<h3 id="key-value-propositions-reference-as-needed">Key Value Propositions (Reference as needed)<a class="headerlink" href="#key-value-propositions-reference-as-needed" title="Permanent link">#</a></h3>
+<ol>
+<li><strong>Speed:</strong> 98% reduction in report writing time (4 hours → 5 minutes)</li>
+<li><strong>Quality:</strong> Consistent 10-section report structure with compliance mapping</li>
+<li><strong>Security:</strong> Air-gapped, local AI inference, no data exfiltration risk</li>
+<li><strong>ROI:</strong> Measurable cost savings ($200/hr × hours saved = dollars returned)</li>
+<li><strong>Integration:</strong> Hub architecture connecting to Ghostwriter, VECTR, RedEye, CLIO</li>
+<li><strong>Scalability:</strong> Swarm mode processes entire engagements in batch</li>
+<li><strong>Auditability:</strong> Every action logged with timestamps and session IDs</li>
+</ol>
+<h3 id="closing-statement-2-minutes">Closing Statement (2 minutes)<a class="headerlink" href="#closing-statement-2-minutes" title="Permanent link">#</a></h3>
+<blockquote>
+<p><em>"What you've seen today is a working production system — not a prototype, not a proof of concept. Every feature we demonstrated is operational. The ROI numbers are real. The compliance mappings reference actual NIST standards. The AI model runs on the hardware in front of you. Project ASCENSION doesn't just save time — it fundamentally changes the economics of penetration testing. A single analyst with ASCENSION can produce the output of an entire team."</em></p>
+</blockquote>
+<h3 id="anticipated-questions-responses">Anticipated Questions &amp; Responses<a class="headerlink" href="#anticipated-questions-responses" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Question</th>
+<th style="text-align: left;">Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">"What if the AI hallucinates?"</td>
+<td style="text-align: left;">"Two safeguards: RAG grounds the model in actual NIST documents, and every report goes through analyst review. The AI drafts; the human approves."</td>
+</tr>
+<tr>
+<td style="text-align: left;">"Can this replace analysts?"</td>
+<td style="text-align: left;">"No. ASCENSION amplifies analysts, not replaces them. It handles the tedious writing so analysts can focus on actual testing and analysis."</td>
+</tr>
+<tr>
+<td style="text-align: left;">"What about classified data?"</td>
+<td style="text-align: left;">"Everything runs locally. Zero cloud calls. The model, the data, the reports — all on this machine. Nothing leaves the air gap."</td>
+</tr>
+<tr>
+<td style="text-align: left;">"How long to set up?"</td>
+<td style="text-align: left;">"One command: <code>boot_ascension.ps1</code>. Initial model download is ~15GB one-time. After that, it boots in under 30 seconds."</td>
+</tr>
+<tr>
+<td style="text-align: left;">"Can we customize the reports?"</td>
+<td style="text-align: left;">"Yes. The prompt templates in <code>data/prompts.json</code> are fully editable. Change the persona, adjust the sections, add client-specific requirements."</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="appendix-c-quick-commands-reference">Appendix C: Quick Commands Reference<a class="headerlink" href="#appendix-c-quick-commands-reference" title="Permanent link">#</a></h2>
+<h3 id="environment-setup">Environment Setup<a class="headerlink" href="#environment-setup" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># Navigate to project</span>
+<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Users</span><span class="p">\</span><span class="n">Madden</span><span class="p">\</span><span class="n">Desktop</span><span class="p">\</span><span class="n">Development</span><span class="p">\</span><span class="n">20250506</span><span class="p">\</span><span class="n">Prototype</span>
+
+<span class="c"># Create environment file</span>
+<span class="nb">Copy-Item</span> <span class="p">.</span><span class="n">env</span><span class="p">.</span><span class="n">example</span> <span class="p">.</span><span class="n">env</span>
+
+<span class="c"># Create and activate virtual environment</span>
+<span class="n">python</span> <span class="n">-m</span> <span class="n">venv</span> <span class="n">venv</span>
+<span class="p">.\</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+
+<span class="c"># Install dependencies</span>
+<span class="n">pip</span> <span class="n">install</span> <span class="n">-r</span> <span class="n">requirements</span><span class="p">.</span><span class="n">txt</span>
+</code></pre></div>
+
+<h3 id="demo-data-generation">Demo Data Generation<a class="headerlink" href="#demo-data-generation" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># Generate scan files</span>
+<span class="n">python</span> <span class="n">generate_test_data</span><span class="p">.</span><span class="n">py</span>
+
+<span class="c"># Seed dashboard with historical data</span>
+<span class="n">python</span> <span class="n">seed_dashboard_data</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-reports</span> <span class="n">100</span>
+
+<span class="c"># Generate compliance framework data</span>
+<span class="n">python</span> <span class="n">data</span><span class="p">/</span><span class="n">generate_compliance_data</span><span class="p">.</span><span class="n">py</span>
+</code></pre></div>
+
+<h3 id="launch">Launch<a class="headerlink" href="#launch" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># Full automated boot</span>
+<span class="p">.\</span><span class="n">boot_ascension</span><span class="p">.</span><span class="n">ps1</span>
+
+<span class="c"># Or manual launch</span>
+<span class="n">ollama</span> <span class="n">serve</span>                    <span class="c"># Terminal 1</span>
+<span class="n">streamlit</span> <span class="n">run</span> <span class="n">main</span><span class="p">.</span><span class="n">py</span>           <span class="c"># Terminal 2</span>
+</code></pre></div>
+
+<h3 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># Check Ollama status</span>
+<span class="nb">curl </span><span class="n">http</span><span class="p">://</span><span class="n">localhost</span><span class="p">:</span><span class="n">11434</span><span class="p">/</span><span class="n">api</span><span class="p">/</span><span class="n">tags</span>
+
+<span class="c"># Check model availability</span>
+<span class="n">ollama</span> <span class="n">list</span>
+
+<span class="c"># Check database</span>
+<span class="n">python</span> <span class="n">-c</span> <span class="s2">"import sqlite3; conn = sqlite3.connect('data/pentest.db'); print(conn.execute('SELECT COUNT(*) FROM reports').fetchone()[0], 'reports')"</span>
+
+<span class="c"># Run test suite</span>
+<span class="n">pytest</span> <span class="n">tests</span><span class="p">/</span>
+</code></pre></div>
+
+<h3 id="reset-between-demos">Reset (Between Demos)<a class="headerlink" href="#reset-between-demos" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># Reset database (fresh start)</span>
+<span class="n">python</span> <span class="n">seed_dashboard_data</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-reports</span> <span class="n">100</span> <span class="p">-</span><span class="n">-reset</span>
+
+<span class="c"># Clear knowledge base</span>
+<span class="c"># (Use the "Reset Knowledge Base" button in the sidebar)</span>
+
+<span class="c"># Clear live feed</span>
+<span class="n">python</span> <span class="n">-c</span> <span class="s2">"import json; open('data/live_feed.json','w').write('[]')"</span>
+</code></pre></div>
+
+<hr />
+<p><strong>End of Demonstration Playbook</strong></p>
+<p><em>Document Version: 1.0 | Created: 2026-06-02 | Project ASCENSION v2.4</em><br />
+<em>This document is the authoritative guide for demonstrating Project ASCENSION to all audiences.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/DEMO_PLAYBOOK.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

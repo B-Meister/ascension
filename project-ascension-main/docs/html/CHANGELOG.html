@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Changelog | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">CHANGELOG.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">#</a></h1>
+<p>All notable changes to this project will be documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
+and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<h2 id="250-2026-11-18-default-model-migration-to-ternary-bonsai-27b">[2.5.0] - 2026-11-18 — Default Model Migration to Ternary Bonsai 27B<a class="headerlink" href="#250-2026-11-18-default-model-migration-to-ternary-bonsai-27b" title="Permanent link">#</a></h2>
+<h3 id="major-changes">Major Changes<a class="headerlink" href="#major-changes" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Model Migration:</strong> Replaced Qwen3.8-27B-GGUF (via Ollama) with <strong>Ternary Bonsai 27B</strong>
+  (PrismML, built from Qwen3.6-27B) as the default <code>MODEL_NAME</code>/<code>MODEL_NAME_HEAVY</code> — a
+  ~27B-class model compressed into a ~7.2GB ternary (2-bit) GGUF (<code>Ternary/</code> directory).</li>
+<li><strong>New Inference Provider:</strong> Added <code>LlamaCppServerProvider</code> (<code>modules/inference_provider.py</code>)
+  and a new <code>INFERENCE_ENGINE=llamacpp_server</code> option (now the default), an OpenAI-compatible
+  HTTP client for an externally-run <code>llama-server</code> process.</li>
+<li><strong>Compatibility Finding:</strong> Verified via direct GGUF header inspection (<code>scripts/inspect_gguf.py</code>)
+  that Ternary Bonsai 27B uses a vendor-specific <code>general.architecture</code> (<code>qwen35</code>) and custom
+  ggml tensor type IDs (42/142, outside the standard range) — it <strong>cannot be loaded by Ollama or
+  stock <code>llama-cpp-python</code></strong>, only by the <a href="https://github.com/PrismML-Eng/llama.cpp">PrismML llama.cpp fork</a>'s
+  <code>llama-server</code>. <code>INFERENCE_ENGINE</code> default changed from <code>ollama</code> to <code>llamacpp_server</code>
+  accordingly; <code>INFERENCE_ENGINE_FALLBACK</code> remains <code>ollama</code> for graceful degradation if the
+  Bonsai server is unreachable.</li>
+<li><strong>Config Additions:</strong> <code>LLAMACPP_SERVER_ENDPOINT</code>, <code>BONSAI_MODEL_DIR</code>, <code>BONSAI_MODEL_FILE</code>.</li>
+<li><strong>Preflight Check Update:</strong> <code>scripts/preflight_check.py</code> now branches its model-availability
+  check on <code>INFERENCE_ENGINE</code> (OpenAI-compatible <code>/v1/models</code> probe for <code>llamacpp_server</code>/<code>vllm</code>/
+  <code>sglang</code>/<code>atlas</code>; local file check for <code>llamacpp</code>; Ollama tags check for <code>ollama</code>).</li>
+<li><strong>Documentation:</strong> Updated <code>README.md</code>, <code>CLAUDE.md</code>, <code>SBOM.md</code>, <code>CONTRIBUTING.md</code>,
+  <code>SECURITY.md</code>, demo guides, and boot scripts to reflect the new model and required
+  <code>llama-server</code> setup.</li>
+</ul>
+<h2 id="240-2026-06-02-rag-pipeline-overhaul-configuration-modernization">[2.4.0] - 2026-06-02 — RAG Pipeline Overhaul &amp; Configuration Modernization<a class="headerlink" href="#240-2026-06-02-rag-pipeline-overhaul-configuration-modernization" title="Permanent link">#</a></h2>
+<h3 id="major-changes_1">Major Changes<a class="headerlink" href="#major-changes_1" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Embedding Upgrade:</strong> Upgraded from <code>BAAI/bge-large-en-v1.5</code> (512 token ctx) to <code>BAAI/bge-m3</code> (8192 token ctx, multilingual, dense+sparse)</li>
+<li><strong>Vector DB Migration:</strong> Replaced ChromaDB with Qdrant (embedded mode, Rust-based, native hybrid search)</li>
+<li><strong>Reranker Upgrade:</strong> Replaced <code>cross-encoder/ms-marco-MiniLM-L-6-v2</code> (512 token limit) with <code>BAAI/bge-reranker-v2-m3</code> (8192 token limit)</li>
+<li><strong>Configuration Modernization:</strong> Migrated config.py from plain os.getenv() class attributes to Pydantic Settings with type safety, validation, and IDE support</li>
+<li><strong>AIEngine Refactoring:</strong> Extracted ~400 lines of RAG logic into modules.rag_engine.RAGEngine</li>
+<li><strong>LangChain Surface Reduction:</strong> Removed langchain-chroma, langchain-community, langchain-huggingface, langchain-experimental (kept only langchain-text-splitters and langchain-core)</li>
+<li><strong>Direct Document Loaders:</strong> Replaced langchain_community document loaders with direct pypdf, python-docx, lxml implementations</li>
+<li><strong>BM25 Index Elimination:</strong> Removed custom BM25 keyword index (200 lines) — hybrid search now handled by Qdrant</li>
+<li><strong>Dual-Model Bug Fix:</strong> Fixed inference_provider.py to properly accept model parameter, enabling MODEL_NAME_HEAVY for Critical/High findings</li>
+</ul>
+<h2 id="230-2026-06-02">[2.3.0] - 2026-06-02<a class="headerlink" href="#230-2026-06-02" title="Permanent link">#</a></h2>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Model Migration:</strong> Transitioned from Llama 3.3 to Qwen 3.6 27B (<code>qwen3.6-27b</code>) for improved accuracy.</li>
+<li><strong>Embedding Upgrade:</strong> Upgraded RAG embeddings from <code>all-MiniLM-L6-v2</code> to <code>BAAI/bge-large-en-v1.5</code>.</li>
+<li><strong>Integration Hub:</strong> Added <code>integration_dispatcher.py</code> for centralized multi-platform event dispatch.</li>
+<li><strong>Ghostwriter Integration:</strong> Added <code>ghostwriter_client.py</code> for GraphQL-based finding sync.</li>
+<li><strong>VECTR Integration:</strong> Added <code>vectr_client.py</code> for purple team outcome tracking.</li>
+<li><strong>RedEye Integration:</strong> Added <code>redeye_exporter.py</code> for C2 log export.</li>
+<li><strong>Action Logger:</strong> Added <code>action_logger.py</code> for internal activity audit trail.</li>
+<li><strong>Embedding Cache:</strong> Added <code>embedding_cache.py</code> for RAG performance optimization.</li>
+<li><strong>RE Lab:</strong> Added Tab 4 (<code>re_lab.py</code>) for reverse engineering analysis.</li>
+<li><strong>ROI Analytics:</strong> Added <code>reporting/analytics.py</code> for trend calculations and export.</li>
+<li><strong>Director Dashboard:</strong> Comprehensive dashboard for tracking ROI, efficiency, and reporting metrics.</li>
+<li><strong>AI Engine:</strong> Local LLM integration (Ollama) for report generation and RAG.</li>
+<li><strong>Offline Ingestor:</strong> Support for air-gapped ingestion of ExploitDB and updates.</li>
+<li><strong>File Monitor:</strong> Real-time monitoring of scan files (Nmap, Nessus, Burp, ZAP).</li>
+<li><strong>Session Persistence:</strong> Robust session management with file locking and error recovery.</li>
+<li><strong>Accessibility:</strong> ARIA labels, skip links, and high-contrast colors for the dashboard.</li>
+<li><strong>Security Hardening:</strong> Input validation, rate limiting, HTML escaping, path traversal protection.</li>
+<li><strong>Benchmark Suite:</strong> Added <code>benchmarks/</code> with parser, compliance, database, and RAG benchmarks.</li>
+<li><strong>Handoff Deck:</strong> Added <code>docs/handoff_deck.md</code> for AI Team architectural transition.</li>
+<li><strong>User Manual:</strong> Added <code>docs/user_manual.md</code> for operator guidance.</li>
+</ul>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">#</a></h3>
+<ul>
+<li>Refactored <code>dashboard.py</code> to use dynamic calculations for all metrics.</li>
+<li>Updated <code>database.py</code> to enforce foreign key constraints, WAL mode, and thread-safe retry logic.</li>
+<li>Improved concurrency handling in <code>offline_ingestor.py</code>, <code>file_monitor.py</code>, and <code>session_manager.py</code>.</li>
+<li>Standardized API return types in <code>ai_engine.py</code>.</li>
+<li>Updated <code>compliance.py</code> for case-insensitive control ID matching and bounded result sets.</li>
+<li>Moved Config values from module-level capture to call-time access for test compatibility.</li>
+</ul>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">#</a></h3>
+<ul>
+<li>Fixed iframe regex targeting in <code>utils.py</code> (was duplicating style tag removal).</li>
+<li>Fixed temp file race condition in <code>sim_war_room.py</code> (UUID-based unique filenames).</li>
+<li>Fixed Windows path traversal false positives in <code>ai_engine.py</code>.</li>
+<li>Fixed stale Config capture in <code>database.py</code> retry decorator.</li>
+<li>Fixed HTML content crash in <code>pdf_export.py</code> (added HTML escaping).</li>
+<li>Fixed cumulative findings count in <code>get_timeline_data</code> (was per-severity, now global).</li>
+<li>Fixed flaky watchdog test timing on Windows.</li>
+<li>Resolved race conditions in global state management.</li>
+<li>Corrected various hardcoded values and magic strings.</li>
+</ul>
+<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">#</a></h3>
+<ul>
+<li>Added <code>html.escape()</code> to PDF export content body to prevent ReportLab XML parser crashes.</li>
+<li>Hardened path traversal detection to check for <code>..</code> segments instead of fragile normpath comparison.</li>
+<li>Added defensive type coercion for Config values accessed during testing.</li>
+</ul>
+<h2 id="220-2026-03-15">[2.2.0] - 2026-03-15<a class="headerlink" href="#220-2026-03-15" title="Permanent link">#</a></h2>
+<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">#</a></h3>
+<ul>
+<li>Initial CLIO integration (<code>clio_client.py</code>) with dead-letter queue and exponential backoff.</li>
+<li>War Room event simulation (<code>sim_war_room.py</code>).</li>
+<li>CVSS v4.0 calculator alongside v3.1.</li>
+</ul>
+<h2 id="210-2026-01-20">[2.1.0] - 2026-01-20<a class="headerlink" href="#210-2026-01-20" title="Permanent link">#</a></h2>
+<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">#</a></h3>
+<ul>
+<li>Exploit Runner with auto-healing loop.</li>
+<li>Swarm Mode batch processing in Live Ops tab.</li>
+<li>Session Manager with anti-F5 persistence logic.</li>
+</ul>
+<h2 id="200-2025-11-01">[2.0.0] - 2025-11-01<a class="headerlink" href="#200-2025-11-01" title="Permanent link">#</a></h2>
+<h3 id="added_3">Added<a class="headerlink" href="#added_3" title="Permanent link">#</a></h3>
+<ul>
+<li>Complete UI refactor to modular tab architecture (ops, analyst, director).</li>
+<li>ChromaDB-based RAG pipeline for NIST 800-53 compliance grounding.</li>
+<li>SQLite database with WAL mode for concurrent access.</li>
+<li>Multi-format export: DOCX, PDF, HTML.</li>
+</ul>
+</main>
+<footer class="page-footer">
+  Generated from <code>CHANGELOG.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype Tool for Penetration Test Report Automation | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">Purpose.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="prototype-tool-for-penetration-test-report-automation">Prototype Tool for Penetration Test Report Automation<a class="headerlink" href="#prototype-tool-for-penetration-test-report-automation" title="Permanent link">#</a></h1>
+<h2 id="objective">Objective<a class="headerlink" href="#objective" title="Permanent link">#</a></h2>
+<p>Demonstrate a tool (a chatbot) trained on penetration test report data that automates and enhances vulnerability reporting, remediation guidance, compliance mapping, and real-time engagement visibility through integrated dashboards.</p>
+<hr />
+<h2 id="capabilities-requirements">Capabilities &amp; Requirements<a class="headerlink" href="#capabilities-requirements" title="Permanent link">#</a></h2>
+<h3 id="remediation-hardening">Remediation &amp; Hardening<a class="headerlink" href="#remediation-hardening" title="Permanent link">#</a></h3>
+<ul>
+<li>
+<p>Generate step-by-step hardening/remediation instructions for each identified vulnerability</p>
+</li>
+<li>
+<p>Explain how to fix the bypassed defenses and close security gaps</p>
+</li>
+<li>
+<p>Provide time estimates for implementing each remediation</p>
+</li>
+<li>
+<p>Describe the defenses that would’ve stopped the operational/mission impact of successful exploitation</p>
+</li>
+<li>
+<p>Show how the attack could be cleaned up and prevent any impact to whatever data was affected</p>
+</li>
+</ul>
+<h3 id="compliance-framework-mapping">Compliance &amp; Framework Mapping<a class="headerlink" href="#compliance-framework-mapping" title="Permanent link">#</a></h3>
+<ul>
+<li>
+<p>Map vulnerabilities to RMF controls and cybersecurity requirements</p>
+</li>
+<li>
+<p>Identify which controls were misconfigured or overlooked that allowed exploitation</p>
+</li>
+<li>
+<p>Map findings to MITRE ATT&amp;CK techniques, CAPEC attack patterns, and CWE weaknesses</p>
+</li>
+<li>
+<p>Calculate CVSS scores (v3.1 and v4.0) for each vulnerability</p>
+</li>
+</ul>
+<h3 id="attack-documentation">Attack Documentation<a class="headerlink" href="#attack-documentation" title="Permanent link">#</a></h3>
+<ul>
+<li>
+<p>Document the failure in defense for each attack path / scenarios used to identify vulnerabilities during the engagement</p>
+</li>
+<li>
+<p>Potentially assist with or automate portions of the exploitation workflow</p>
+</li>
+</ul>
+<h3 id="roi-efficiency-metrics">ROI &amp; Efficiency Metrics<a class="headerlink" href="#roi-efficiency-metrics" title="Permanent link">#</a></h3>
+<ul>
+<li>
+<p>Establish baseline for current manual report writing and remediation development time</p>
+</li>
+<li>
+<p>Measure time to produce equivalent output using the tool</p>
+</li>
+<li>
+<p>Calculate and present the time savings delta (hours/days saved per report cycle)</p>
+</li>
+<li>
+<p>Translate time savings into cost savings and faster turnaround for ROI justification</p>
+</li>
+</ul>
+<h3 id="pentest-cycle-dashboard-customer-facing">Pentest Cycle Dashboard (Customer-Facing)<a class="headerlink" href="#pentest-cycle-dashboard-customer-facing" title="Permanent link">#</a></h3>
+<ul>
+<li>
+<p>Real-time logging of penetration test actions (initial access, compromise, actions on objectives)</p>
+</li>
+<li>
+<p>Integration with CLIO or similar logging tools to feed live data to a reporting dashboard</p>
+</li>
+<li>
+<p>Display findings tested vs. findings exploited</p>
+</li>
+<li>
+<p>Show CVEs mapped to controls tested, with corresponding CVSS severity levels</p>
+</li>
+<li>
+<p>Highlight operationally critical vulnerabilities with mission/operational impact</p>
+</li>
+<li>
+<p>Track defense mitigations that worked (number of bypass attempts blocked vs. successful)</p>
+</li>
+<li>
+<p>Provide “side-sitting” / play-by-play visibility into engagement progress</p>
+</li>
+</ul>
+<h3 id="internal-director-dashboard-efficiency-roi-tracking">Internal Director Dashboard (Efficiency &amp; ROI Tracking)<a class="headerlink" href="#internal-director-dashboard-efficiency-roi-tracking" title="Permanent link">#</a></h3>
+<ul>
+<li>
+<p>Display program-level header (e.g., “Program [Insert Name]”)</p>
+</li>
+<li>
+<p>Track efficiency improvements since penetration testing team inception (% efficiency gained)</p>
+</li>
+<li>
+<p>Document tools and processes utilized to drive efficiency</p>
+</li>
+<li>
+<p>Calculate and display:</p>
+</li>
+<li>
+<p>Time saved per test</p>
+</li>
+<li>
+<p>Time saved per contract</p>
+</li>
+<li>
+<p>Cost saved per test (using $200/hour rate)</p>
+</li>
+<li>
+<p>Cost saved per contract</p>
+</li>
+<li>
+<p>Schedule improvements per test and per contract</p>
+</li>
+<li>
+<p>Show reporting time savings (percentage per test)</p>
+</li>
+<li>
+<p>Provide polished, professional aesthetic for executive presentation</p>
+</li>
+</ul>
+<hr />
+<h2 id="deliverables">Deliverables<a class="headerlink" href="#deliverables" title="Permanent link">#</a></h2>
+<ol>
+<li>
+<p><strong>Working Prototype Chatbot</strong> — Demonstrating the tool being trained on penetration test data and producing useful, actionable output across all capability areas</p>
+</li>
+<li>
+<p><strong>Pentest Cycle Dashboard Prototype</strong> — Real-time customer-facing dashboard displaying engagement status, findings, severity levels, and defense effectiveness</p>
+</li>
+<li>
+<p><strong>Internal Director Dashboard Prototype</strong> — Executive-level efficiency dashboard showing ROI metrics, cost savings, time savings, and process improvements</p>
+</li>
+<li>
+<p><strong>Dashboard Aesthetic Examples</strong> — Three visual examples demonstrating dashboard design options for stakeholder review</p>
+</li>
+</ol>
+<hr />
+<h2 id="implementation-notes">Implementation Notes<a class="headerlink" href="#implementation-notes" title="Permanent link">#</a></h2>
+<h3 id="exploitation-workflow-automation-intentional-limitation">Exploitation Workflow Automation (Intentional Limitation)<a class="headerlink" href="#exploitation-workflow-automation-intentional-limitation" title="Permanent link">#</a></h3>
+<p>The requirement "Potentially assist with or automate portions of the exploitation workflow" (Attack Documentation section) has been <strong>intentionally limited</strong> in the current implementation for the following reasons:</p>
+<ol>
+<li>
+<p><strong>Security &amp; Liability</strong>: Automated exploitation assistance could be misused if the tool were compromised or accessed by unauthorized parties. The air-gapped design mitigates this but does not eliminate all risks.</p>
+</li>
+<li>
+<p><strong>Authorized Use Only</strong>: ASCENSION is designed for legitimate, authorized penetration testing engagements. Exploitation automation features would require additional safeguards, audit logging, and authorization workflows to ensure responsible use.</p>
+</li>
+<li>
+<p><strong>Scope Management</strong>: The primary focus of this prototype is <strong>report automation</strong>, not exploitation automation. Exploitation is handled by existing tools (Metasploit, Cobalt Strike, etc.) and operators' expertise.</p>
+</li>
+</ol>
+<p><strong>Current Capability</strong>: The system documents exploitation results and defense failures based on imported scan data and operator notes. It does not actively execute exploits or interact with target systems.</p>
+<p><strong>Future Consideration</strong>: If exploitation workflow assistance is required, it should be implemented as a separate, highly-audited module with explicit authorization controls and integration with the organization's Rules of Engagement (ROE) management system.</p>
+<h3 id="clio-integration-status">CLIO Integration Status<a class="headerlink" href="#clio-integration-status" title="Permanent link">#</a></h3>
+<p>The Pentest Cycle Dashboard now features <strong>full CLIO integration</strong> via the <code>modules/clio_client.py</code> module.
+The system automatically connects to the CLIO API stream to ingest real-time engagement data, replacing the legacy simulated file bridge.
+A fallback file-based monitor still exists for offline mode, but production deployments utilize live authenticated API ingestion.</p>
+<hr />
+</main>
+<footer class="page-footer">
+  Generated from <code>Purpose.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

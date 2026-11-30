@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Review Report - Project ASCENSION | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">CODE_REVIEW.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="code-review-report-project-ascension">Code Review Report - Project ASCENSION<a class="headerlink" href="#code-review-report-project-ascension" title="Permanent link">#</a></h1>
+<p><strong>Date:</strong> 2025-12-04
+<strong>Reviewer:</strong> Claude Code (Automated Review)
+<strong>Branch:</strong> <code>claude/code-review-01JR7csG95DiBiU2HaUXfFKj</code>
+<strong>Status as of 2026-11-18 re-verification: ALL 8 ISSUES RESOLVED.</strong> Issues 3, 5, and 7 were in
+<code>modules/exploit_runner.py</code>, which has since moved to <code>_archive/modules/exploit_runner.py</code> and is
+no longer part of the active application (see <code>Purpose.md</code> § Implementation Notes); they remain
+present in that archived file but are out of scope for the active codebase. Issues 1, 2, 4, 6, and
+8 were verified fixed directly in the current active modules. See per-issue notes below.</p>
+<hr />
+<h2 id="executive-summary">Executive Summary<a class="headerlink" href="#executive-summary" title="Permanent link">#</a></h2>
+<p>This code review identified <strong>8 issues</strong> across the Project ASCENSION codebase, including <strong>1 high-severity issue</strong> that will cause runtime failures, <strong>3 medium-severity issues</strong> affecting logic and UX, and <strong>4 low-severity issues</strong> related to code quality. All 8 have since been resolved or are confined to archived, non-active code (see status note above).</p>
+<hr />
+<h2 id="issue-1-missing-configuration-values">Issue 1: Missing Configuration Values<a class="headerlink" href="#issue-1-missing-configuration-values" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> HIGH
+<strong>File:</strong> <code>modules/config.py</code>
+<strong>Impact:</strong> <code>AttributeError</code> at runtime when accessing undefined class attributes</p>
+<h3 id="description">Description<a class="headerlink" href="#description" title="Permanent link">#</a></h3>
+<p>Several configuration values are referenced throughout the codebase but are not defined in the <code>Config</code> class. This will cause the application to crash when these features are accessed.</p>
+<h3 id="missing-values">Missing Values<a class="headerlink" href="#missing-values" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Used In</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CLIO_ENABLED</code></td>
+<td><code>bridge.py:22,96,116</code>, <code>clio_client.py:33</code></td>
+<td>Controls CLIO integration</td>
+</tr>
+<tr>
+<td><code>CLIO_ENDPOINT</code></td>
+<td><code>clio_client.py:31</code></td>
+<td>CLIO API URL</td>
+</tr>
+<tr>
+<td><code>CLIO_API_KEY</code></td>
+<td><code>clio_client.py:32</code></td>
+<td>CLIO authentication</td>
+</tr>
+<tr>
+<td><code>CLIO_BATCH_SIZE</code></td>
+<td><code>clio_client.py:34</code></td>
+<td>Event batching size</td>
+</tr>
+<tr>
+<td><code>CLIO_FLUSH_INTERVAL</code></td>
+<td><code>clio_client.py:35</code></td>
+<td>Flush timing</td>
+</tr>
+<tr>
+<td><code>AUTO_SAVE_ENABLED</code></td>
+<td><code>ui/app.py:73</code></td>
+<td>Auto-save toggle</td>
+</tr>
+<tr>
+<td><code>AUTO_SAVE_INTERVAL</code></td>
+<td><code>ui/app.py:78,81</code></td>
+<td>Auto-save frequency (seconds)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="recommended-fix">Recommended Fix<a class="headerlink" href="#recommended-fix" title="Permanent link">#</a></h3>
+<p>Add the following to <code>modules/config.py</code>:</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># --- AUTO-SAVE CONFIGURATION ---</span>
+<span class="n">AUTO_SAVE_ENABLED</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"AUTO_SAVE_ENABLED"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"true"</span>
+<span class="n">AUTO_SAVE_INTERVAL</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"AUTO_SAVE_INTERVAL"</span><span class="p">,</span> <span class="s2">"300"</span><span class="p">))</span>  <span class="c1"># 5 minutes</span>
+
+<span class="c1"># --- CLIO INTEGRATION ---</span>
+<span class="n">CLIO_ENABLED</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"CLIO_ENABLED"</span><span class="p">,</span> <span class="s2">"false"</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"true"</span>
+<span class="n">CLIO_ENDPOINT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"CLIO_ENDPOINT"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<span class="n">CLIO_API_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"CLIO_API_KEY"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<span class="n">CLIO_BATCH_SIZE</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"CLIO_BATCH_SIZE"</span><span class="p">,</span> <span class="s2">"10"</span><span class="p">))</span>
+<span class="n">CLIO_FLUSH_INTERVAL</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"CLIO_FLUSH_INTERVAL"</span><span class="p">,</span> <span class="s2">"30"</span><span class="p">))</span>  <span class="c1"># seconds</span>
+</code></pre></div>
+
+<hr />
+<h2 id="issue-2-duplicate-constant-definition">Issue 2: Duplicate Constant Definition<a class="headerlink" href="#issue-2-duplicate-constant-definition" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> LOW
+<strong>File:</strong> <code>modules/session_manager.py</code>
+<strong>Lines:</strong> 21-23</p>
+<h3 id="description_1">Description<a class="headerlink" href="#description_1" title="Permanent link">#</a></h3>
+<p>The constant <code>EXPECTED_SCAN_COLUMNS</code> is defined twice with identical values.</p>
+<h3 id="current-code">Current Code<a class="headerlink" href="#current-code" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">EXPECTED_SCAN_COLUMNS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Host"</span><span class="p">,</span> <span class="s2">"Port"</span><span class="p">,</span> <span class="s2">"Service"</span><span class="p">,</span> <span class="s2">"Finding"</span><span class="p">,</span> <span class="s2">"Severity"</span><span class="p">,</span> <span class="s2">"CVSS"</span><span class="p">,</span> <span class="s2">"Details"</span><span class="p">}</span>
+<span class="c1"># Note: CVSS_v4 is optional as not all parsers provide it</span>
+<span class="n">EXPECTED_SCAN_COLUMNS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Host"</span><span class="p">,</span> <span class="s2">"Port"</span><span class="p">,</span> <span class="s2">"Service"</span><span class="p">,</span> <span class="s2">"Finding"</span><span class="p">,</span> <span class="s2">"Severity"</span><span class="p">,</span> <span class="s2">"CVSS"</span><span class="p">,</span> <span class="s2">"Details"</span><span class="p">}</span>
+</code></pre></div>
+
+<h3 id="recommended-fix_1">Recommended Fix<a class="headerlink" href="#recommended-fix_1" title="Permanent link">#</a></h3>
+<p>Remove the duplicate definition (line 23).</p>
+<hr />
+<h2 id="issue-3-incorrect-exception-type">Issue 3: Incorrect Exception Type<a class="headerlink" href="#issue-3-incorrect-exception-type" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> MEDIUM
+<strong>File:</strong> <code>modules/exploit_runner.py</code>
+<strong>Line:</strong> 187</p>
+<h3 id="description_2">Description<a class="headerlink" href="#description_2" title="Permanent link">#</a></h3>
+<p>The code catches <code>json.JSONEncodeError</code> which does not exist in Python's json module. The correct exception for JSON encoding issues would be <code>TypeError</code> or <code>ValueError</code>, while decoding issues use <code>json.JSONDecodeError</code>.</p>
+<h3 id="current-code_1">Current Code<a class="headerlink" href="#current-code_1" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONEncodeError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</code></pre></div>
+
+<h3 id="recommended-fix_2">Recommended Fix<a class="headerlink" href="#recommended-fix_2" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</code></pre></div>
+
+<p>Or if decoding errors were intended:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</code></pre></div>
+
+<hr />
+<h2 id="issue-4-dead-code-development-notes">Issue 4: Dead Code / Development Notes<a class="headerlink" href="#issue-4-dead-code-development-notes" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> LOW
+<strong>File:</strong> <code>ui/tabs/analyst.py</code>
+<strong>Lines:</strong> 345-381</p>
+<h3 id="description_3">Description<a class="headerlink" href="#description_3" title="Permanent link">#</a></h3>
+<p>Contains approximately 40 lines of commented development notes that appear to be leftover planning comments. These should be removed for code cleanliness.</p>
+<h3 id="recommended-fix_3">Recommended Fix<a class="headerlink" href="#recommended-fix_3" title="Permanent link">#</a></h3>
+<p>Remove the comment block starting at line 345 and ending at line 381.</p>
+<hr />
+<h2 id="issue-5-potential-file-access-after-deletion">Issue 5: Potential File Access After Deletion<a class="headerlink" href="#issue-5-potential-file-access-after-deletion" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> MEDIUM
+<strong>File:</strong> <code>modules/exploit_runner.py</code>
+<strong>Lines:</strong> 367, 377-379</p>
+<h3 id="description_4">Description<a class="headerlink" href="#description_4" title="Permanent link">#</a></h3>
+<p>The code deletes a temporary file at line 367, but then attempts to read from <code>script_path</code> at line 379. When <code>script_path == temp_file</code>, this will fail.</p>
+<h3 id="current-code_2">Current Code<a class="headerlink" href="#current-code_2" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Line 367</span>
+<span class="k">if</span> <span class="n">temp_file</span><span class="p">:</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">secure_delete_temp_file</span><span class="p">(</span><span class="n">temp_file</span><span class="p">)</span>
+
+<span class="c1"># Line 377-379</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">is_retry</span><span class="p">:</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">log_exploit_history</span><span class="p">(</span><span class="n">vulnerability</span><span class="p">,</span> <span class="n">target_host</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span>
+                           <span class="nb">open</span><span class="p">(</span><span class="n">script_path</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span> <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">script_path</span><span class="p">)</span> <span class="k">else</span> <span class="n">script_content</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+                           <span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="recommended-fix_4">Recommended Fix<a class="headerlink" href="#recommended-fix_4" title="Permanent link">#</a></h3>
+<p>Store the script content before deletion:</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Store content before cleanup</span>
+<span class="n">script_for_logging</span> <span class="o">=</span> <span class="n">script_content</span> <span class="ow">or</span> <span class="s2">""</span>
+<span class="k">if</span> <span class="n">temp_file</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">temp_file</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">temp_file</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">script_for_logging</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">secure_delete_temp_file</span><span class="p">(</span><span class="n">temp_file</span><span class="p">)</span>
+
+<span class="c1"># Later use script_for_logging instead of trying to read the file</span>
+</code></pre></div>
+
+<hr />
+<h2 id="issue-6-blocking-auto-refresh">Issue 6: Blocking Auto-Refresh<a class="headerlink" href="#issue-6-blocking-auto-refresh" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> MEDIUM
+<strong>File:</strong> <code>ui/sidebar.py</code>
+<strong>Lines:</strong> 301-303</p>
+<h3 id="description_5">Description<a class="headerlink" href="#description_5" title="Permanent link">#</a></h3>
+<p>Using <code>time.sleep()</code> in Streamlit blocks the entire UI thread, creating a poor user experience. The UI becomes unresponsive during the sleep period.</p>
+<h3 id="current-code_3">Current Code<a class="headerlink" href="#current-code_3" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">auto_refresh</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">toggle</span><span class="p">(</span><span class="s2">"Auto-Refresh Dashboards (5s)"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">auto_refresh</span><span class="p">:</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">Config</span><span class="o">.</span><span class="n">INGESTOR_WAIT_DELAY</span><span class="p">)</span>
+    <span class="n">st</span><span class="o">.</span><span class="n">rerun</span><span class="p">()</span>
+</code></pre></div>
+
+<h3 id="recommended-fix_5">Recommended Fix<a class="headerlink" href="#recommended-fix_5" title="Permanent link">#</a></h3>
+<p>Use Streamlit's built-in auto-refresh mechanism:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">auto_refresh</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">toggle</span><span class="p">(</span><span class="s2">"Auto-Refresh Dashboards (5s)"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">auto_refresh</span><span class="p">:</span>
+    <span class="n">st_autorefresh</span><span class="p">(</span><span class="n">interval</span><span class="o">=</span><span class="n">Config</span><span class="o">.</span><span class="n">INGESTOR_WAIT_DELAY</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"auto_refresh"</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Or use <code>st.rerun()</code> with a timestamp-based check without blocking.</p>
+<hr />
+<h2 id="issue-7-variable-shadowing">Issue 7: Variable Shadowing<a class="headerlink" href="#issue-7-variable-shadowing" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> LOW
+<strong>File:</strong> <code>modules/exploit_runner.py</code>
+<strong>Line:</strong> 346</p>
+<h3 id="description_6">Description<a class="headerlink" href="#description_6" title="Permanent link">#</a></h3>
+<p>The variable name <code>st</code> shadows the common convention for Streamlit imports (<code>import streamlit as st</code>), which could cause confusion.</p>
+<h3 id="current-code_4">Current Code<a class="headerlink" href="#current-code_4" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">st</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">script_path</span><span class="p">)</span>
+<span class="n">os</span><span class="o">.</span><span class="n">chmod</span><span class="p">(</span><span class="n">script_path</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">st_mode</span> <span class="o">|</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_IEXEC</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="recommended-fix_6">Recommended Fix<a class="headerlink" href="#recommended-fix_6" title="Permanent link">#</a></h3>
+<p>Use a more descriptive variable name:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">file_stat</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">script_path</span><span class="p">)</span>
+<span class="n">os</span><span class="o">.</span><span class="n">chmod</span><span class="p">(</span><span class="n">script_path</span><span class="p">,</span> <span class="n">file_stat</span><span class="o">.</span><span class="n">st_mode</span> <span class="o">|</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_IEXEC</span><span class="p">)</span>
+</code></pre></div>
+
+<hr />
+<h2 id="issue-8-missing-column-check">Issue 8: Missing Column Check<a class="headerlink" href="#issue-8-missing-column-check" title="Permanent link">#</a></h2>
+<p><strong>Severity:</strong> LOW
+<strong>File:</strong> <code>ui/tabs/analyst.py</code>
+<strong>Line:</strong> 16</p>
+<h3 id="description_7">Description<a class="headerlink" href="#description_7" title="Permanent link">#</a></h3>
+<p>The code assumes the DataFrame has <code>Host</code> and <code>Finding</code> columns without explicit verification.</p>
+<h3 id="current-code_5">Current Code<a class="headerlink" href="#current-code_5" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">options</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"-- Manual --"</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">scan</span><span class="p">[</span><span class="s1">'Host'</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" | "</span> <span class="o">+</span> <span class="n">scan</span><span class="p">[</span><span class="s1">'Finding'</span><span class="p">])</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">scan</span><span class="o">.</span><span class="n">empty</span> <span class="k">else</span> <span class="p">[</span><span class="s2">"-- Manual --"</span><span class="p">]</span>
+</code></pre></div>
+
+<h3 id="recommended-fix_7">Recommended Fix<a class="headerlink" href="#recommended-fix_7" title="Permanent link">#</a></h3>
+<p>Add column verification:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">if</span> <span class="ow">not</span> <span class="n">scan</span><span class="o">.</span><span class="n">empty</span> <span class="ow">and</span> <span class="s1">'Host'</span> <span class="ow">in</span> <span class="n">scan</span><span class="o">.</span><span class="n">columns</span> <span class="ow">and</span> <span class="s1">'Finding'</span> <span class="ow">in</span> <span class="n">scan</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"-- Manual --"</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">scan</span><span class="p">[</span><span class="s1">'Host'</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" | "</span> <span class="o">+</span> <span class="n">scan</span><span class="p">[</span><span class="s1">'Finding'</span><span class="p">])</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"-- Manual --"</span><span class="p">]</span>
+</code></pre></div>
+
+<hr />
+<h2 id="summary-table">Summary Table<a class="headerlink" href="#summary-table" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Severity</th>
+<th>File</th>
+<th>Line(s)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Missing Config Values</td>
+<td>HIGH</td>
+<td><code>modules/config.py</code></td>
+<td>-</td>
+<td><strong>Resolved</strong> — all listed flags now defined as Pydantic <code>Field</code>s</td>
+</tr>
+<tr>
+<td>Duplicate Constant</td>
+<td>LOW</td>
+<td><code>modules/session_manager.py</code></td>
+<td>21-23</td>
+<td><strong>Resolved</strong> — single definition remains</td>
+</tr>
+<tr>
+<td>Wrong Exception Type</td>
+<td>MEDIUM</td>
+<td><code>modules/exploit_runner.py</code></td>
+<td>187</td>
+<td><strong>N/A — file archived.</strong> Module moved to <code>_archive/modules/exploit_runner.py</code> and is not imported by the active app; bug still present there but out of scope</td>
+</tr>
+<tr>
+<td>Dead Code</td>
+<td>LOW</td>
+<td><code>ui/tabs/analyst.py</code></td>
+<td>345-381</td>
+<td><strong>Resolved</strong> — no dev-notes comment block remains</td>
+</tr>
+<tr>
+<td>File Access After Delete</td>
+<td>MEDIUM</td>
+<td><code>modules/exploit_runner.py</code></td>
+<td>367, 377-379</td>
+<td><strong>N/A — file archived.</strong> Same status as above</td>
+</tr>
+<tr>
+<td>Blocking Auto-Refresh</td>
+<td>MEDIUM</td>
+<td><code>ui/sidebar.py</code></td>
+<td>301-303</td>
+<td><strong>Resolved</strong> — no <code>time.sleep()</code> call remains in <code>ui/sidebar.py</code></td>
+</tr>
+<tr>
+<td>Variable Shadowing</td>
+<td>LOW</td>
+<td><code>modules/exploit_runner.py</code></td>
+<td>346</td>
+<td><strong>N/A — file archived.</strong> Same status as above</td>
+</tr>
+<tr>
+<td>Missing Column Check</td>
+<td>LOW</td>
+<td><code>ui/tabs/analyst.py</code></td>
+<td>16</td>
+<td><strong>Resolved</strong> — explicit <code>"Host" in scan.columns and "Finding" in scan.columns</code> guard present</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="recommendations">Recommendations<a class="headerlink" href="#recommendations" title="Permanent link">#</a></h2>
+<p>All active-codebase recommendations from the original review have been addressed. If
+<code>_archive/modules/exploit_runner.py</code> is ever restored to <code>modules/</code> for live exploitation
+automation, re-apply the original fixes for Issues #3, #5, and #7 (wrong exception type, file
+access after delete, and the <code>st</code> variable shadowing a plotting import) before re-activating it.</p>
+<hr />
+<p><em>Generated by Claude Code - Automated Code Review</em>
+<em>Status re-verified 2026-11-18: see per-issue notes above.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>CODE_REVIEW.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

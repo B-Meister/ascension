@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT ASCENSION | Demo Quick Reference Card | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/DEMO_QUICK_REFERENCE.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-demo-quick-reference-card">PROJECT ASCENSION | Demo Quick Reference Card<a class="headerlink" href="#project-ascension-demo-quick-reference-card" title="Permanent link">#</a></h1>
+<p><strong>Print this card and keep it at your desk during the demo.</strong></p>
+<hr />
+<h2 id="5-minute-setup">⚡ 5-Minute Setup<a class="headerlink" href="#5-minute-setup" title="Permanent link">#</a></h2>
+<div class="codehilite"><pre><span></span><code><span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Users</span><span class="p">\</span><span class="n">Madden</span><span class="p">\</span><span class="n">Desktop</span><span class="p">\</span><span class="n">Development</span><span class="p">\</span><span class="n">20250506</span><span class="p">\</span><span class="n">Prototype</span>
+<span class="p">.\</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+<span class="n">python</span> <span class="n">generate_test_data</span><span class="p">.</span><span class="n">py</span>
+<span class="n">python</span> <span class="n">seed_dashboard_data</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-reports</span> <span class="n">100</span>
+<span class="n">python</span> <span class="n">data</span><span class="p">/</span><span class="n">generate_compliance_data</span><span class="p">.</span><span class="n">py</span>
+<span class="p">.\</span><span class="n">boot_ascension</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre></div>
+
+<hr />
+<h2 id="demo-flow-steps-az">🎯 Demo Flow (Steps A–Z)<a class="headerlink" href="#demo-flow-steps-az" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Step</th>
+<th style="text-align: center;">Time</th>
+<th style="text-align: left;">Action</th>
+<th style="text-align: center;">Tab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Setup &amp; verify environment</td>
+<td style="text-align: center;">Terminal</td>
+</tr>
+<tr>
+<td style="text-align: center;">B</td>
+<td style="text-align: center;">2 min</td>
+<td style="text-align: left;">Boot ASCENSION (<code>boot_ascension.ps1</code>)</td>
+<td style="text-align: center;">Terminal</td>
+</tr>
+<tr>
+<td style="text-align: center;">C</td>
+<td style="text-align: center;">2 min</td>
+<td style="text-align: left;">Seed demo data</td>
+<td style="text-align: center;">Terminal</td>
+</tr>
+<tr>
+<td style="text-align: center;">D</td>
+<td style="text-align: center;">5 min</td>
+<td style="text-align: left;">Sidebar tour: themes, engagement context, AI params</td>
+<td style="text-align: center;">Sidebar</td>
+</tr>
+<tr>
+<td style="text-align: center;">E</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Upload <code>demo_nmap.xml</code> — show parsed grid</td>
+<td style="text-align: center;">Tab 1</td>
+</tr>
+<tr>
+<td style="text-align: center;">F</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Upload <code>demo_nessus.xml</code> — show CVSS auto-calc</td>
+<td style="text-align: center;">Tab 1</td>
+</tr>
+<tr>
+<td style="text-align: center;">G</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Upload <code>demo_burp.xml</code> + <code>demo_zap.json</code></td>
+<td style="text-align: center;">Tab 1</td>
+</tr>
+<tr>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">5 min</td>
+<td style="text-align: left;">Generate single finding report (streaming)</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">I</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Walk through 10-section report structure</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">J</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Refine report with feedback</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">K</td>
+<td style="text-align: center;">1 min</td>
+<td style="text-align: left;">Save to Vault</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">L</td>
+<td style="text-align: center;">2 min</td>
+<td style="text-align: left;">Select 5 findings for Swarm</td>
+<td style="text-align: center;">Tab 1</td>
+</tr>
+<tr>
+<td style="text-align: center;">M</td>
+<td style="text-align: center;">5 min</td>
+<td style="text-align: left;">Engage Swarm — watch batch processing</td>
+<td style="text-align: center;">Tab 1</td>
+</tr>
+<tr>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">CVSS Calculator demonstration</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Compliance mapping viewer</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">P</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Knowledge base RAG query</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">Q</td>
+<td style="text-align: center;">5 min</td>
+<td style="text-align: left;">Exploit simulation mode</td>
+<td style="text-align: center;">Tab 1</td>
+</tr>
+<tr>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Auto-healing loop explanation</td>
+<td style="text-align: center;">Tab 1</td>
+</tr>
+<tr>
+<td style="text-align: center;">S</td>
+<td style="text-align: center;">5 min</td>
+<td style="text-align: left;">Director Dashboard — metrics cards</td>
+<td style="text-align: center;">Tab 3</td>
+</tr>
+<tr>
+<td style="text-align: center;">T</td>
+<td style="text-align: center;">5 min</td>
+<td style="text-align: left;">Timeline charts &amp; ROI breakdown</td>
+<td style="text-align: center;">Tab 3</td>
+</tr>
+<tr>
+<td style="text-align: center;">U</td>
+<td style="text-align: center;">5 min</td>
+<td style="text-align: left;">Binary analysis demo</td>
+<td style="text-align: center;">Tab 4</td>
+</tr>
+<tr>
+<td style="text-align: center;">V</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">IOC extraction with defanging</td>
+<td style="text-align: center;">Tab 4</td>
+</tr>
+<tr>
+<td style="text-align: center;">W</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">YARA rule generation</td>
+<td style="text-align: center;">Tab 4</td>
+</tr>
+<tr>
+<td style="text-align: center;">X</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Export DOCX/PDF/HTML</td>
+<td style="text-align: center;">Tab 2</td>
+</tr>
+<tr>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Export standalone dashboards</td>
+<td style="text-align: center;">Tab 3</td>
+</tr>
+<tr>
+<td style="text-align: center;">Z</td>
+<td style="text-align: center;">3 min</td>
+<td style="text-align: left;">Integration ecosystem overview</td>
+<td style="text-align: center;">Sidebar</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total: ~90 minutes (full) / ~45 minutes (abbreviated: A-D, E, H-K, M, S-T, X)</strong></p>
+<hr />
+<h2 id="key-talking-points">🗣️ Key Talking Points<a class="headerlink" href="#key-talking-points" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Stat</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Time savings</td>
+<td style="text-align: left;">4 hrs → 5 min per finding</td>
+<td style="text-align: left;">Config: Manual=4.0h, AI=0.08h</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cost savings</td>
+<td style="text-align: left;">$200/hr × hours saved</td>
+<td style="text-align: left;">Config: HOURLY_RATE=$200</td>
+</tr>
+<tr>
+<td style="text-align: left;">Efficiency</td>
+<td style="text-align: left;">98% reduction</td>
+<td style="text-align: left;">(4.0 - 0.08) / 4.0 × 100</td>
+</tr>
+<tr>
+<td style="text-align: left;">Compliance</td>
+<td style="text-align: left;">4 frameworks simultaneously</td>
+<td style="text-align: left;">NIST, MITRE, CAPEC, CWE</td>
+</tr>
+<tr>
+<td style="text-align: left;">CVSS</td>
+<td style="text-align: left;">v3.1 + v4.0 auto-calc</td>
+<td style="text-align: left;">modules/cvss_calculator.py</td>
+</tr>
+<tr>
+<td style="text-align: left;">Integrations</td>
+<td style="text-align: left;">5 external platforms</td>
+<td style="text-align: left;">GW, VECTR, RedEye, CLIO, Logger</td>
+</tr>
+<tr>
+<td style="text-align: left;">Parsers</td>
+<td style="text-align: left;">4 scan formats</td>
+<td style="text-align: left;">Nmap, Nessus, Burp, ZAP</td>
+</tr>
+<tr>
+<td style="text-align: left;">Export</td>
+<td style="text-align: left;">3 formats + 3 dashboards</td>
+<td style="text-align: left;">DOCX, PDF, HTML</td>
+</tr>
+<tr>
+<td style="text-align: left;">AI Model</td>
+<td style="text-align: left;">~27B-class reasoning, ~7.2GB local</td>
+<td style="text-align: left;">Ternary Bonsai 27B via <code>llama-server</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Security</td>
+<td style="text-align: left;">Zero cloud calls</td>
+<td style="text-align: left;">Air-gapped by design</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="if-something-goes-wrong">🛑 If Something Goes Wrong<a class="headerlink" href="#if-something-goes-wrong" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Symptom</th>
+<th style="text-align: left;">Quick Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">"Connection refused"</td>
+<td style="text-align: left;"><code>ollama serve</code> in new terminal</td>
+</tr>
+<tr>
+<td style="text-align: left;">Model not found</td>
+<td style="text-align: left;"><code>ollama pull qwen3.6-27b</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Empty dashboard</td>
+<td style="text-align: left;"><code>python seed_dashboard_data.py --reports 100</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Slow generation</td>
+<td style="text-align: left;">Close other apps, check RAM usage</td>
+</tr>
+<tr>
+<td style="text-align: left;">Import error</td>
+<td style="text-align: left;"><code>pip install -r requirements.txt</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Blank screen</td>
+<td style="text-align: left;"><code>Ctrl+C</code> and re-run <code>streamlit run main.py</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="abbreviated-demo-30-min">📋 Abbreviated Demo (30 min)<a class="headerlink" href="#abbreviated-demo-30-min" title="Permanent link">#</a></h2>
+<p>For a shorter demo, hit these highlights only:</p>
+<ol>
+<li><strong>Boot</strong> (2 min) — <code>boot_ascension.ps1</code></li>
+<li><strong>Ingest</strong> (3 min) — Upload <code>demo_nmap.xml</code></li>
+<li><strong>Generate</strong> (5 min) — Single finding AI report with streaming</li>
+<li><strong>Swarm</strong> (5 min) — Batch process 3 findings</li>
+<li><strong>Dashboard</strong> (5 min) — Director metrics and charts</li>
+<li><strong>Export</strong> (3 min) — Download DOCX report</li>
+<li><strong>Themes</strong> (2 min) — Switch Operator → Director → War Room</li>
+<li><strong>Q&amp;A</strong> (5 min) — See Appendix B of full playbook</li>
+</ol>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/DEMO_QUICK_REFERENCE.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

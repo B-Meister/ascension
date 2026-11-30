@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT ASCENSION | System Manifest | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">README.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-system-manifest">PROJECT ASCENSION | System Manifest<a class="headerlink" href="#project-ascension-system-manifest" title="Permanent link">#</a></h1>
+<p><strong>Version:</strong> 2.5 (Production)
+<strong>Status:</strong> Production (Air-Gapped)
+<strong>Hardware Target:</strong> ASUS Ascent GX10 (128GB Unified Memory)
+<strong>Role:</strong> Automated Penetration Testing Reporting &amp; Operation Orchestration
+<strong>Strict Constraints:</strong> No Cloud APIs (local inference only — llama.cpp/Ollama/vLLM/SGLang/Atlas), No Emojis, Thread-Safe SQLite.
+<strong>Default Model:</strong> Ternary Bonsai 27B (PrismML) — ~27B-class reasoning in a ~7.2GB ternary GGUF; served via <code>llama-server</code> (see § Deployment Instructions).</p>
+<hr />
+<h2 id="1-executive-summary-objective">1. Executive Summary &amp; Objective<a class="headerlink" href="#1-executive-summary-objective" title="Permanent link">#</a></h2>
+<p>Project ASCENSION is a local, AI-driven platform designed to automate the reporting lifecycle of a penetration test. It fulfills the requirement for a "Working Prototype Chatbot" trained on security data to automate vulnerability reporting, remediation guidance, and compliance mapping.</p>
+<blockquote>
+<p>[!IMPORTANT]
+<strong>New to the project?</strong> Start here: <a href="docs/JUNIOR_ONBOARDING.html">Junior Developer Onboarding Guide</a></p>
+</blockquote>
+<p>It consolidates four core views in an MVP architecture into a single Streamlit application:
+1.  <strong>Live Ops (Tab 1):</strong> Vulnerability ingestion from XML/JSON, Swarm batch processing, real-time log feed.
+2.  <strong>Analyst Workbench (Tab 2):</strong> Chatbot-driven interface for report generation and refinement.
+3.  <strong>Director Dashboard (Tab 3):</strong> ROI, efficiency tracking, and program-level metrics.
+4.  <strong>Knowledge Base (Tab 4):</strong> Document ingestion and RAG-powered knowledge management.</p>
+<p><em>(Note: Experimental modules and prototype tabs reside in <code>_archive/</code>)</em></p>
+<hr />
+<h2 id="2-capability-implementation-map">2. Capability Implementation Map<a class="headerlink" href="#2-capability-implementation-map" title="Permanent link">#</a></h2>
+<p>This section maps the specific requirements to the codebase implementation.</p>
+<h3 id="a-remediation-hardening">A. Remediation &amp; Hardening<a class="headerlink" href="#a-remediation-hardening" title="Permanent link">#</a></h3>
+<p><em>Implemented in: <code>modules/ai_engine.py</code> (System Prompts)</em>
+*   <strong>Step-by-Step Hardening:</strong> The configured LLM (Ternary Bonsai 27B by default; see <code>Config.MODEL_NAME</code>) is prompted to provide specific CLI commands and config edits.
+*   <strong>Defense Failure Analysis:</strong> The AI analyzes <em>why</em> the defense failed (e.g., "Bypassed AV via memory injection").
+*   <strong>Time Estimates:</strong> The AI estimates "Time to Fix" based on the complexity of the finding (e.g., "2 hours").
+*   <strong>Cleanup:</strong> The report structure includes a mandatory "Cleanup" section for removing artifacts.</p>
+<h3 id="b-compliance-framework-mapping">B. Compliance &amp; Framework Mapping<a class="headerlink" href="#b-compliance-framework-mapping" title="Permanent link">#</a></h3>
+<p><em>Implemented in: <code>modules/ai_engine.py</code> (RAG &amp; Logic) &amp; <code>modules/compliance.py</code></em>
+*   <strong>RMF &amp; Cybersecurity Mapping:</strong> The RAG system ingests NIST 800-53 PDFs via Qdrant to map findings to specific Control IDs (e.g., RA-5, SI-4).
+*   <strong>MITRE/CAPEC/CWE:</strong> The AI is strictly instructed to tag every finding with T-Codes (MITRE), CAPEC IDs, and CWE numbers.
+*   <strong>CVSS Calculation:</strong> <code>modules/parsers.py</code> extracts existing vectors; <code>modules/cvss_calculator.py</code> computes v3.1/v4.0 scores if missing.</p>
+<h3 id="c-attack-documentation">C. Attack Documentation<a class="headerlink" href="#c-attack-documentation" title="Permanent link">#</a></h3>
+<p><em>Implemented in: <code>modules/parsers.py</code> &amp; <code>ui/tabs/ops.py</code></em>
+*   <strong>Scenario Documentation:</strong> The system ingests scan files from multiple tools to document findings.
+*   <strong>Exploitation Workflow:</strong> "Swarm Mode" allows the user to select a batch of successful exploits and auto-generate the documentation for the "Failure in Defense".</p>
+<h3 id="d-roi-efficiency-metrics">D. ROI &amp; Efficiency Metrics<a class="headerlink" href="#d-roi-efficiency-metrics" title="Permanent link">#</a></h3>
+<p><em>Implemented in: <code>modules/reporting/</code> &amp; <code>ui/tabs/director.py</code></em>
+*   <strong>Baseline:</strong> Hardcoded baseline of 4.0 hours per manual report.
+*   <strong>Time Savings:</strong> Calculated as <code>(Manual_Baseline - AI_Speed) * Total_Findings</code>. AI Speed is ~0.08 hours.
+*   <strong>Cost Savings:</strong> Calculated using a standard rate of $200/hour.
+*   <strong>Schedule Acceleration:</strong> Metrics display total hours removed from the critical path per contract.</p>
+<h3 id="e-pentest-cycle-dashboard-customer-facing">E. Pentest Cycle Dashboard (Customer-Facing)<a class="headerlink" href="#e-pentest-cycle-dashboard-customer-facing" title="Permanent link">#</a></h3>
+<p><em>Implemented in: <code>ui/tabs/ops.py</code> &amp; <code>modules/bridge.py</code></em>
+*   <strong>Real-Time Logging:</strong> The "Live Ops" tab reads <code>live_feed.json</code> to show a scrolling feed of actions (Initial Access, Actions on Objectives).
+*   <strong>CLIO Integration:</strong> <code>modules/bridge.py</code> and <code>modules/clio_client.py</code> act as connectors. They parse external logs (or simulate them) into a standardized format compatible with the dashboard.
+*   <strong>Visuals:</strong>
+    *   <strong>Findings Tested vs Exploited:</strong> Gauge Chart.
+    *   <strong>Defense Effectiveness:</strong> Pie Chart (Blocked vs Bypassed).
+    *   <strong>Operational Impact:</strong> Highlights "Critical" findings that affect mission logic.</p>
+<h3 id="f-internal-director-dashboard">F. Internal Director Dashboard<a class="headerlink" href="#f-internal-director-dashboard" title="Permanent link">#</a></h3>
+<p><em>Implemented in: <code>ui/tabs/director.py</code></em>
+*   <strong>Program Header:</strong> Sidebar inputs for "Program Name" and "Contract ID".
+*   <strong>Efficiency Tracking:</strong> Global metrics for "Total Hours Returned" and "% Efficiency Gain".
+*   <strong>Timeline Analytics:</strong> Plotly charts showing cumulative findings over time.
+*   <strong>Aesthetics:</strong> A Theme Engine supports three modes: "Operator" (High Contrast), "Director" (Light/Clean), and "War Room" (Red/Alert) for stakeholder review.</p>
+<hr />
+<h2 id="3-architecture-file-map">3. Architecture &amp; File Map<a class="headerlink" href="#3-architecture-file-map" title="Permanent link">#</a></h2>
+<h3 id="core-orchestration">Core Orchestration<a class="headerlink" href="#core-orchestration" title="Permanent link">#</a></h3>
+<ul>
+<li><strong><code>main.py</code></strong>: Entry point that delegates to <code>ui/app.py</code>.</li>
+<li><strong><code>ui/app.py</code></strong>: Main Streamlit application with session state initialization and tab routing.</li>
+<li><strong><code>ui/sidebar.py</code></strong>: Sidebar rendering, theme engine, and configuration controls.</li>
+<li><strong><code>ui/tabs/</code></strong>: 4-Tab MVP implementations:<ul>
+<li><strong><code>ops.py</code> (Tab 1):</strong> Ingestion (XML/JSON), Swarm Logic, Real-time Log Feed.</li>
+<li><strong><code>analyst.py</code> (Tab 2):</strong> Interactive Chatbot for report refinement and RAG querying.</li>
+<li><strong><code>director.py</code> (Tab 3):</strong> Financial and Operational metrics with Plotly charts.</li>
+<li><strong><code>knowledge_base.py</code> (Tab 4):</strong> Document ingestion and RAG-powered knowledge management.</li>
+</ul>
+</li>
+<li><strong><code>_archive/</code></strong>: Archived experimental modules (<code>_archive/modules/</code>), prototype tabs (<code>_archive/ui_tabs/</code>: RE Lab, Vision, War Room, Kanban, Campaigns, CISO), extended demo data, and tests.</li>
+<li><strong><code>boot_ascension.sh</code></strong>: Startup script. Checks for Ollama models, creates venv, and launches the application.</li>
+</ul>
+<h3 id="backend-modules-modules">Backend Modules (<code>modules/</code>)<a class="headerlink" href="#backend-modules-modules" title="Permanent link">#</a></h3>
+<ul>
+<li><strong><code>config.py</code></strong>: Central configuration (Pydantic Settings). Defines paths for <code>data/</code>, database locations, inference-engine selection, RAG tuning, and ROI constants.</li>
+<li><strong><code>ai_engine.py</code></strong>:<ul>
+<li>Manages the Ternary Bonsai 27B model context via a pluggable inference provider (<code>llamacpp_server</code> by default, talking to an externally-run <code>llama-server</code>; Ollama/vLLM/SGLang/Atlas also supported).</li>
+<li>Delegates all vector retrieval to <code>rag_engine.py</code>.</li>
+<li>Implements streaming report generation, model routing by severity/content, and structured-output extraction (<code>schemas.py</code>).</li>
+<li>Enforces the "Senior Penetration Tester" persona.</li>
+</ul>
+</li>
+<li><strong><code>rag_engine.py</code></strong>: Qdrant-backed hybrid (dense + sparse) retrieval, reranking, parent-child chunking, and CRAG/HyDE support.</li>
+<li><strong><code>inference_provider.py</code></strong>: Abstraction over Ollama, vLLM, SGLang, llama.cpp, and Atlas inference backends.</li>
+<li><strong><code>bridge.py</code></strong>: Live feed aggregation (atomic JSON writes) with optional CLIO dispatch.</li>
+<li><strong><code>clio_client.py</code></strong>: CLIO API integration client (buffered, dead-letter-queue backed).</li>
+<li><strong><code>parsers.py</code></strong>:<ul>
+<li><strong>Nmap:</strong> XML Parsing with NSE script extraction.</li>
+<li><strong>Nessus:</strong> XML Parsing with CVSS vector extraction.</li>
+<li><strong>Burp Suite:</strong> XML Parsing for web application findings.</li>
+<li><strong>ZAP:</strong> JSON Parsing for OWASP ZAP alerts.</li>
+</ul>
+</li>
+<li><strong><code>compliance.py</code></strong>: NIST/MITRE/CWE/CAPEC mapping engine (keyword + semantic/embedding search).</li>
+<li><strong><code>cvss_calculator.py</code></strong>: CVSS v3.1 and v4.0 scoring.</li>
+<li><strong><code>schema.py</code></strong>: DataFrame schema validation for scan data.</li>
+<li><strong><code>schemas.py</code></strong>: Pydantic structured-output models (ActionPlan, CVSS/MITRE extraction, JiraTicket, ITSMTicket, BoardReport, etc.) used for LLM structured generation.</li>
+<li><strong><code>kb_manager.py</code></strong>: Knowledge Base document store (hybrid FTS5 + vector search, categorization, summaries) backing the Knowledge Base tab.</li>
+<li><strong><code>file_monitor.py</code></strong>: watchfiles-based file monitoring for <code>data/monitored/</code>.</li>
+<li><strong><code>session_manager.py</code></strong>: Session persistence (anti-F5 logic).</li>
+<li><strong><code>offline_ingestor.py</code></strong>: ExploitDB offline integration.</li>
+<li><strong><code>error_handling.py</code></strong>: Error utilities and decorators.</li>
+<li><strong><code>logger.py</code></strong>: Structured logging infrastructure.</li>
+<li><strong><code>utils.py</code></strong>: Helper functions (HTML sanitization, timestamps, safe DataFrame accessors).</li>
+<li><strong><code>staging.py</code></strong>: Secure temp-file staging for uploaded documents.</li>
+<li><strong><code>embedding_cache.py</code></strong> / <strong><code>semantic_cache.py</code></strong>: Caching layers for embeddings and full LLM responses to reduce redundant inference.</li>
+</ul>
+<h3 id="reserved-not-yet-active">Reserved / Not Yet Active<a class="headerlink" href="#reserved-not-yet-active" title="Permanent link">#</a></h3>
+<p>The following are <strong>referenced by name in <code>Config</code></strong> (feature flags default to disabled) but their client implementations currently live only in <code>_archive/modules/</code> and are <strong>not imported anywhere in the active app</strong>. Flipping their <code>*_ENABLED</code> flag has no effect until the corresponding module is restored to <code>modules/</code> and wired up:
+*   <code>ghostwriter_client.py</code> — Ghostwriter GraphQL API client for finding sync.
+*   <code>vectr_client.py</code> — VECTR purple team assessment outcome tracking.
+*   <code>redeye_exporter.py</code> — RedEye C2 log export for Cobalt Strike/Brute Ratel.
+*   <code>action_logger.py</code> — Internal activity audit trail.
+*   <code>integration_dispatcher.py</code> — Central hub for dispatching events to configured integrations.
+*   <code>exploit_runner.py</code> — Live exploit execution with auto-healing. <strong>Intentionally excluded from the active build</strong> for security/liability/scope reasons — see <code>Purpose.md</code> § Implementation Notes.
+*   <code>sim_war_room.py</code> — War room event simulation (superseded by live CLIO/bridge ingestion).</p>
+<h3 id="reporting-subpackage-modulesreporting">Reporting Subpackage (<code>modules/reporting/</code>)<a class="headerlink" href="#reporting-subpackage-modulesreporting" title="Permanent link">#</a></h3>
+<ul>
+<li><strong><code>database.py</code></strong>: SQLite operations with WAL mode and thread-safe access.</li>
+<li><strong><code>word_export.py</code></strong>: DOCX generation via python-docx.</li>
+<li><strong><code>pdf_export.py</code></strong>: PDF generation via ReportLab.</li>
+<li><strong><code>html_export.py</code></strong>: HTML export with XSS sanitization.</li>
+<li><strong><code>dashboard.py</code></strong>: Dashboard HTML generation for all three dashboard types.</li>
+<li><strong><code>analytics.py</code></strong>: ROI analytics and trend calculations.</li>
+</ul>
+<hr />
+<h2 id="4-real-time-logging-data-schema">4. Real-Time Logging &amp; Data Schema<a class="headerlink" href="#4-real-time-logging-data-schema" title="Permanent link">#</a></h2>
+<h3 id="the-bridge-clio-integration">The Bridge (CLIO Integration)<a class="headerlink" href="#the-bridge-clio-integration" title="Permanent link">#</a></h3>
+<p>The system uses an atomic file-swap mechanism to handle high-frequency logging without locking the UI.</p>
+<p><strong>File:</strong> <code>data/live_feed.json</code>
+<strong>Format:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="s2">"14:00:01"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"event"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Initial Access: SMB Exec"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"BYPASSED"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"192.168.1.50"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="s2">"14:00:05"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"event"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Defense Evasion: AMSI Bypass"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"BLOCKED"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"192.168.1.50"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+
+<h3 id="the-database-roi-history">The Database (ROI &amp; History)<a class="headerlink" href="#the-database-roi-history" title="Permanent link">#</a></h3>
+<p><strong>File:</strong> <code>data/pentest.db</code> (SQLite, WAL mode; schema managed by <code>modules/reporting/database.py:migrate_schema</code>)
+<strong>Table:</strong> <code>reports</code>
+*   <strong><code>program_name</code></strong> / <strong><code>contract_id</code></strong>: Grouping/billing keys for the Director Dashboard and ROI calculations (foreign keys to <code>programs</code>/<code>contracts</code>).
+*   <strong><code>finding</code></strong> / <strong><code>severity</code></strong> / <strong><code>host</code></strong> / <strong><code>finding_id</code></strong>: Identity of the finding this report covers.
+*   <strong><code>status</code></strong>: Remediation workflow status (e.g. Tested, Exploited, Blocked, Remediated).
+*   <strong><code>review_status</code></strong> / <strong><code>reviewed_by</code></strong> / <strong><code>reviewed_at</code></strong>: Human-in-the-loop sign-off tracking — reports default to <code>"AI Draft — Analyst Review Required"</code> until explicitly verified.
+*   <strong><code>saved_hours</code></strong> / <strong><code>cost_saved</code></strong>: The ROI metrics, computed from measured <code>ai_duration_seconds</code> where available (falls back to the <code>SEVERITY_HOURS</code> baseline otherwise). Only <code>generation_status == "success"</code> rows contribute non-zero savings.</p>
+<hr />
+<h2 id="5-deployment-instructions">5. Deployment Instructions<a class="headerlink" href="#5-deployment-instructions" title="Permanent link">#</a></h2>
+<p>This deployment is configured for <strong>Ternary Bonsai 27B exclusively</strong>. Ollama is <strong>not used and
+is not required</strong> — <code>INFERENCE_ENGINE=llamacpp_server</code> is the configured default, and
+<code>INFERENCE_ENGINE_FALLBACK</code> is left empty on purpose so there is no automatic fallback to Ollama
+(or any other engine): if <code>llama-server</code> is unreachable, requests fail clearly instead of
+silently routing to a different model. (If you ever want a different model via Ollama instead,
+see § 5.6 — but it is not part of this deployment's default configuration.)</p>
+<p>This is a complete, from-zero, step-by-step guide for both <strong>Windows</strong> and <strong>Linux/macOS</strong>.
+Jump to § 5.1 (Windows) or § 5.2 (Linux/macOS).</p>
+<hr />
+<h3 id="51-windows-step-by-step">5.1 Windows — Step by Step<a class="headerlink" href="#51-windows-step-by-step" title="Permanent link">#</a></h3>
+<p><strong>Prerequisites:</strong> Windows 10/11, PowerShell. Check what you already have:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">python</span> <span class="p">-</span><span class="n">-version</span>   <span class="c"># need 3.10-3.13 (3.11 recommended)</span>
+<span class="n">git</span> <span class="p">-</span><span class="n">-version</span>
+</code></pre></div>
+
+<p>If either is missing, install via <a href="https://learn.microsoft.com/windows/package-manager/winget/">winget</a>:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">winget</span> <span class="n">install</span> <span class="n">-e</span> <span class="p">-</span><span class="n">-id</span> <span class="n">Python</span><span class="p">.</span><span class="n">Python</span><span class="p">.</span><span class="n">3</span><span class="p">.</span><span class="n">11</span>
+<span class="n">winget</span> <span class="n">install</span> <span class="n">-e</span> <span class="p">-</span><span class="n">-id</span> <span class="n">Git</span><span class="p">.</span><span class="n">Git</span>
+</code></pre></div>
+
+<p>Restart your terminal after installing so <code>PATH</code> updates take effect.</p>
+<h4 id="step-1-clone-the-repo-skip-if-you-already-have-this-folder">Step 1 — Clone the repo (skip if you already have this folder)<a class="headerlink" href="#step-1-clone-the-repo-skip-if-you-already-have-this-folder" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="n">git</span> <span class="n">clone</span> <span class="p">&lt;</span><span class="n">this-repository-url</span><span class="p">&gt;</span> <span class="n">project-ascension</span>
+<span class="nb">cd </span><span class="n">project-ascension</span>
+</code></pre></div>
+
+<h4 id="step-2-build-and-start-llama-server-for-ternary-bonsai-27b">Step 2 — Build and start <code>llama-server</code> for Ternary Bonsai 27B<a class="headerlink" href="#step-2-build-and-start-llama-server-for-ternary-bonsai-27b" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="c"># 1. Install build prerequisites</span>
+<span class="n">winget</span> <span class="n">install</span> <span class="n">-e</span> <span class="p">-</span><span class="n">-id</span> <span class="n">Kitware</span><span class="p">.</span><span class="n">CMake</span>
+<span class="n">winget</span> <span class="n">install</span> <span class="n">-e</span> <span class="p">-</span><span class="n">-id</span> <span class="n">Microsoft</span><span class="p">.</span><span class="n">VisualStudio</span><span class="p">.</span><span class="n">2022</span><span class="p">.</span><span class="n">BuildTools</span> <span class="p">-</span><span class="n">-override</span> <span class="s2">"--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"</span>
+<span class="c"># (Optional, for NVIDIA GPU acceleration -- check first with `nvidia-smi`)</span>
+<span class="c"># Install the CUDA Toolkit from https://developer.nvidia.com/cuda-downloads if you have an NVIDIA GPU.</span>
+
+<span class="c"># 2. Build the PrismML llama.cpp fork (run from a "Developer PowerShell for VS 2022" prompt</span>
+<span class="c">#    so the C++ compiler is on PATH). This fork is required -- stock/upstream llama.cpp and</span>
+<span class="c">#    Ollama cannot load Ternary Bonsai's vendor-specific GGUF architecture/quantization.</span>
+<span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">PrismML-Eng</span><span class="p">/</span><span class="n">llama</span><span class="p">.</span><span class="nb">cpp</span>
+<span class="nb">cd </span><span class="n">llama</span><span class="p">.</span><span class="nb">cpp</span>
+<span class="n">cmake</span> <span class="n">-B</span> <span class="n">build</span> <span class="n">-DGGML_CUDA</span><span class="p">=</span><span class="n">ON</span>     <span class="c"># omit -DGGML_CUDA=ON if you have no NVIDIA GPU / want CPU-only</span>
+<span class="n">cmake</span> <span class="p">-</span><span class="n">-build</span> <span class="n">build</span> <span class="p">-</span><span class="n">-config</span> <span class="n">Release</span> <span class="n">-j</span>
+<span class="nb">cd </span><span class="p">..</span>
+
+<span class="c"># 3. Start llama-server pointed at the Bonsai GGUF, from the project-ascension root</span>
+<span class="p">.\</span><span class="n">llama</span><span class="p">.</span><span class="n">cpp</span><span class="p">\</span><span class="n">build</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">Release</span><span class="p">\</span><span class="n">llama-server</span><span class="p">.</span><span class="n">exe</span> <span class="p">`</span>
+    <span class="n">-m</span> <span class="n">Ternary</span><span class="p">\</span><span class="n">Ternary-Bonsai</span><span class="p">-</span><span class="n">27B-PQ2_0</span><span class="p">.</span><span class="n">gguf</span> <span class="p">`</span>
+    <span class="p">-</span><span class="n">-host</span> <span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span> <span class="p">-</span><span class="n">-port</span> <span class="n">8080</span> <span class="n">-ngl</span> <span class="n">99</span>
+<span class="c"># Leave this window open -- this is the model server the app talks to.</span>
+<span class="c"># Config.LLAMACPP_SERVER_ENDPOINT (default http://localhost:8080/v1) must match this host/port.</span>
+</code></pre></div>
+
+<h4 id="step-3-python-environment">Step 3 — Python environment<a class="headerlink" href="#step-3-python-environment" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="n">python</span> <span class="n">-m</span> <span class="n">venv</span> <span class="n">venv</span>
+<span class="p">.\</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+<span class="n">pip</span> <span class="n">install</span> <span class="n">-r</span> <span class="n">requirements</span><span class="p">.</span><span class="n">txt</span>
+<span class="n">pip</span> <span class="n">install</span> <span class="n">-r</span> <span class="n">requirements-dev</span><span class="p">.</span><span class="n">txt</span>   <span class="c"># optional: needed for tests/lint/type-checking/HTML docs</span>
+</code></pre></div>
+
+<blockquote>
+<p>If PowerShell blocks the activation script with an execution-policy error, run once:
+<code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, then retry.</p>
+</blockquote>
+<h4 id="step-4-configure">Step 4 — Configure<a class="headerlink" href="#step-4-configure" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="nb">Copy-Item</span> <span class="p">.</span><span class="n">env</span><span class="p">.</span><span class="n">example</span> <span class="p">.</span><span class="n">env</span>
+</code></pre></div>
+
+<p>The defaults in <code>.env.example</code> already point at Ternary Bonsai 27B / <code>llamacpp_server</code> — no
+changes needed unless you used a different port in Step 2, in which case edit
+<code>LLAMACPP_SERVER_ENDPOINT</code> in <code>.env</code> to match.</p>
+<h4 id="step-5-preflight-check-optional-but-recommended">Step 5 — Preflight check (optional but recommended)<a class="headerlink" href="#step-5-preflight-check-optional-but-recommended" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="n">python</span> <span class="n">scripts</span><span class="p">\</span><span class="n">preflight_check</span><span class="p">.</span><span class="n">py</span>
+</code></pre></div>
+
+<p>This confirms Python version, dependencies, writable <code>data/</code>/<code>logs/</code> paths, and that
+<code>llama-server</code> is actually reachable on <code>LLAMACPP_SERVER_ENDPOINT</code> — before the app tries to use it.</p>
+<h4 id="step-6-launch">Step 6 — Launch<a class="headerlink" href="#step-6-launch" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="p">.\</span><span class="n">boot_ascension</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre></div>
+
+<p>(If you see an execution-policy error here too, use the same <code>Set-ExecutionPolicy</code> command from
+Step 3, or run <code>.\boot_ascension.bat</code> instead, which needs no PowerShell policy change.)</p>
+<p>The app opens at <strong>http://127.0.0.1:8501</strong>. See § 5.3 for usage.</p>
+<hr />
+<h3 id="52-linux-macos-step-by-step">5.2 Linux / macOS — Step by Step<a class="headerlink" href="#52-linux-macos-step-by-step" title="Permanent link">#</a></h3>
+<p><strong>Prerequisites:</strong></p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>--version<span class="w">   </span><span class="c1"># need 3.10-3.13 (3.11 recommended)</span>
+git<span class="w"> </span>--version
+</code></pre></div>
+
+<p>On Debian/Ubuntu, if missing: <code>sudo apt install python3 python3-venv git build-essential cmake</code>
+On macOS with <a href="https://brew.sh/">Homebrew</a>: <code>brew install python@3.11 git cmake</code></p>
+<h4 id="step-1-clone-the-repo-skip-if-you-already-have-this-folder_1">Step 1 — Clone the repo (skip if you already have this folder)<a class="headerlink" href="#step-1-clone-the-repo-skip-if-you-already-have-this-folder_1" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>&lt;this-repository-url&gt;<span class="w"> </span>project-ascension
+<span class="nb">cd</span><span class="w"> </span>project-ascension
+</code></pre></div>
+
+<h4 id="step-2-build-and-start-llama-server-for-ternary-bonsai-27b_1">Step 2 — Build and start <code>llama-server</code> for Ternary Bonsai 27B<a class="headerlink" href="#step-2-build-and-start-llama-server-for-ternary-bonsai-27b_1" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 1. Build the PrismML llama.cpp fork -- required; stock/upstream llama.cpp and Ollama</span>
+<span class="c1">#    cannot load Ternary Bonsai's vendor-specific GGUF architecture/quantization.</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/PrismML-Eng/llama.cpp
+<span class="nb">cd</span><span class="w"> </span>llama.cpp
+cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DGGML_CUDA<span class="o">=</span>ON<span class="w">   </span><span class="c1"># Linux+NVIDIA: keep this flag. macOS: omit it (Metal is auto-detected).</span>
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>-j
+<span class="nb">cd</span><span class="w"> </span>..
+
+<span class="c1"># 2. Start llama-server pointed at the Bonsai GGUF, from the project-ascension root</span>
+./llama.cpp/build/bin/llama-server<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-m<span class="w"> </span>Ternary/Ternary-Bonsai-27B-PQ2_0.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>-ngl<span class="w"> </span><span class="m">99</span>
+<span class="c1"># Leave this running in its own terminal/service -- this is the model server the app talks to.</span>
+<span class="c1"># Config.LLAMACPP_SERVER_ENDPOINT (default http://localhost:8080/v1) must match this host/port.</span>
+</code></pre></div>
+
+<h4 id="step-3-python-environment_1">Step 3 — Python environment<a class="headerlink" href="#step-3-python-environment_1" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>venv
+<span class="nb">source</span><span class="w"> </span>venv/bin/activate
+pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt<span class="w">   </span><span class="c1"># optional: needed for tests/lint/type-checking/HTML docs</span>
+</code></pre></div>
+
+<h4 id="step-4-configure_1">Step 4 — Configure<a class="headerlink" href="#step-4-configure_1" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
+</code></pre></div>
+
+<p>The defaults already point at Ternary Bonsai 27B / <code>llamacpp_server</code> — no changes needed unless
+you used a different port in Step 2.</p>
+<h4 id="step-5-preflight-check-optional-but-recommended_1">Step 5 — Preflight check (optional but recommended)<a class="headerlink" href="#step-5-preflight-check-optional-but-recommended_1" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>scripts/preflight_check.py
+</code></pre></div>
+
+<h4 id="step-6-launch_1">Step 6 — Launch<a class="headerlink" href="#step-6-launch_1" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code>chmod<span class="w"> </span>+x<span class="w"> </span>boot_ascension.sh
+./boot_ascension.sh
+</code></pre></div>
+
+<p>The app opens at <strong>http://127.0.0.1:8501</strong>.</p>
+<hr />
+<h3 id="53-usage-both-platforms">5.3 Usage (both platforms)<a class="headerlink" href="#53-usage-both-platforms" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Import:</strong> Upload Nmap/Nessus/Burp/ZAP files via Tab 1 sidebar.</li>
+<li><strong>Chat:</strong> Select a finding in Tab 2 to engage the Chatbot for remediation advice.</li>
+<li><strong>Visualize:</strong> Watch the Live Feed in Tab 1 populate (simulated or imported).</li>
+<li><strong>Report:</strong> Check Tab 3 for the efficiency calculations and ROI metrics.</li>
+<li><strong>Live Console (optional):</strong> a second, standalone interactive web UI — see § 8 below.
+    Windows: <code>.\start_console.ps1</code>. Linux/macOS: <code>./start_console.sh</code>.</li>
+</ul>
+<h3 id="54-troubleshooting">5.4 Troubleshooting<a class="headerlink" href="#54-troubleshooting" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>preflight_check.py</code> fails with "server unreachable"</td>
+<td>Start <code>llama-server</code> first — see § 5.1/5.2 Step 2.</td>
+</tr>
+<tr>
+<td>PowerShell: "running scripts is disabled on this system"</td>
+<td><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, or use the <code>.bat</code> launcher instead.</td>
+</tr>
+<tr>
+<td>Windows build: <code>cmake</code>/<code>cl.exe</code> not found</td>
+<td>Re-run the build from a <strong>"Developer PowerShell for VS 2022"</strong> prompt (Start Menu), or re-open a normal terminal after installing so <code>PATH</code> refreshes.</td>
+</tr>
+<tr>
+<td><code>llama-server</code> fails to load the Bonsai GGUF</td>
+<td>You're likely running stock/upstream llama.cpp — rebuild from the <strong>PrismML fork</strong> URL in § 5.1/5.2 Step 2, not a generic llama.cpp release.</td>
+</tr>
+<tr>
+<td><code>llama-server</code> crashes mid-session</td>
+<td>Requests will fail clearly (no silent fallback to Ollama or any other engine — see the note at the top of this section). Restart <code>llama-server</code> and retry.</td>
+</tr>
+<tr>
+<td>Want to skip model checks temporarily</td>
+<td><code>python scripts/preflight_check.py --skip-model-check</code>, or launch with <code>ASCENSION_SKIP_MODEL_CHECK=1</code> set.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="55-switching-modelsengines-later">5.5 Switching Models/Engines Later<a class="headerlink" href="#55-switching-modelsengines-later" title="Permanent link">#</a></h3>
+<p>The app only cares about three <code>.env</code> values, so changing models or engines never requires a
+reinstall:</p>
+<div class="codehilite"><pre><span></span><code>INFERENCE_ENGINE=llamacpp_server    # or ollama / vllm / sglang / atlas
+MODEL_NAME=Ternary-Bonsai-27B       # or any name your chosen engine recognizes
+LLAMACPP_SERVER_ENDPOINT=http://localhost:8080/v1   # only read when INFERENCE_ENGINE=llamacpp_server
+</code></pre></div>
+
+<h3 id="56-alternative-using-a-different-model-via-ollama">5.6 Alternative: Using a Different Model via Ollama<a class="headerlink" href="#56-alternative-using-a-different-model-via-ollama" title="Permanent link">#</a></h3>
+<p>This is <strong>not</strong> part of the default configuration and is <strong>not required</strong> — it exists only if
+you specifically want to run a <em>different</em> model than Ternary Bonsai 27B (which Ollama cannot
+load; see the compatibility note above).</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Linux/macOS:</span>
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://ollama.com/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+<span class="c1"># Windows:</span>
+winget<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>--id<span class="w"> </span>Ollama.Ollama
+
+ollama<span class="w"> </span>pull<span class="w"> </span>llama3.1:8b<span class="w">   </span><span class="c1"># or any model you prefer</span>
+ollama<span class="w"> </span>serve<span class="w">               </span><span class="c1"># leave running</span>
+</code></pre></div>
+
+<p>Then in <code>.env</code>: <code>INFERENCE_ENGINE=ollama</code> and <code>MODEL_NAME=llama3.1:8b</code> (matching whatever you
+pulled). Everything else in § 5.1/5.2 is unaffected.</p>
+<hr />
+<h2 id="6-testing">6. Testing<a class="headerlink" href="#6-testing" title="Permanent link">#</a></h2>
+<p>Run the comprehensive test suite:</p>
+<div class="codehilite"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt
+pytest<span class="w"> </span>tests/
+</code></pre></div>
+
+<p>The project includes 60+ test files (385 tests) covering parsers, AI integration, database operations, export formats, UI components, security hardening, and the Live Console backend. All tests are fully mocked against Ollama/Qdrant/sentence-transformers/llama-server, so the suite runs without a live model or GPU.</p>
+<hr />
+<h2 id="7-documentation">7. Documentation<a class="headerlink" href="#7-documentation" title="Permanent link">#</a></h2>
+<p>The entire codebase is fully documented and adheres strictly to Google-style docstrings and PEP 257 standards. Every single file, class, method, and function provides a clear, purpose-driven description along with explicit <code>Args:</code> and <code>Returns:</code> typing annotations.</p>
+<p>For detailed documentation, see:
+*   <strong><a href="CLAUDE.html">CLAUDE.md</a></strong>: AI Assistant Guide with complete codebase reference
+*   <strong><a href="CONTRIBUTING.html">CONTRIBUTING.md</a></strong>: Development setup and coding standards
+*   <strong><a href="Purpose.html">Purpose.md</a></strong>: Requirements specification
+*   <strong><a href="docs/">docs/</a></strong>: Architecture documentation</p>
+<p><strong>Browsable HTML docs:</strong> every Markdown file in this repository (including this one) can be
+converted into standalone, offline-viewable HTML via:</p>
+<div class="codehilite"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt<span class="w">   </span><span class="c1"># provides the 'markdown' and 'pygments' packages</span>
+python<span class="w"> </span>scripts/generate_html_docs.py
+</code></pre></div>
+
+<p>Then open <code>docs/html/index.html</code> directly in any web browser (no server required).</p>
+<hr />
+<h2 id="8-live-console-interactive-web-interface">8. Live Console (Interactive Web Interface)<a class="headerlink" href="#8-live-console-interactive-web-interface" title="Permanent link">#</a></h2>
+<p><code>console/</code> provides a second, standalone local web application — separate from the main
+Streamlit app, architecturally modeled on the <strong>Lumen</strong> reference tool (a single stdlib
+<code>http.server</code> process serving both a JSON REST API and its own vanilla HTML/JS/CSS frontend
+on one port, with an AI request/error debug panel). It gives you:</p>
+<ul>
+<li><strong>A browser-based terminal</strong> that runs real shell commands on your machine (exactly like a
+    local terminal — see the security note below) and displays live output.</li>
+<li><strong>Start/Stop recording</strong> of that terminal session. Only commands run while recording is
+    active are captured into the session transcript.</li>
+<li><strong>One-click report generation</strong> from the recorded transcript, which calls the <em>same</em>
+    <code>modules.ai_engine.AIEngine.generate_report()</code> and <code>modules.reporting.save_report()</code> pipeline
+    the main Streamlit app uses — the report lands in the same SQLite database and immediately
+    appears in the Director Dashboard and Analyst Workbench. No separate reporting logic exists.</li>
+<li><strong>Live synergy with the main app:</strong> recorded command activity is mirrored into the same
+    <code>modules.bridge</code> live feed (<code>data/live_feed.json</code>) that drives the Streamlit Live Ops tab, so
+    activity started in the Live Console shows up there in real time, and vice versa.</li>
+<li><strong>A direct chat panel</strong> to talk to the configured local AI model (<code>Config.MODEL_NAME</code> via
+    <code>Config.INFERENCE_ENGINE</code>) without going through the report pipeline.</li>
+<li><strong>An AI Debug panel</strong> (the "AI debug feature"): every AI request/response/retry is logged to
+    a debug feed, and whenever the server catches an unhandled exception — or you paste an error
+    into the panel yourself — it asks the configured AI model to explain the error and suggest a
+    fix. If the AI model itself is unreachable, a rule-based heuristic explanation is shown
+    instead, so diagnosis can never itself crash from a broken AI backend.</li>
+</ul>
+<blockquote>
+<p><strong>Security:</strong> the Live Console executes whatever command you submit, exactly like opening a
+terminal. It binds to <code>127.0.0.1</code> only and must never be exposed beyond localhost — anyone who
+can reach the port can run commands as the user running the server.</p>
+</blockquote>
+<h3 id="running-it">Running it<a class="headerlink" href="#running-it" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># From the project root, with your venv active:</span>
+chmod<span class="w"> </span>+x<span class="w"> </span>start_console.sh<span class="w">   </span><span class="c1"># once, on Linux/macOS</span>
+./start_console.sh<span class="w">          </span><span class="c1"># or start_console.ps1 / start_console.bat on Windows</span>
+<span class="c1"># Opens at http://127.0.0.1:8799 (configurable via Config.CONSOLE_PORT or the PORT env var)</span>
+</code></pre></div>
+
+<p>It can run at the same time as the main Streamlit app (<code>./boot_ascension.sh</code>) — they are
+independent processes sharing the same <code>data/</code> directory, which is exactly how activity in one
+shows up in the other.</p>
+<hr />
+<p><strong>End of Manifest.</strong>
+<em>This document serves as the ground truth for the functionality and requirements of Project ASCENSION.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>README.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

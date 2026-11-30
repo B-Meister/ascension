@@ -1,0 +1,165 @@
+{
+  "data": [
+    {
+      "Properties": {
+        "name": "ADMINISTRATOR@CORP.LOCAL",
+        "domain": "CORP.LOCAL",
+        "enabled": true,
+        "admincount": true,
+        "hasspn": false,
+        "lastlogon": "2024-01-15T09:30:00Z",
+        "pwdlastset": "2023-12-01T08:00:00Z",
+        "description": "Built-in account for administering the computer/domain"
+      },
+      "Aces": [
+        {
+          "PrincipalSID": "S-1-5-21-3623811015-3361044348-30300820-512",
+          "PrincipalType": "Group",
+          "RightName": "GenericAll",
+          "IsInherited": false
+        }
+      ],
+      "ObjectIdentifier": "S-1-5-21-3623811015-3361044348-30300820-500",
+      "PrimaryGroupSID": "S-1-5-21-3623811015-3361044348-30300820-513"
+    },
+    {
+      "Properties": {
+        "name": "JSMITH@CORP.LOCAL",
+        "domain": "CORP.LOCAL",
+        "enabled": true,
+        "admincount": false,
+        "hasspn": false,
+        "lastlogon": "2024-01-15T08:15:00Z",
+        "pwdlastset": "2024-01-02T10:00:00Z",
+        "description": "IT Help Desk - John Smith"
+      },
+      "Aces": [
+        {
+          "PrincipalSID": "S-1-5-21-3623811015-3361044348-30300820-1104",
+          "PrincipalType": "User",
+          "RightName": "WriteDacl",
+          "IsInherited": false
+        }
+      ],
+      "ObjectIdentifier": "S-1-5-21-3623811015-3361044348-30300820-1104",
+      "PrimaryGroupSID": "S-1-5-21-3623811015-3361044348-30300820-513"
+    },
+    {
+      "Properties": {
+        "name": "SVC_SQL@CORP.LOCAL",
+        "domain": "CORP.LOCAL",
+        "enabled": true,
+        "admincount": false,
+        "hasspn": true,
+        "lastlogon": "2024-01-15T10:00:00Z",
+        "pwdlastset": "2023-06-15T12:00:00Z",
+        "description": "SQL Server Service Account",
+        "serviceprincipalnames": [
+          "MSSQLSvc/SQLDB01.corp.local:1433"
+        ]
+      },
+      "Aces": [
+        {
+          "PrincipalSID": "S-1-5-21-3623811015-3361044348-30300820-512",
+          "PrincipalType": "Group",
+          "RightName": "GenericAll",
+          "IsInherited": true
+        }
+      ],
+      "ObjectIdentifier": "S-1-5-21-3623811015-3361044348-30300820-1103",
+      "PrimaryGroupSID": "S-1-5-21-3623811015-3361044348-30300820-513"
+    },
+    {
+      "Properties": {
+        "name": "SVC_BACKUP@CORP.LOCAL",
+        "domain": "CORP.LOCAL",
+        "enabled": true,
+        "admincount": false,
+        "hasspn": true,
+        "lastlogon": "2024-01-14T22:00:00Z",
+        "pwdlastset": "2023-03-10T09:00:00Z",
+        "description": "Backup Service Account",
+        "serviceprincipalnames": [
+          "CIFS/FILESVR01.corp.local"
+        ]
+      },
+      "Aces": [],
+      "ObjectIdentifier": "S-1-5-21-3623811015-3361044348-30300820-1105",
+      "PrimaryGroupSID": "S-1-5-21-3623811015-3361044348-30300820-513"
+    },
+    {
+      "Properties": {
+        "name": "HELPDESK@CORP.LOCAL",
+        "domain": "CORP.LOCAL",
+        "enabled": true,
+        "admincount": false,
+        "hasspn": false,
+        "lastlogon": "2024-01-15T07:45:00Z",
+        "pwdlastset": "2024-01-10T14:00:00Z",
+        "description": "Help Desk Operator"
+      },
+      "Aces": [
+        {
+          "PrincipalSID": "S-1-5-21-3623811015-3361044348-30300820-1106",
+          "PrincipalType": "User",
+          "RightName": "ForceChangePassword",
+          "IsInherited": false
+        }
+      ],
+      "ObjectIdentifier": "S-1-5-21-3623811015-3361044348-30300820-1106",
+      "PrimaryGroupSID": "S-1-5-21-3623811015-3361044348-30300820-513"
+    },
+    {
+      "Properties": {
+        "name": "ADMIN@CORP.LOCAL",
+        "domain": "CORP.LOCAL",
+        "enabled": true,
+        "admincount": true,
+        "hasspn": false,
+        "lastlogon": "2024-01-15T10:30:00Z",
+        "pwdlastset": "2023-11-20T16:00:00Z",
+        "description": "Domain Admin account - Corp IT"
+      },
+      "Aces": [
+        {
+          "PrincipalSID": "S-1-5-21-3623811015-3361044348-30300820-512",
+          "PrincipalType": "Group",
+          "RightName": "GenericAll",
+          "IsInherited": false
+        },
+        {
+          "PrincipalSID": "S-1-5-21-3623811015-3361044348-30300820-1104",
+          "PrincipalType": "User",
+          "RightName": "WriteDacl",
+          "IsInherited": false
+        }
+      ],
+      "ObjectIdentifier": "S-1-5-21-3623811015-3361044348-30300820-1107",
+      "PrimaryGroupSID": "S-1-5-21-3623811015-3361044348-30300820-512"
+    },
+    {
+      "Properties": {
+        "name": "KRBTGT@CORP.LOCAL",
+        "domain": "CORP.LOCAL",
+        "enabled": false,
+        "admincount": true,
+        "hasspn": true,
+        "lastlogon": "1601-01-01T00:00:00Z",
+        "pwdlastset": "2023-01-15T12:00:00Z",
+        "description": "Key Distribution Center Service Account",
+        "serviceprincipalnames": [
+          "kadmin/changepw"
+        ]
+      },
+      "Aces": [],
+      "ObjectIdentifier": "S-1-5-21-3623811015-3361044348-30300820-502",
+      "PrimaryGroupSID": "S-1-5-21-3623811015-3361044348-30300820-513"
+    }
+  ],
+  "meta": {
+    "methods": 29361,
+    "type": "users",
+    "count": 7,
+    "version": 5
+  }
+}

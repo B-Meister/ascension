@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLAUDE.md - AI Assistant Guide for Project ASCENSION | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">CLAUDE.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="claudemd-ai-assistant-guide-for-project-ascension">CLAUDE.md - AI Assistant Guide for Project ASCENSION<a class="headerlink" href="#claudemd-ai-assistant-guide-for-project-ascension" title="Permanent link">#</a></h1>
+<h2 id="project-overview">Project Overview<a class="headerlink" href="#project-overview" title="Permanent link">#</a></h2>
+<p><strong>Project ASCENSION</strong> is a local, AI-driven penetration testing report automation platform. It automates vulnerability reporting, remediation guidance, compliance mapping, and provides real-time engagement visibility through integrated dashboards.</p>
+<p><strong>Version:</strong> 2.5 (Production)
+<strong>Hardware Target (Reference):</strong> ASUS Ascent GX10 (128GB Unified Memory)
+<strong>Status:</strong> Production (Air-Gapped)</p>
+<h3 id="core-purpose">Core Purpose<a class="headerlink" href="#core-purpose" title="Permanent link">#</a></h3>
+<p>The system consolidates four core MVP views into a single Streamlit application:</p>
+<ol>
+<li><strong>Live Ops (Tab 1):</strong> Vulnerability ingestion from XML/JSON, Swarm batch processing, real-time log feed</li>
+<li><strong>Analyst Workbench (Tab 2):</strong> Chatbot-driven interface for report generation and refinement</li>
+<li><strong>Director Dashboard (Tab 3):</strong> ROI, efficiency tracking, and program-level metrics</li>
+<li><strong>Knowledge Base (Tab 4):</strong> Document ingestion and RAG-powered knowledge management</li>
+</ol>
+<p><em>(Note: Experimental modules and prototype tabs reside in <code>_archive/</code>)</em></p>
+<hr />
+<h2 id="tech-stack-critical-constraints">Tech Stack &amp; Critical Constraints<a class="headerlink" href="#tech-stack-critical-constraints" title="Permanent link">#</a></h2>
+<h3 id="technologies">Technologies<a class="headerlink" href="#technologies" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Frontend:</strong> Streamlit (modular UI architecture)</li>
+<li><strong>AI Backend:</strong> Pluggable inference provider (<code>modules/inference_provider.py</code>); default is
+  <code>llamacpp_server</code>, an HTTP client for an externally-run <code>llama-server</code> process. Ollama,
+  vLLM, SGLang, and Atlas are also supported.</li>
+<li><strong>Model:</strong> Ternary Bonsai 27B (PrismML, built from Qwen3.6-27B) — <code>Config.MODEL_NAME</code>,
+  served from <code>Ternary/Ternary-Bonsai-27B-PQ2_0.gguf</code> via the PrismML llama.cpp fork's
+  <code>llama-server</code> (vendor-specific GGUF architecture/quantization; <strong>not</strong> loadable by Ollama
+  or stock <code>llama-cpp-python</code> — see <code>README.md</code> § Deployment Instructions). Dual-model
+  strategy with <code>MODEL_NAME_HEAVY</code> for Critical/High findings (currently the same model;
+  no separate heavy variant ships with Bonsai).</li>
+<li><strong>Prompts:</strong> JSON templates (<code>data/prompts.json</code>)</li>
+<li><strong>Embeddings:</strong> HuggingFace <code>BAAI/bge-m3</code> (1024-dim dense, 8192 token context, multilingual)</li>
+<li><strong>Vector DB:</strong> Qdrant (embedded mode, Rust-based) via <code>rag_engine.py</code></li>
+<li><strong>Reranker:</strong> <code>BAAI/bge-reranker-v2-m3</code> (8192 token limit)</li>
+<li><strong>Document Loaders:</strong> Direct (pypdf, python-docx, lxml) — no LangChain loader dependencies</li>
+<li><strong>Database:</strong> SQLite with WAL mode</li>
+<li><strong>Visualization:</strong> Plotly</li>
+<li><strong>Export:</strong> python-docx (DOCX), ReportLab (PDF), Jinja2 (HTML)</li>
+<li><strong>HTML Sanitization:</strong> nh3 (Rust-based, replaces deprecated bleach)</li>
+<li><strong>Config:</strong> Pydantic Settings (type-safe, validated, IDE support) via python-dotenv</li>
+<li><strong>Testing:</strong> pytest</li>
+</ul>
+<h3 id="hard-constraints">Hard Constraints<a class="headerlink" href="#hard-constraints" title="Permanent link">#</a></h3>
+<ol>
+<li><strong>No Cloud APIs</strong> - All inference must be local via Ollama</li>
+<li><strong>No Emojis</strong> - Keep output professional for security reporting</li>
+<li><strong>Thread-Safe SQLite</strong> - Use WAL mode and retry decorators for concurrent access</li>
+<li><strong>Air-Gapped Deployment</strong> - System designed for disconnected environments</li>
+</ol>
+<hr />
+<h2 id="codebase-structure">Codebase Structure<a class="headerlink" href="#codebase-structure" title="Permanent link">#</a></h2>
+<p>This is the actual top-level layout (no <code>Prototype/</code> wrapper directory — all paths are
+resolved dynamically via <code>os.path</code> relative to the repo root, see <code>modules/config.py:_BASE_DIR</code>).</p>
+<div class="codehilite"><pre><span></span><code>.                                  # repo root
+├── main.py                        # Entry point (delegates to ui/app.py)
+├── cli.py                         # Headless daemon entry point (no UI)
+├── boot_ascension.sh/.ps1/.bat    # Startup scripts (preflight check, then streamlit run)
+├── requirements.txt               # Core runtime dependencies
+├── requirements-dev.txt           # pytest/flake8/mypy/pdoc3 for local development
+├── requirements-optional.txt      # Optional inference backends (vLLM/SGLang via openai client)
+├── scripts/preflight_check.py     # Validates Python/deps/paths/Ollama before boot
+│
+├── _archive/                      # Frozen/retired code — NOT imported by the active app.
+│   ├── demo_data/                 # Extended demo datasets
+│   ├── modules/                   # Retired modules: exploit_runner.py (live exploitation —
+│   │                               #   intentionally excluded, see Purpose.md), sim_war_room.py,
+│   │                               #   integration_dispatcher.py, ghostwriter_client.py,
+│   │                               #   vectr_client.py, redeye_exporter.py, action_logger.py,
+│   │                               #   and ~35 experimental modules (agent_swarm, bm25_index, etc.)
+│   ├── tests/                     # Tests for archived modules only (excluded from pytest via
+│   │                               #   pytest.ini `norecursedirs`)
+│   └── ui_tabs/                   # Archived tabs (re_lab, vision, war_room, kanban, campaigns, ciso, guide)
+│
+├── ui/                            # Frontend orchestration
+│   ├── app.py                     # Main Streamlit app: session state, theme, 4-tab routing
+│   ├── sidebar.py                 # Sidebar rendering &amp; theme engine
+│   ├── styles.py                  # Shared CSS/theme constants
+│   └── tabs/                      # 4-Tab MVP implementations
+│       ├── ops.py                 # Tab 1: Live Ops
+│       ├── analyst.py             # Tab 2: Analyst Workbench
+│       ├── director.py            # Tab 3: Director Dashboard
+│       └── knowledge_base.py      # Tab 4: Knowledge Base
+│
+├── modules/                       # Core backend logic (active modules only)
+│   ├── __init__.py                # Package marker
+│   ├── config.py                  # Central configuration (Pydantic Settings)
+│   ├── ai_engine.py                # LLM orchestration, prompts, report generation, structured outputs
+│   ├── rag_engine.py               # RAG pipeline (Qdrant hybrid dense+sparse search, reranking, CRAG/HyDE)
+│   ├── inference_provider.py       # Pluggable backends: Ollama, vLLM, SGLang, llama.cpp, Atlas
+│   ├── bridge.py                   # Live feed aggregation (atomic JSON writes) + optional CLIO dispatch
+│   ├── clio_client.py              # CLIO API client (buffered, dead-letter-queue backed)
+│   ├── parsers.py                  # Nmap/Nessus/Burp/ZAP parsers
+│   ├── schema.py                   # DataFrame schema validation for scan data
+│   ├── schemas.py                  # Pydantic structured-output models (ActionPlan, JiraTicket, etc.)
+│   ├── compliance.py                # Compliance mapping engine (NIST/MITRE/CWE/CAPEC)
+│   ├── cvss_calculator.py           # CVSS v3.1 &amp; v4.0 calculator
+│   ├── kb_manager.py                # Knowledge Base document store (hybrid FTS5 + vector search)
+│   ├── file_monitor.py              # watchfiles-based file monitoring
+│   ├── session_manager.py           # Session persistence (anti-F5 logic)
+│   ├── offline_ingestor.py          # Offline ExploitDB integration
+│   ├── staging.py                   # Secure temp-file staging for uploads
+│   ├── embedding_cache.py           # Embedding vector cache (model+dimension keyed)
+│   ├── semantic_cache.py            # Full-response LLM cache (scope + template-hash keyed)
+│   ├── error_handling.py            # Error utilities &amp; decorators
+│   ├── logger.py                    # Structured logging infrastructure
+│   ├── utils.py                     # Helper functions
+│   │
+│   └── reporting/                 # Reporting subpackage (7 modules)
+│       ├── __init__.py            # Exports: init_db, save_report, generate_*
+│       ├── database.py            # SQLite operations, WAL mode, threading
+│       ├── word_export.py         # DOCX generation
+│       ├── pdf_export.py          # PDF generation (ReportLab)
+│       ├── html_export.py         # HTML export
+│       ├── dashboard.py           # Dashboard HTML generation
+│       └── analytics.py           # ROI analytics and trend calculations
+│
+├── tests/                         # Active test suite (60+ files, 349 tests, all passing —
+│   │                               #   verified against requirements.txt + requirements-dev.txt)
+│   ├── conftest.py                # Pytest configuration &amp; fixtures
+│   ├── test_*.py                  # Unit &amp; integration tests
+│   └── verify_*.py                # Verification scripts
+│
+├── benchmarks/                    # Performance benchmarking
+│   ├── __init__.py
+│   ├── benchmark_baselines.json   # Baseline performance thresholds
+│   ├── benchmark_compliance.py    # Compliance mapping benchmarks
+│   ├── benchmark_db.py            # Database operation benchmarks
+│   ├── benchmark_parsers.py       # Parser performance metrics
+│   ├── benchmark_rag.py           # RAG pipeline benchmarks
+│   ├── benchmark_results.json     # Benchmark results data
+│   └── run_benchmarks.py          # Benchmark runner
+│
+├── data/                          # Runtime data directory
+│   ├── pentest.db                 # SQLite database (ROI metrics, reports)
+│   ├── live_feed.json             # Real-time event feed
+│   ├── prompts.json               # Custom prompt library
+│   ├── remediation_times.json     # Remediation time estimates
+│   ├── qdrant_db/                 # Qdrant vector store for RAG
+│   └── compliance/                # Compliance framework data
+│       ├── nist_800_53.json       # NIST 800-53 controls
+│       ├── cwe.json               # CWE mappings
+│       ├── capec.json             # CAPEC attack patterns
+│       ├── mitre_attack.json      # MITRE ATT&amp;CK framework
+│       └── cache/                 # Embedding cache
+│
+├── templates/                     # HTML dashboard templates
+│   ├── director-dashboard.html    # Director metrics dashboard
+│   ├── pentest-cycle-dashboard.html # Live ops dashboard
+│   └── warroom-dashboard.html     # War room dashboard
+│
+├── assets/                        # Static assets
+│   ├── logo.png                   # Project logo
+│   ├── css/fonts.css              # Font styles
+│   └── js/                        # JavaScript libraries
+│       ├── chart-minimal.js
+│       └── lucide-icons.js
+│
+├── docs/                          # Architecture documentation
+│   ├── index.md
+│   ├── handoff_deck.md            # AI Team architectural handoff presentation
+│   ├── user_manual.md             # Operator user manual
+│   └── architecture/
+│       ├── system_overview.md
+│       ├── data_flow.md
+│       ├── module_dependencies.md
+│       └── rag_pipeline.md
+│
+├── CLAUDE.md                      # This file
+├── README.md                      # Main documentation
+├── CONTRIBUTING.md                # Contribution guidelines
+├── Purpose.md                     # Requirements specification
+└── TODO.md                        # Original development backlog (completed)
+</code></pre></div>
+
+<hr />
+<h2 id="key-modules-architecture">Key Modules Architecture<a class="headerlink" href="#key-modules-architecture" title="Permanent link">#</a></h2>
+<h3 id="mainpy-entry-point"><code>main.py</code> - Entry Point<a class="headerlink" href="#mainpy-entry-point" title="Permanent link">#</a></h3>
+<p>Minimal entry point that delegates to the UI layer:</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ui.app</span><span class="w"> </span><span class="kn">import</span> <span class="n">main</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</code></pre></div>
+
+<h3 id="uiapppy-frontend-orchestrator"><code>ui/app.py</code> - Frontend Orchestrator<a class="headerlink" href="#uiapppy-frontend-orchestrator" title="Permanent link">#</a></h3>
+<p>Primary Streamlit application with:
+- Session state initialization (AIEngine, SessionManager, FileMonitor)
+- Theme engine with 4 modes: Midnight Blue (default), Operator (Green), Director (Light), War Room (Red)
+- Tab routing to all 4 core MVP tabs in ui/tabs/ (experimental tabs archived in <code>_archive/ui_tabs/</code>)
+- Periodic auto-save functionality</p>
+<h3 id="uisidebarpy-sidebar-theme-engine"><code>ui/sidebar.py</code> - Sidebar &amp; Theme Engine<a class="headerlink" href="#uisidebarpy-sidebar-theme-engine" title="Permanent link">#</a></h3>
+<ul>
+<li>Engagement context inputs (program name, contract ID)</li>
+<li>AI parameter controls (temperature, model selection)</li>
+<li>Policy document upload for RAG</li>
+<li>Prompt library management</li>
+<li>Theme selection with CSS injection</li>
+</ul>
+<h3 id="uitabs-tab-implementations"><code>ui/tabs/</code> - Tab Implementations<a class="headerlink" href="#uitabs-tab-implementations" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live Ops</td>
+<td><code>ops.py</code></td>
+<td>Vulnerability ingestion, Swarm batch processing, real-time log feed</td>
+</tr>
+<tr>
+<td>Analyst Workbench</td>
+<td><code>analyst.py</code></td>
+<td>Interactive report generation, refinement, CVSS calculator</td>
+</tr>
+<tr>
+<td>Director Dashboard</td>
+<td><code>director.py</code></td>
+<td>ROI metrics, efficiency charts, audit ledger</td>
+</tr>
+<tr>
+<td>Knowledge Base</td>
+<td><code>knowledge_base.py</code></td>
+<td>Document ingestion and RAG-powered knowledge management</td>
+</tr>
+</tbody>
+</table>
+<p><em>(Note: Experimental tabs <code>re_lab.py</code>, <code>vision.py</code>, <code>war_room.py</code>, <code>kanban.py</code>, <code>campaigns.py</code>, <code>ciso.py</code>, and <code>guide.py</code> reside in <code>_archive/ui_tabs/</code>)</em></p>
+<h3 id="modulesconfigpy-configuration-manager-pydantic-settings"><code>modules/config.py</code> - Configuration Manager (Pydantic Settings)<a class="headerlink" href="#modulesconfigpy-configuration-manager-pydantic-settings" title="Permanent link">#</a></h3>
+<p>Type-safe, validated configuration using Pydantic Settings with <code>.env</code> overrides:</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSettings</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Config</span><span class="p">(</span><span class="n">BaseSettings</span><span class="p">):</span>
+    <span class="c1"># AI Configuration</span>
+    <span class="n">MODEL_NAME</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Ternary-Bonsai-27B"</span>
+    <span class="n">MODEL_NAME_HEAVY</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Ternary-Bonsai-27B"</span>  <span class="c1"># For Critical/High findings</span>
+    <span class="n">INFERENCE_ENGINE</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"llamacpp_server"</span>  <span class="c1"># talks to an external `llama-server`</span>
+    <span class="n">LLAMACPP_SERVER_ENDPOINT</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"http://localhost:8080/v1"</span>
+    <span class="n">OLLAMA_MAX_REQUESTS_PER_MINUTE</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span>
+
+    <span class="c1"># Embedding &amp; RAG</span>
+    <span class="n">EMBEDDING_MODEL</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"BAAI/bge-m3"</span>
+    <span class="n">RERANKER_MODEL</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"BAAI/bge-reranker-v2-m3"</span>
+
+    <span class="c1"># Filesystem Paths (resolved dynamically at runtime)</span>
+    <span class="c1"># _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))</span>
+    <span class="c1"># All paths below are computed via os.path.join(_BASE_DIR, ...)</span>
+    <span class="n">DATA_DIR</span><span class="p">:</span> <span class="nb">str</span>       <span class="c1"># -&gt; os.path.join(_BASE_DIR, "data")</span>
+    <span class="n">DB_PATH</span><span class="p">:</span> <span class="nb">str</span>        <span class="c1"># -&gt; os.path.join(_DATA_DIR, "pentest.db")</span>
+    <span class="n">VECTOR_DB_PATH</span><span class="p">:</span> <span class="nb">str</span> <span class="c1"># -&gt; os.path.join(_DATA_DIR, "qdrant_db")</span>
+    <span class="n">LIVE_FEED_PATH</span><span class="p">:</span> <span class="nb">str</span> <span class="c1"># -&gt; os.path.join(_DATA_DIR, "live_feed.json")</span>
+    <span class="n">MONITORED_DIR</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># -&gt; os.path.join(_DATA_DIR, "monitored")</span>
+    <span class="n">EXPLOITDB_PATH</span><span class="p">:</span> <span class="nb">str</span> <span class="c1"># -&gt; os.path.join(_DATA_DIR, "exploitdb")</span>
+    <span class="n">UPDATES_DIR</span><span class="p">:</span> <span class="nb">str</span>    <span class="c1"># -&gt; os.path.join(_DATA_DIR, "updates")</span>
+
+    <span class="c1"># ROI &amp; Efficiency Metrics</span>
+    <span class="n">HOURLY_RATE</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">200.0</span>
+    <span class="n">MANUAL_HOURS_PER_REPORT</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.0</span>
+    <span class="n">AI_HOURS_PER_REPORT</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.08</span>
+    <span class="n">SEVERITY_HOURS</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Critical"</span><span class="p">:</span> <span class="mf">8.0</span><span class="p">,</span> <span class="s2">"High"</span><span class="p">:</span> <span class="mf">4.0</span><span class="p">,</span> <span class="s2">"Medium"</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">,</span> <span class="s2">"Low"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"Info"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">}</span>
+
+    <span class="c1"># Dashboard &amp; UI</span>
+    <span class="n">WORKDAY_HOURS</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">8.0</span>
+    <span class="n">ANNUAL_TESTS_ESTIMATE</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span>
+    <span class="n">SPARKLINE_POINTS</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">7</span>
+
+    <span class="c1"># Security Limits</span>
+    <span class="n">MAX_SCAN_FILE_SIZE</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>   <span class="c1"># 100MB</span>
+    <span class="n">MAX_POLICY_FILE_SIZE</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>  <span class="c1"># 50MB</span>
+    <span class="n">MAX_SESSION_FILE_SIZE</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span> <span class="c1"># 10MB</span>
+</code></pre></div>
+
+<h3 id="modulesai_enginepy-ai-core"><code>modules/ai_engine.py</code> - AI Core<a class="headerlink" href="#modulesai_enginepy-ai-core" title="Permanent link">#</a></h3>
+<p><strong>Class: <code>AIEngine</code></strong></p>
+<p>Key methods:
+- <code>generate_report(finding, severity, user_notes, ..., stream=False)</code> - Primary report generator with NIST/MITRE/CAPEC/CWE mapping. Pass <code>stream=True</code> to get a generator yielding Ollama-style chunks instead of a <code>ReportResult</code>.
+- <code>refine_report(previous_report, feedback, stream=False)</code> - Iterative report refinement</p>
+<p>RAG operations (document ingestion, knowledge base queries, reset) are delegated to <code>modules/rag_engine.py:RAGEngine</code>.</p>
+<p><strong>Class: <code>RateLimiter</code></strong> - Prevents Ollama overload</p>
+<h3 id="modulesrag_enginepy-rag-pipeline"><code>modules/rag_engine.py</code> - RAG Pipeline<a class="headerlink" href="#modulesrag_enginepy-rag-pipeline" title="Permanent link">#</a></h3>
+<p><strong>Class: <code>RAGEngine</code></strong></p>
+<p>Key methods:
+- <code>ingest_document(file_path)</code> - PDF/DOCX/TXT/HTML/CSV ingestion to Qdrant (using direct pypdf, python-docx, lxml loaders)
+- <code>query_knowledge_base(query_text)</code> - Dense vector retrieval via Qdrant + reranking with bge-reranker-v2-m3
+- <code>reset_knowledge_base()</code> - Wipes Qdrant collection for client separation</p>
+<p><strong>Class: <code>NISTControlSplitter</code></strong> - Semantic chunking for compliance documents</p>
+<p><strong>Error Handling:</strong> Distinguishes between connection errors, timeout errors, and model-not-found errors for better user feedback.</p>
+<h3 id="modulesparserspy-data-ingestion"><code>modules/parsers.py</code> - Data Ingestion<a class="headerlink" href="#modulesparserspy-data-ingestion" title="Permanent link">#</a></h3>
+<ul>
+<li><code>parse_nmap(file_content)</code> - Parses Nmap XML with NSE script extraction</li>
+<li><code>parse_nessus(file_content)</code> - Parses Nessus XML with CVSS/vector extraction</li>
+<li><code>parse_burp(file_content)</code> - Parses Burp Suite XML export</li>
+<li><code>parse_zap(file_content)</code> - Parses OWASP ZAP JSON export</li>
+<li><code>map_severity(sev_id)</code> - Numeric to text severity mapping</li>
+<li><code>estimate_cvss_from_severity(severity)</code> - Estimates CVSS v3.1/v4.0 from severity level</li>
+<li><code>_determine_nse_severity(script_id, output)</code> - Intelligent NSE script severity classification based on known vulnerability patterns</li>
+</ul>
+<h3 id="modulesschemapy-dataframe-validation"><code>modules/schema.py</code> - DataFrame Validation<a class="headerlink" href="#modulesschemapy-dataframe-validation" title="Permanent link">#</a></h3>
+<p>Enforces consistent DataFrame schema across all parsers:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">SCAN_DATA_SCHEMA</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"Host"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>      <span class="c1"># IP or hostname</span>
+    <span class="s2">"Port"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>      <span class="c1"># Port/protocol (e.g., "445/tcp")</span>
+    <span class="s2">"Service"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>   <span class="c1"># Service name</span>
+    <span class="s2">"Finding"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>   <span class="c1"># Vulnerability name</span>
+    <span class="s2">"Severity"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>  <span class="c1"># "Critical", "High", "Medium", "Low", "Info"</span>
+    <span class="s2">"CVSS"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>      <span class="c1"># CVSS v3.1 Score</span>
+    <span class="s2">"CVSS_v4"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>   <span class="c1"># CVSS v4.0 Score</span>
+    <span class="s2">"Details"</span><span class="p">:</span> <span class="nb">str</span>    <span class="c1"># Technical evidence</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="modulesreporting-reporting-subpackage"><code>modules/reporting/</code> - Reporting Subpackage<a class="headerlink" href="#modulesreporting-reporting-subpackage" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>database.py</code></td>
+<td>SQLite operations, WAL mode, <code>@retry_db_op()</code> decorator</td>
+</tr>
+<tr>
+<td><code>word_export.py</code></td>
+<td><code>generate_word_doc()</code> - DOCX generation</td>
+</tr>
+<tr>
+<td><code>pdf_export.py</code></td>
+<td><code>generate_pdf_doc()</code> - PDF generation via ReportLab</td>
+</tr>
+<tr>
+<td><code>html_export.py</code></td>
+<td><code>generate_html_doc()</code> - HTML export</td>
+</tr>
+<tr>
+<td><code>dashboard.py</code></td>
+<td>Dashboard HTML generation for all three dashboard types</td>
+</tr>
+</tbody>
+</table>
+<p>Key functions (exported via <code>__init__.py</code>):
+- <code>init_db()</code> - Creates SQLite schema with WAL mode
+- <code>save_report(program, contract, finding, severity, content)</code> - Persists report
+- <code>get_metrics()</code> - Returns aggregated metrics for Director Dashboard
+- <code>generate_director_dashboard(program_name)</code> - Director Dashboard HTML
+- <code>generate_pentest_dashboard(scan_df, program_name, contract_id)</code> - Pentest Dashboard HTML
+- <code>generate_warroom_dashboard(scan_df, events, program_name, contract_id)</code> - War Room HTML</p>
+<h3 id="modulescompliancepy-compliance-engine"><code>modules/compliance.py</code> - Compliance Engine<a class="headerlink" href="#modulescompliancepy-compliance-engine" title="Permanent link">#</a></h3>
+<p>Maps findings to compliance frameworks:
+- NIST 800-53 controls
+- MITRE ATT&amp;CK techniques
+- CWE weakness categories
+- CAPEC attack patterns</p>
+<h3 id="modulescvss_calculatorpy-cvss-calculator"><code>modules/cvss_calculator.py</code> - CVSS Calculator<a class="headerlink" href="#modulescvss_calculatorpy-cvss-calculator" title="Permanent link">#</a></h3>
+<p><strong>Classes:</strong>
+- <code>CVSSv31Calculator</code> - CVSS v3.1 scoring
+- <code>CVSSv4Calculator</code> - CVSS v4.0 scoring</p>
+<h3 id="additional-modules">Additional Modules<a class="headerlink" href="#additional-modules" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clio_client.py</code></td>
+<td>CLIO API integration (buffered, DLQ-backed)</td>
+</tr>
+<tr>
+<td><code>inference_provider.py</code></td>
+<td>Pluggable inference backends (Ollama/vLLM/SGLang/llama.cpp/Atlas)</td>
+</tr>
+<tr>
+<td><code>kb_manager.py</code></td>
+<td>Knowledge Base document store (hybrid FTS5 + vector search)</td>
+</tr>
+<tr>
+<td><code>file_monitor.py</code></td>
+<td>watchfiles-based directory monitoring</td>
+</tr>
+<tr>
+<td><code>session_manager.py</code></td>
+<td>Session persistence (JSON-based)</td>
+</tr>
+<tr>
+<td><code>offline_ingestor.py</code></td>
+<td>ExploitDB offline integration</td>
+</tr>
+<tr>
+<td><code>staging.py</code></td>
+<td>Secure temp-file staging for uploads</td>
+</tr>
+<tr>
+<td><code>error_handling.py</code></td>
+<td><code>UserFacingError</code>, <code>@handle_errors</code> decorator</td>
+</tr>
+<tr>
+<td><code>logger.py</code></td>
+<td>Structured logging with <code>get_logger()</code></td>
+</tr>
+<tr>
+<td><code>bridge.py</code></td>
+<td>Live feed aggregation + optional CLIO dispatch</td>
+</tr>
+<tr>
+<td><code>utils.py</code></td>
+<td>Helper functions</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Archived (not active — <code>_archive/modules/</code>):</strong> <code>exploit_runner.py</code>, <code>sim_war_room.py</code>,
+<code>integration_dispatcher.py</code>, <code>ghostwriter_client.py</code>, <code>vectr_client.py</code>, <code>redeye_exporter.py</code>,
+<code>action_logger.py</code>. <code>Config</code> still defines feature flags for the Ghostwriter/VECTR/RedEye/Action
+Logging integrations (default-disabled) for forward compatibility, but flipping them has no
+runtime effect until the corresponding client module is restored to <code>modules/</code>.</p>
+<h3 id="modulesfile_monitorpy-file-monitor-watchfiles-based"><code>modules/file_monitor.py</code> - File Monitor (watchfiles-based)<a class="headerlink" href="#modulesfile_monitorpy-file-monitor-watchfiles-based" title="Permanent link">#</a></h3>
+<ul>
+<li><code>FileMonitorHandler</code> - Watchdog event handler for scan file ingestion</li>
+<li><code>start_monitor()</code> - Starts background file monitoring on <code>Config.MONITORED_DIR</code> (<code>data/monitored/</code> by default)</li>
+<li>Uses a stabilization delay (<code>Config.FILE_MONITOR_STABILIZATION_DELAY</code>) to avoid reading files still being written</li>
+</ul>
+<h3 id="modulessession_managerpy-session-persistence"><code>modules/session_manager.py</code> - Session Persistence<a class="headerlink" href="#modulessession_managerpy-session-persistence" title="Permanent link">#</a></h3>
+<ul>
+<li><code>SessionManager</code> - Handles session state persistence to disk</li>
+<li><code>save_session()</code> - Saves session state to JSON</li>
+<li><code>load_session()</code> - Restores session with validation</li>
+<li>Validates CVSS fields, DataFrames, and prevents corrupted state loading</li>
+</ul>
+<h3 id="modulescompliancepy-compliance-engine_1"><code>modules/compliance.py</code> - Compliance Engine<a class="headerlink" href="#modulescompliancepy-compliance-engine_1" title="Permanent link">#</a></h3>
+<ul>
+<li><code>ComplianceEngine</code> - Maps findings to compliance frameworks</li>
+<li>Provides NIST 800-53, MITRE ATT&amp;CK, CAPEC, and CWE mappings</li>
+<li>Used by AI engine to enrich report generation</li>
+</ul>
+<h3 id="modulescvss_calculatorpy-cvss-scoring"><code>modules/cvss_calculator.py</code> - CVSS Scoring<a class="headerlink" href="#modulescvss_calculatorpy-cvss-scoring" title="Permanent link">#</a></h3>
+<ul>
+<li><code>CVSSv31Calculator</code> - Calculates CVSS v3.1 scores from vectors using the official FIRST formula</li>
+<li><code>CVSSv4Calculator</code> - Calculates CVSS v4.0 scores via the <code>cvss</code> library's <code>CVSS4</code> implementation
+  (falls back to <code>"Unknown"</code>/error only if the <code>cvss</code> package is unavailable)</li>
+<li><code>severity_from_score()</code> - Converts numeric scores to severity strings</li>
+<li><code>validate_cvss_vector()</code> - Strict FIRST-spec validation (ordering, duplicates, allowed metric values)</li>
+</ul>
+<h3 id="_archivemodulesexploit_runnerpy-exploitation-engine-archived-not-active"><code>_archive/modules/exploit_runner.py</code> - Exploitation Engine (ARCHIVED, not active)<a class="headerlink" href="#_archivemodulesexploit_runnerpy-exploitation-engine-archived-not-active" title="Permanent link">#</a></h3>
+<ul>
+<li><code>ExploitRunner</code> - Manages exploit script execution (requires live_fire mode)</li>
+<li><code>check_target_availability()</code> - Verifies target is reachable</li>
+<li>Safety controls prevent accidental execution</li>
+<li><strong>Not imported anywhere in the active app.</strong> <code>Purpose.md</code> § Implementation Notes documents the
+  deliberate decision to exclude live exploitation automation from the shipped build for
+  security/liability/scope reasons. Treat this as reference code only; it has its own tests in
+  <code>_archive/tests/</code> which are excluded from the main <code>pytest</code> run.</li>
+</ul>
+<h3 id="modulesoffline_ingestorpy-offline-data-sources"><code>modules/offline_ingestor.py</code> - Offline Data Sources<a class="headerlink" href="#modulesoffline_ingestorpy-offline-data-sources" title="Permanent link">#</a></h3>
+<ul>
+<li><code>OfflineIngestor</code> - Ingests data from offline sources (ExploitDB, etc.)</li>
+<li>Used for air-gapped environments without internet access</li>
+</ul>
+<h3 id="modulesloggerpy-logging-system"><code>modules/logger.py</code> - Logging System<a class="headerlink" href="#modulesloggerpy-logging-system" title="Permanent link">#</a></h3>
+<ul>
+<li><code>get_ui_logger()</code> - Returns logger for UI operations</li>
+<li><code>get_session_logger()</code> - Returns logger for session operations</li>
+<li>Custom formatters for Streamlit compatibility</li>
+</ul>
+<hr />
+<h2 id="console-live-console-interactive-web-interface"><code>console/</code> — Live Console (Interactive Web Interface)<a class="headerlink" href="#console-live-console-interactive-web-interface" title="Permanent link">#</a></h2>
+<p>A second, standalone local web app (separate process from the Streamlit <code>main.py</code>), modeled on
+the Lumen reference tool: one stdlib <code>http.server</code> process serves both a JSON REST API and its
+own vanilla HTML/JS/CSS frontend on a single localhost-only port (<code>Config.CONSOLE_PORT</code>, default
+8799). Launch with <code>./start_console.sh</code> / <code>.ps1</code> / <code>.bat</code> or <code>python run_console.py</code>.</p>
+<ul>
+<li><code>console/backend/session_recorder.py</code> — <code>SessionRecorder</code>: runs shell commands in background
+  threads, exposes start/stop recording, and builds a transcript of recorded commands + output.</li>
+<li><code>console/backend/report_bridge.py</code> — turns a recorded transcript into a report by calling the
+  <em>existing</em> <code>AIEngine.generate_report()</code> + <code>reporting.save_report()</code> (no separate pipeline), and
+  mirrors activity into <code>modules.bridge</code>'s live feed so the Streamlit Live Ops tab reflects it.</li>
+<li><code>console/backend/ai_debugger.py</code> — <code>AIDebugger</code>: ring-buffer debug event log plus
+  <code>diagnose_error()</code>, which asks the configured AI model to explain an error and suggest a fix,
+  falling back to a rule-based heuristic if the model is unreachable.</li>
+<li><code>console/backend/server.py</code> — <code>ThreadingHTTPServer</code> + <code>BaseHTTPRequestHandler</code> routing; every
+  route's exception handler feeds the error to <code>AIDebugger.diagnose_error()</code> automatically.</li>
+<li><code>console/frontend/</code> — <code>index.html</code> / <code>app.js</code> / <code>styles.css</code>: polling-based (no WebSocket, to
+  stay stdlib-only on the backend), reuses the same dark indigo color tokens as <code>ui/app.py</code> for
+  visual consistency with the main app.</li>
+</ul>
+<p><strong>Security:</strong> executes whatever command is submitted, exactly like a terminal. Must stay bound to
+<code>127.0.0.1</code>; never expose this port beyond localhost.</p>
+<hr />
+<h2 id="development-workflow">Development Workflow<a class="headerlink" href="#development-workflow" title="Permanent link">#</a></h2>
+<h3 id="starting-the-application">Starting the Application<a class="headerlink" href="#starting-the-application" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Option 1: Full startup with Ollama checks</span>
+chmod<span class="w"> </span>+x<span class="w"> </span>boot_ascension.sh
+./boot_ascension.sh
+
+<span class="c1"># Option 2: Direct Streamlit launch (assumes venv active, preflight already passed)</span>
+<span class="nb">source</span><span class="w"> </span>venv/bin/activate
+streamlit<span class="w"> </span>run<span class="w"> </span>main.py
+
+<span class="c1"># Option 3: Headless daemon (no UI) — watches a directory and auto-generates</span>
+<span class="c1"># Action Plans for High/Critical findings</span>
+python3<span class="w"> </span>cli.py<span class="w"> </span>--watch<span class="w"> </span>auto_ingest_scans
+</code></pre></div>
+
+<h3 id="running-tests">Running Tests<a class="headerlink" href="#running-tests" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Run all tests</span>
+pytest<span class="w"> </span>tests/
+
+<span class="c1"># Run specific test file</span>
+pytest<span class="w"> </span>tests/test_parsers.py
+
+<span class="c1"># Run with verbose output</span>
+pytest<span class="w"> </span>tests/<span class="w"> </span>-v
+
+<span class="c1"># Run specific test</span>
+pytest<span class="w"> </span>tests/test_parsers.py::test_nmap_parser
+</code></pre></div>
+
+<h3 id="running-benchmarks">Running Benchmarks<a class="headerlink" href="#running-benchmarks" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>benchmarks.run_benchmarks
+</code></pre></div>
+
+<h3 id="generating-test-data">Generating Test Data<a class="headerlink" href="#generating-test-data" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>scripts/generate_test_data.py
+<span class="c1"># Creates: demo_nmap.xml, demo_nessus.xml, demo_burp.xml, demo_zap.json</span>
+</code></pre></div>
+
+<h3 id="adding-new-parsers">Adding New Parsers<a class="headerlink" href="#adding-new-parsers" title="Permanent link">#</a></h3>
+<ol>
+<li>Add parser function in <code>modules/parsers.py</code></li>
+<li>Follow existing pattern: return <code>pd.DataFrame</code> with standard columns</li>
+<li>Use <code>modules/schema.py:validate_scan_data()</code> to enforce schema</li>
+<li>Add file type detection in <code>ui/tabs/ops.py</code> upload handler</li>
+<li>Add tests in <code>tests/test_parsers.py</code></li>
+</ol>
+<hr />
+<h2 id="code-conventions">Code Conventions<a class="headerlink" href="#code-conventions" title="Permanent link">#</a></h2>
+<h3 id="python-style">Python Style<a class="headerlink" href="#python-style" title="Permanent link">#</a></h3>
+<ul>
+<li>Use type hints where practical</li>
+<li>Docstrings for all functions</li>
+<li>Error handling with try/except blocks</li>
+<li>Use Config class paths, not hardcoded strings</li>
+<li>Use <code>modules.logger.get_logger()</code> for logging</li>
+</ul>
+<h3 id="session-state-keys">Session State Keys<a class="headerlink" href="#session-state-keys" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Core State</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">ai_engine</span>          <span class="c1"># AIEngine instance</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">session_manager</span>    <span class="c1"># SessionManager instance (per-session, see ui/app.py:_create_session_manager)</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">kb_manager</span>         <span class="c1"># KnowledgeBaseManager instance</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">file_monitor_stop_event</span>  <span class="c1"># threading.Event used to stop the process-level watchdog monitor</span>
+
+<span class="c1"># Scan Data</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">scan_data</span>          <span class="c1"># DataFrame of current scan</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">current_finding</span>    <span class="c1"># Selected finding name</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">current_sev</span>        <span class="c1"># Selected severity</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">current_notes</span>      <span class="c1"># Context notes</span>
+
+<span class="c1"># Report State</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">current_report</span>     <span class="c1"># Generated report text</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">report_history</span>     <span class="c1"># List of past reports</span>
+
+<span class="c1"># CVSS State</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">cvss_vector</span>        <span class="c1"># CVSS vector string</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">cvss_score</span>         <span class="c1"># Calculated score</span>
+
+<span class="c1"># UI State</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">theme</span>              <span class="c1"># Current theme</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="p">[</span><span class="s1">'ai_temp'</span><span class="p">]</span>         <span class="c1"># Model temperature setting</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">program_name</span>       <span class="c1"># Engagement program name</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">contract_id</span>        <span class="c1"># Contract identifier</span>
+</code></pre></div>
+
+<h3 id="database-operations">Database Operations<a class="headerlink" href="#database-operations" title="Permanent link">#</a></h3>
+<ul>
+<li>Always use <code>Config.DB_PATH</code> for database path</li>
+<li>Wrap write operations with <code>@retry_db_op()</code> decorator</li>
+<li>Use <code>check_same_thread=False</code> for SQLite connections</li>
+<li>Close connections in <code>finally</code> blocks</li>
+<li>Import from <code>modules.reporting</code> (not direct module imports)</li>
+</ul>
+<h3 id="dataframe-column-standards">DataFrame Column Standards<a class="headerlink" href="#dataframe-column-standards" title="Permanent link">#</a></h3>
+<p>All parser outputs must follow this schema (enforced by <code>modules/schema.py</code>):</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+    <span class="s2">"Host"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>        <span class="c1"># IP or hostname</span>
+    <span class="s2">"Port"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>        <span class="c1"># Port/protocol (e.g., "445/tcp")</span>
+    <span class="s2">"Service"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>     <span class="c1"># Service name</span>
+    <span class="s2">"Finding"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>     <span class="c1"># Vulnerability name</span>
+    <span class="s2">"Severity"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>    <span class="c1"># "Critical", "High", "Medium", "Low", "Info"</span>
+    <span class="s2">"CVSS"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>        <span class="c1"># CVSS v3.1 Score or "0.0"</span>
+    <span class="s2">"CVSS_v4"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>     <span class="c1"># CVSS v4.0 Score or "0.0"</span>
+    <span class="s2">"Details"</span><span class="p">:</span> <span class="nb">str</span>      <span class="c1"># Technical evidence (includes CVSS vectors)</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>Runtime Columns</strong> (added during scan processing):</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+    <span class="s2">"Status"</span><span class="p">:</span> <span class="nb">str</span>       <span class="c1"># "Tested", "Exploited", "Blocked", "Remediated"</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="important-constants">Important Constants<a class="headerlink" href="#important-constants" title="Permanent link">#</a></h2>
+<div class="codehilite"><pre><span></span><code><span class="c1"># ROI Calculation Baselines (modules/config.py)</span>
+<span class="n">MANUAL_HOURS_PER_REPORT</span> <span class="o">=</span> <span class="mf">4.0</span>
+<span class="n">AI_HOURS_PER_REPORT</span> <span class="o">=</span> <span class="mf">0.08</span>      <span class="c1"># ~5 minutes</span>
+<span class="n">HOURLY_RATE</span> <span class="o">=</span> <span class="mi">200</span>               <span class="c1"># USD</span>
+
+<span class="c1"># Severity Time Savings (hours)</span>
+<span class="n">SEVERITY_HOURS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"Critical"</span><span class="p">:</span> <span class="mf">8.0</span><span class="p">,</span>
+    <span class="s2">"High"</span><span class="p">:</span> <span class="mf">4.0</span><span class="p">,</span>
+    <span class="s2">"Medium"</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">,</span>
+    <span class="s2">"Low"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+    <span class="s2">"Info"</span><span class="p">:</span> <span class="mf">0.5</span>
+<span class="p">}</span>
+
+<span class="c1"># RAG Configuration (modules/config.py, consumed by modules/rag_engine.py)</span>
+<span class="n">RAG_CHUNK_SIZE_DEFAULT</span> <span class="o">=</span> <span class="mi">2000</span>
+<span class="n">RAG_CHUNK_SIZE_NIST</span> <span class="o">=</span> <span class="mi">4000</span>      <span class="c1"># Larger chunks for NIST control text (avoids splitting controls)</span>
+<span class="n">RAG_CHUNK_OVERLAP</span> <span class="o">=</span> <span class="mi">200</span>
+<span class="n">RAG_SEARCH_K</span> <span class="o">=</span> <span class="mi">4</span>
+<span class="n">RAG_QUERY_K</span> <span class="o">=</span> <span class="mi">6</span>
+<span class="n">RAG_PARENT_CHUNK_SIZE</span> <span class="o">=</span> <span class="mi">2000</span>    <span class="c1"># Parent-child hierarchical RAG (RAG_USE_PARENT_CHILD)</span>
+<span class="n">RAG_CHILD_CHUNK_SIZE</span> <span class="o">=</span> <span class="mi">400</span>
+
+<span class="c1"># Bridge Buffer (modules/bridge.py)</span>
+<span class="n">MAX_LOG_ENTRIES</span> <span class="o">=</span> <span class="mi">50</span>
+
+<span class="c1"># Security Limits</span>
+<span class="n">MAX_SCAN_FILE_SIZE</span> <span class="o">=</span> <span class="mi">100</span><span class="n">MB</span>
+<span class="n">MAX_POLICY_FILE_SIZE</span> <span class="o">=</span> <span class="mi">50</span><span class="n">MB</span>
+<span class="n">MAX_SESSION_FILE_SIZE</span> <span class="o">=</span> <span class="mi">10</span><span class="n">MB</span>
+</code></pre></div>
+
+<hr />
+<h2 id="test-suite">Test Suite<a class="headerlink" href="#test-suite" title="Permanent link">#</a></h2>
+<p>The project includes a comprehensive test suite with 60+ test files:</p>
+<h3 id="core-functionality-tests">Core Functionality Tests<a class="headerlink" href="#core-functionality-tests" title="Permanent link">#</a></h3>
+<ul>
+<li><code>test_parsers.py</code>, <code>test_parsers_extended_coverage.py</code>, <code>test_parsers_integration.py</code></li>
+<li><code>test_ai_connection.py</code>, <code>test_ai_stats.py</code>, <code>test_ai_engine.py</code></li>
+<li><code>test_cvss_integration.py</code>, <code>test_cvss_v4.py</code>, <code>test_cvss_canonical.py</code>, <code>test_cvss_validation.py</code>, <code>test_cvss_calculator_comprehensive.py</code></li>
+<li><code>test_compliance.py</code>, <code>test_semantic_compliance.py</code>, <code>test_compliance_evidence.py</code></li>
+<li><code>test_schema.py</code>, <code>test_schema_warning.py</code></li>
+</ul>
+<h3 id="database-export-tests">Database &amp; Export Tests<a class="headerlink" href="#database-export-tests" title="Permanent link">#</a></h3>
+<ul>
+<li><code>test_db.py</code>, <code>test_database_concurrency.py</code></li>
+<li><code>test_pdf_export.py</code>, <code>test_word_export.py</code></li>
+<li><code>test_reporting_trends.py</code>, <code>test_reporting_xss.py</code></li>
+</ul>
+<h3 id="integration-tests">Integration Tests<a class="headerlink" href="#integration-tests" title="Permanent link">#</a></h3>
+<ul>
+<li><code>test_e2e_workflow.py</code></li>
+<li><code>test_integration_rag_pipeline.py</code></li>
+<li><code>test_integration_scan_workflow.py</code></li>
+<li><code>test_integration_workflow.py</code></li>
+<li><code>test_clio_integration.py</code></li>
+</ul>
+<h3 id="ui-session-tests">UI &amp; Session Tests<a class="headerlink" href="#ui-session-tests" title="Permanent link">#</a></h3>
+<ul>
+<li><code>test_ui_refactor.py</code></li>
+<li><code>test_session_manager.py</code></li>
+<li><code>test_dashboard_compliance_accuracy.py</code></li>
+<li><code>test_dashboard_dynamic.py</code></li>
+</ul>
+<h3 id="additional-tests">Additional Tests<a class="headerlink" href="#additional-tests" title="Permanent link">#</a></h3>
+<ul>
+<li><code>test_monitor.py</code>, <code>test_file_monitor.py</code></li>
+<li><code>test_bridge.py</code></li>
+<li><code>test_chunking.py</code>, <code>test_smart_chunking.py</code>, <code>test_rag_parent_child.py</code></li>
+<li><code>test_rag_ingestion.py</code>, <code>test_embedding_cache.py</code></li>
+<li><code>test_security_fixes.py</code>, <code>test_streaming_errors.py</code>, <code>test_pipeline_stabilization.py</code></li>
+<li><code>test_offline_ingestor.py</code>, <code>test_remediation_logic.py</code></li>
+<li><code>test_logger.py</code>, <code>test_utils.py</code>, <code>test_fixes.py</code></li>
+</ul>
+<p><strong>Archived test files (excluded from <code>pytest tests/</code> via <code>pytest.ini</code> <code>norecursedirs = _archive</code>):</strong>
+<code>test_exploit_runner.py</code>, <code>test_exploit_gen.py</code>, <code>test_exploit_refinement.py</code>, <code>test_auto_healing.py</code>,
+<code>test_sim_war_room.py</code>, <code>test_integration_exploit_workflow.py</code>, <code>test_ghostwriter_client.py</code>,
+<code>test_vectr_client.py</code>, <code>test_action_logger.py</code>, <code>test_integration_dispatcher.py</code>, and others under
+<code>_archive/tests/</code> corresponding to <code>_archive/modules/</code>.</p>
+<h3 id="verification-scripts">Verification Scripts<a class="headerlink" href="#verification-scripts" title="Permanent link">#</a></h3>
+<ul>
+<li><code>verify_dashboards.py</code>, <code>verify_monitor.py</code>, <code>verify_remediation.py</code></li>
+</ul>
+<hr />
+<h2 id="common-operations">Common Operations<a class="headerlink" href="#common-operations" title="Permanent link">#</a></h2>
+<h3 id="reset-knowledge-base">Reset Knowledge Base<a class="headerlink" href="#reset-knowledge-base" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Via UI: Sidebar -&gt; "Reset Knowledge Base" button</span>
+<span class="c1"># Programmatically:</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">ai_engine</span><span class="o">.</span><span class="n">reset_knowledge_base</span><span class="p">()</span>
+</code></pre></div>
+
+<h3 id="ingest-policy-document">Ingest Policy Document<a class="headerlink" href="#ingest-policy-document" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Via UI: Sidebar -&gt; Upload Policy (PDF)</span>
+<span class="c1"># Programmatically:</span>
+<span class="n">success</span><span class="p">,</span> <span class="n">msg</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">ai_engine</span><span class="o">.</span><span class="n">ingest_document</span><span class="p">(</span><span class="s2">"/path/to/doc.pdf"</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="generate-single-report">Generate Single Report<a class="headerlink" href="#generate-single-report" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="n">report</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">ai_engine</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span>
+    <span class="n">finding</span><span class="o">=</span><span class="s2">"CVE-2021-44228 Log4Shell"</span><span class="p">,</span>
+    <span class="n">severity</span><span class="o">=</span><span class="s2">"Critical"</span><span class="p">,</span>
+    <span class="n">user_notes</span><span class="o">=</span><span class="s2">"Affected host: 10.0.0.25, Port 8080"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.3</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<h3 id="generate-streaming-report">Generate Streaming Report<a class="headerlink" href="#generate-streaming-report" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">ai_engine</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span>
+    <span class="n">finding</span><span class="o">=</span><span class="s2">"CVE-2021-44228 Log4Shell"</span><span class="p">,</span>
+    <span class="n">severity</span><span class="o">=</span><span class="s2">"Critical"</span><span class="p">,</span>
+    <span class="n">user_notes</span><span class="o">=</span><span class="s2">"Affected host: 10.0.0.25, Port 8080"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
+    <span class="n">stream</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"message"</span><span class="p">][</span><span class="s2">"content"</span><span class="p">],</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="batch-processing-swarm-mode">Batch Processing (Swarm Mode)<a class="headerlink" href="#batch-processing-swarm-mode" title="Permanent link">#</a></h3>
+<p>Located in Tab 1 - select multiple High/Critical findings and click "Engage Swarm"</p>
+<h3 id="validate-scan-data">Validate Scan Data<a class="headerlink" href="#validate-scan-data" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">modules.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_scan_data</span>
+<span class="n">validated_df</span> <span class="o">=</span> <span class="n">validate_scan_data</span><span class="p">(</span><span class="n">raw_df</span><span class="p">)</span>
+</code></pre></div>
+
+<hr />
+<h2 id="notes-for-ai-assistants">Notes for AI Assistants<a class="headerlink" href="#notes-for-ai-assistants" title="Permanent link">#</a></h2>
+<h3 id="when-making-changes">When Making Changes<a class="headerlink" href="#when-making-changes" title="Permanent link">#</a></h3>
+<ol>
+<li><strong>Read existing code first</strong> - Understand patterns before modifying</li>
+<li><strong>Preserve thread-safety</strong> - Use existing decorators and connection patterns</li>
+<li><strong>Keep local-only</strong> - Never introduce cloud API dependencies</li>
+<li><strong>Match DataFrame schema</strong> - Use <code>modules/schema.py</code> for validation</li>
+<li><strong>Use Config paths</strong> - Reference <code>Config.DB_PATH</code>, etc., not strings</li>
+<li><strong>Test with demo files</strong> - Use <code>scripts/generate_test_data.py</code> for parser testing</li>
+<li><strong>Use the logger</strong> - <code>from modules.logger import get_logger</code></li>
+</ol>
+<h3 id="when-adding-features">When Adding Features<a class="headerlink" href="#when-adding-features" title="Permanent link">#</a></h3>
+<ol>
+<li>New parsers go in <code>modules/parsers.py</code> with schema validation</li>
+<li>New database tables need schema in <code>modules/reporting/database.py:init_db()</code></li>
+<li>New session state keys should be initialized in <code>ui/app.py:init_session_state()</code></li>
+<li>New UI tabs go in <code>ui/tabs/</code> and are wired in <code>ui/app.py</code></li>
+<li>New tests go in <code>tests/test_&lt;module&gt;.py</code></li>
+</ol>
+<h3 id="import-patterns">Import Patterns<a class="headerlink" href="#import-patterns" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Correct - use package exports</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">reporting</span>
+<span class="n">reporting</span><span class="o">.</span><span class="n">init_db</span><span class="p">()</span>
+<span class="n">reporting</span><span class="o">.</span><span class="n">save_report</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+
+<span class="c1"># Correct - use Config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Config</span>
+<span class="n">db_path</span> <span class="o">=</span> <span class="n">Config</span><span class="o">.</span><span class="n">DB_PATH</span>
+
+<span class="c1"># Correct - use logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
+<span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"ascension.mymodule"</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="security-considerations">Security Considerations<a class="headerlink" href="#security-considerations" title="Permanent link">#</a></h3>
+<ul>
+<li>This is a legitimate penetration testing tool for authorized security assessments</li>
+<li>No data exfiltration or malicious functionality</li>
+<li>Air-gapped design prioritizes client data isolation</li>
+<li>Knowledge base reset ensures client separation</li>
+<li>File size limits prevent resource exhaustion</li>
+</ul>
+<hr />
+<h2 id="quick-reference">Quick Reference<a class="headerlink" href="#quick-reference" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Location</th>
+<th>Command/Method</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start app (with preflight)</td>
+<td>Root</td>
+<td><code>./boot_ascension.sh</code></td>
+</tr>
+<tr>
+<td>Run UI only</td>
+<td>Root</td>
+<td><code>streamlit run main.py</code></td>
+</tr>
+<tr>
+<td>Run headless daemon</td>
+<td>Root</td>
+<td><code>python3 cli.py --watch &lt;dir&gt;</code></td>
+</tr>
+<tr>
+<td>Start Live Console</td>
+<td>Root</td>
+<td><code>./start_console.sh</code> (or <code>.ps1</code>/<code>.bat</code>) -&gt; <code>http://127.0.0.1:8799</code></td>
+</tr>
+<tr>
+<td>Run tests</td>
+<td>Root</td>
+<td><code>pytest tests/</code></td>
+</tr>
+<tr>
+<td>Run benchmarks</td>
+<td>Root</td>
+<td><code>python3 -m benchmarks.run_benchmarks</code></td>
+</tr>
+<tr>
+<td>Generate test data</td>
+<td>Root</td>
+<td><code>python3 scripts/generate_test_data.py</code></td>
+</tr>
+<tr>
+<td>Preflight check</td>
+<td>Root</td>
+<td><code>python3 scripts/preflight_check.py</code></td>
+</tr>
+<tr>
+<td>Install deps</td>
+<td>venv</td>
+<td><code>pip install -r requirements.txt</code></td>
+</tr>
+<tr>
+<td>Start model server</td>
+<td>System</td>
+<td><code>llama-server -m Ternary/Ternary-Bonsai-27B-PQ2_0.gguf --port 8080 -ngl 99</code> (PrismML llama.cpp fork)</td>
+</tr>
+<tr>
+<td>Generate API docs</td>
+<td>Root</td>
+<td><code>python3 scripts/generate_docs.py</code></td>
+</tr>
+<tr>
+<td>Convert all <code>.md</code> -&gt; browsable HTML</td>
+<td>Root</td>
+<td><code>python3 scripts/generate_html_docs.py</code> (output: <code>docs/html/index.html</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="completed-development-tasks">Completed Development Tasks<a class="headerlink" href="#completed-development-tasks" title="Permanent link">#</a></h2>
+<p>All 10 tasks from the original TODO.md have been implemented:</p>
+<h3 id="stream-a-frontend-ux">Stream A: Frontend &amp; UX<a class="headerlink" href="#stream-a-frontend-ux" title="Permanent link">#</a></h3>
+<ol>
+<li><strong>Token streaming</strong> - Implemented via <code>generate_report(..., stream=True)</code> in <code>ai_engine.py</code></li>
+<li><strong>Session state persistence</strong> - Implemented via <code>modules/session_manager.py</code></li>
+<li><strong>Customizable prompt library</strong> - Implemented in sidebar with <code>data/prompts.json</code></li>
+</ol>
+<h3 id="stream-b-data-ingestion">Stream B: Data Ingestion<a class="headerlink" href="#stream-b-data-ingestion" title="Permanent link">#</a></h3>
+<ol start="4">
+<li><strong>Burp Suite XML parser</strong> - Implemented in <code>modules/parsers.py:parse_burp()</code></li>
+<li><strong>ZAP JSON parser</strong> - Implemented in <code>modules/parsers.py:parse_zap()</code></li>
+</ol>
+<h3 id="stream-c-backend-logic">Stream C: Backend &amp; Logic<a class="headerlink" href="#stream-c-backend-logic" title="Permanent link">#</a></h3>
+<ol start="6">
+<li><strong>Watchdog file monitor</strong> - Implemented in <code>modules/file_monitor.py</code></li>
+<li><strong>Semantic RAG chunking</strong> - Implemented via <code>NISTControlSplitter</code> in <code>rag_engine.py</code></li>
+<li><strong>PDF export engine</strong> - Implemented in <code>modules/reporting/pdf_export.py</code></li>
+</ol>
+<h3 id="stream-d-analytics-qa">Stream D: Analytics &amp; QA<a class="headerlink" href="#stream-d-analytics-qa" title="Permanent link">#</a></h3>
+<ol start="9">
+<li><strong>Timeline analytics</strong> - Implemented in <code>ui/tabs/director.py</code> with Plotly charts</li>
+<li><strong>Unit test suite</strong> - Implemented in <code>tests/</code> with 60+ test files</li>
+</ol>
+</main>
+<footer class="page-footer">
+  Generated from <code>CLAUDE.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

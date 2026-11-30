@@ -1,0 +1,869 @@
+Host,Port,Service,Finding,Severity,CVSS,CVSS_v4,Details,Status
+172.16.0.20,443/tcp,OpenSSH 8.4,CVE-2023-9876 SQL Injection with Admin Access,Critical,9.8,9.8,"MITRE ATT&CK: T1027 (Obfuscated Files)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 59937/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 172.16.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+WS-PC042,445/tcp,Microsoft RDP,CVE-2024-9012 Directory Traversal in File Upload,High,8.3,8.1,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 55455/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+192.168.1.100,8080/tcp,OpenSSH 8.4,CVE-2024-5679 Information Disclosure in Error Pages,Medium,5.4,5.3,"MITRE ATT&CK: T1562.001 (Disable Security Tools)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 56993/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Remediated
+DC01.corp.local,8080/tcp,nginx/1.21.0,CVE-2024-4567 Unauthenticated RCE in Tomcat,Critical,9.5,9.4,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 33224/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.15,443/tcp,PostgreSQL 13.0,CVE-2024-5679 Information Disclosure in Error Pages,Medium,6.0,5.8,"MITRE ATT&CK: T1562.001 (Disable Security Tools)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 9091/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+172.16.0.10,5432/tcp,nginx/1.21.0,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,1.7,1.4,"MITRE ATT&CK: T1114.001 (Local Email Collection)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 19818/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.100,445/tcp,Apache/2.4.49,CVE-2024-5780 Cookie Without Secure Flag,Low,1.2,0.9,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 23125/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+WS-PC042,445/tcp,OpenSSH 8.4,CVE-2024-0123 XML External Entity (XXE) Injection,High,7.3,7.0,"MITRE ATT&CK: T1203 (Exploitation for Client Execution)
+Tactic: Execution
+Evidence: Network service scan detected vulnerability on port 1568/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.15,22/tcp,Tomcat/9.0.50,CVE-2023-8765 Privilege Escalation via Kernel Exploit,Critical,9.5,9.3,"MITRE ATT&CK: T1548.002 (Bypass UAC)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 46332/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.15,8080/tcp,Microsoft RDP,CVE-2024-3457 Credential Exposure in API Response,High,7.3,7.2,"MITRE ATT&CK: T1087.002 (Domain Account Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 43145/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.15,80/tcp,OpenSSH 8.4,CVE-2024-6891 Missing HSTS Header,Low,1.1,0.9,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 62362/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.150,80/tcp,OpenSSH 8.4,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,2.3,2.0,"MITRE ATT&CK: T1190 (Exploit Public-Facing Application)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 56389/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+FILESVR01,3306/tcp,nginx/1.21.0,CVE-2024-2345 Log4Shell Variant Detected,Critical,9.2,9.0,"MITRE ATT&CK: T1110.001 (Password Guessing)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 9028/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+DC01.corp.local,80/tcp,PostgreSQL 13.0,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,0.9,0.9,"MITRE ATT&CK: T1021.001 (Remote Desktop Protocol)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 12305/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.50,445/tcp,Microsoft IIS/10.0,CVE-2024-6789 Deserialization RCE in Java Application,Critical,9.5,9.4,"MITRE ATT&CK: T1136.001 (Local Account)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 34755/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: 192.168.1.50
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.20,3306/tcp,Microsoft RDP,CVE-2024-5679 Information Disclosure in Error Pages,Medium,4.6,4.6,"MITRE ATT&CK: T1190 (Exploit Public-Facing Application)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 32347/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.25,445/tcp,Tomcat/9.0.50,CVE-2024-8901 Cross-Site Scripting (Stored XSS),High,8.7,8.5,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 33139/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.25,8080/tcp,Tomcat/9.0.50,CVE-2024-8901 Cross-Site Scripting (Stored XSS),High,7.5,7.3,"MITRE ATT&CK: T1547.001 (Registry Run Keys)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 48097/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.150,443/tcp,OpenSSH 8.4,CVE-2024-7891 Session Fixation Vulnerability,Medium,5.8,5.5,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 12222/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+FILESVR01,3306/tcp,OpenSSH 8.4,CVE-2024-6789 Deserialization RCE in Java Application,Critical,9.4,9.2,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 52227/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.20,5432/tcp,OpenSSH 8.4,CVE-2024-0123 XML External Entity (XXE) Injection,High,7.1,6.9,"MITRE ATT&CK: T1053.005 (Scheduled Task)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 5763/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+192.168.1.150,5432/tcp,Microsoft SMB,CVE-2024-3457 Credential Exposure in API Response,High,7.8,7.6,"MITRE ATT&CK: T1059.004 (Unix Shell)
+Tactic: Execution
+Evidence: Network service scan detected vulnerability on port 11752/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+FILESVR01,22/tcp,MySQL 5.7,CVE-2024-1346 Verbose Error Messages,Medium,6.2,6.2,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 34307/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.10,445/tcp,PostgreSQL 13.0,CVE-2023-4567 Weak Cryptographic Implementation,High,8.4,8.3,"MITRE ATT&CK: T1059.004 (Unix Shell)
+Tactic: Execution
+Evidence: Network service scan detected vulnerability on port 14892/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.5,22/tcp,Tomcat/9.0.50,CVE-2023-2345 LDAP Injection Vulnerability,High,8.3,8.3,"MITRE ATT&CK: T1562.001 (Disable Security Tools)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 7212/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.5
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.150,445/tcp,Microsoft RDP,CVE-2023-4567 Weak Cryptographic Implementation,High,7.5,7.3,"MITRE ATT&CK: T1190 (Exploit Public-Facing Application)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 51622/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.20,445/tcp,Microsoft SMB,CVE-2023-2457 Outdated TLS Configuration,Medium,4.9,4.8,"MITRE ATT&CK: T1203 (Exploitation for Client Execution)
+Tactic: Execution
+Evidence: Network service scan detected vulnerability on port 41870/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.50,80/tcp,Microsoft SMB,CVE-2024-1235 Insecure Direct Object Reference,High,7.3,7.3,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 52879/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 192.168.1.50
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.100,445/tcp,Microsoft RDP,CVE-2024-5678 Buffer Overflow in SMB Service,Critical,9.2,8.9,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 17686/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+WS-PC042,80/tcp,nginx/1.21.0,CVE-2024-5780 Cookie Without Secure Flag,Low,3.6,3.6,"MITRE ATT&CK: T1003.001 (LSASS Memory)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 5184/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.30,445/tcp,Microsoft RDP,CVE-2024-3457 Credential Exposure in API Response,High,7.9,7.8,"MITRE ATT&CK: T1046 (Network Service Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 27682/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 172.16.0.30
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+DC01.corp.local,3389/tcp,Tomcat/9.0.50,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,1.4,1.2,"MITRE ATT&CK: T1566.001 (Spearphishing Attachment)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 56279/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.30,22/tcp,Apache/2.4.49,CVE-2023-2345 LDAP Injection Vulnerability,High,8.7,8.5,"MITRE ATT&CK: T1021.001 (Remote Desktop Protocol)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 43569/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 172.16.0.30
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.5,3306/tcp,nginx/1.21.0,CVE-2024-1235 Insecure Direct Object Reference,High,8.0,7.8,"MITRE ATT&CK: T1048.003 (Exfiltration Over Unencrypted Protocol)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 36947/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: 10.0.0.5
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,22/tcp,Microsoft RDP,CVE-2024-5679 Information Disclosure in Error Pages,Medium,4.7,4.5,"MITRE ATT&CK: T1003.001 (LSASS Memory)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 4668/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+10.0.0.10,445/tcp,MySQL 5.7,CVE-2023-7902 Autocomplete Enabled on Sensitive Fields,Low,3.3,3.0,"MITRE ATT&CK: T1133 (External Remote Services)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 41482/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.15,445/tcp,nginx/1.21.0,CVE-2023-7902 Autocomplete Enabled on Sensitive Fields,Low,3.5,3.4,"MITRE ATT&CK: T1134.001 (Token Impersonation)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 21742/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.10,5432/tcp,Tomcat/9.0.50,CVE-2024-2346 Missing Authorization Controls,High,7.9,7.8,"MITRE ATT&CK: T1114.001 (Local Email Collection)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 35437/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.100,3389/tcp,Microsoft SMB,CVE-2024-5780 Cookie Without Secure Flag,Low,2.7,2.7,"MITRE ATT&CK: T1087.002 (Domain Account Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 13887/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.20,5432/tcp,Tomcat/9.0.50,CVE-2024-1234 Remote Code Execution in Apache Struts,Critical,9.8,9.7,"MITRE ATT&CK: T1046 (Network Service Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 22828/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.25,8080/tcp,MySQL 5.7,CVE-2023-8765 Privilege Escalation via Kernel Exploit,Critical,9.6,9.4,"MITRE ATT&CK: T1566.001 (Spearphishing Attachment)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 29875/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.20,3389/tcp,Microsoft SMB,CVE-2023-4679 Banner Disclosure in HTTP Response,Low,3.0,2.8,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 7349/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 172.16.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+172.16.0.30,3389/tcp,OpenSSH 8.4,CVE-2024-1234 Remote Code Execution in Apache Struts,Critical,9.9,9.7,"MITRE ATT&CK: T1566.001 (Spearphishing Attachment)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 31884/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 172.16.0.30
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.15,80/tcp,MySQL 5.7,CVE-2024-6789 Deserialization RCE in Java Application,Critical,9.1,8.8,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 4678/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.20,3306/tcp,OpenSSH 8.4,CVE-2023-9876 SQL Injection with Admin Access,Critical,9.7,9.5,"MITRE ATT&CK: T1114.001 (Local Email Collection)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 20364/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 172.16.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+172.16.0.10,3306/tcp,nginx/1.21.0,CVE-2024-8902 Clickjacking Vulnerability,Medium,5.0,4.8,"MITRE ATT&CK: T1046 (Network Service Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 7454/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.20,443/tcp,Microsoft IIS/10.0,CVE-2024-5679 Information Disclosure in Error Pages,Medium,6.6,6.6,"MITRE ATT&CK: T1566.001 (Spearphishing Attachment)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 45254/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.10,3306/tcp,Apache/2.4.49,CVE-2024-5678 Buffer Overflow in SMB Service,Critical,9.1,9.0,"MITRE ATT&CK: T1190 (Exploit Public-Facing Application)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 35443/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.25,80/tcp,MySQL 5.7,CVE-2024-2345 Log4Shell Variant Detected,Critical,9.1,8.9,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 7558/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,3389/tcp,Apache/2.4.49,CVE-2024-8902 Clickjacking Vulnerability,Medium,4.4,4.3,"MITRE ATT&CK: T1550.002 (Pass the Hash)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 44551/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Remediated
+WS-647,3389/tcp,Microsoft RDP,CVE-2024-9012 Directory Traversal in File Upload,High,7.2,7.0,"MITRE ATT&CK: T1021.001 (Remote Desktop Protocol)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 6958/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: WS-647
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+WS-PC042,22/tcp,Microsoft SMB,CVE-2023-9013 CORS Misconfiguration,Medium,6.1,6.1,"MITRE ATT&CK: T1027 (Obfuscated Files)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 2502/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.20,443/tcp,MySQL 5.7,CVE-2024-5678 Buffer Overflow in SMB Service,Critical,9.3,9.1,"MITRE ATT&CK: T1566.001 (Spearphishing Attachment)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 47773/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 172.16.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+SQLDB01,3389/tcp,Microsoft RDP,CVE-2024-1235 Insecure Direct Object Reference,High,8.7,8.5,"MITRE ATT&CK: T1550.002 (Pass the Hash)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 34462/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: SQLDB01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+192.168.1.50,443/tcp,nginx/1.21.0,CVE-2024-5678 Buffer Overflow in SMB Service,Critical,9.4,9.4,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 36922/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: 192.168.1.50
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+SQLDB01,5432/tcp,Microsoft SMB,CVE-2023-7902 Autocomplete Enabled on Sensitive Fields,Low,0.6,0.6,"MITRE ATT&CK: T1136.001 (Local Account)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 46210/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: SQLDB01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.25,8080/tcp,MySQL 5.7,CVE-2023-9876 SQL Injection with Admin Access,Critical,9.6,9.4,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 28188/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.10,22/tcp,Tomcat/9.0.50,CVE-2024-5679 Information Disclosure in Error Pages,Medium,4.3,4.2,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 28328/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,445/tcp,MySQL 5.7,CVE-2024-1234 Remote Code Execution in Apache Struts,Critical,9.5,9.5,"MITRE ATT&CK: T1110.001 (Password Guessing)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 26681/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.5,8080/tcp,Microsoft IIS/10.0,CVE-2023-9013 CORS Misconfiguration,Medium,4.4,4.3,"MITRE ATT&CK: T1027 (Obfuscated Files)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 61101/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: 10.0.0.5
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+WS-PC042,5432/tcp,nginx/1.21.0,CVE-2023-7902 Autocomplete Enabled on Sensitive Fields,Low,0.2,0.2,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 50444/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+10.0.0.15,3389/tcp,PostgreSQL 13.0,CVE-2024-7891 Session Fixation Vulnerability,Medium,6.5,6.4,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 56527/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.25,445/tcp,OpenSSH 8.4,CVE-2024-0234 Weak Password Policy,Medium,5.6,5.4,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 36607/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+172.16.0.10,8080/tcp,Microsoft RDP,CVE-2024-4567 Unauthenticated RCE in Tomcat,Critical,9.1,9.0,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 12596/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.10,80/tcp,Microsoft SMB,CVE-2024-0234 Weak Password Policy,Medium,6.6,6.4,"MITRE ATT&CK: T1136.001 (Local Account)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 592/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.5,3389/tcp,Microsoft RDP,CVE-2024-5780 Cookie Without Secure Flag,Low,1.7,1.7,"MITRE ATT&CK: T1114.001 (Local Email Collection)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 43520/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 10.0.0.5
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+FILESVR01,22/tcp,Tomcat/9.0.50,CVE-2023-6780 Missing Security Headers,Medium,5.9,5.8,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 21145/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.5,3306/tcp,MySQL 5.7,CVE-2024-0123 XML External Entity (XXE) Injection,High,7.3,7.1,"MITRE ATT&CK: T1070.004 (File Deletion)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 65440/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 10.0.0.5
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+10.0.0.15,8080/tcp,MySQL 5.7,CVE-2023-4567 Weak Cryptographic Implementation,High,7.1,6.8,"MITRE ATT&CK: T1068 (Exploitation for Privilege Escalation)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 52859/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+192.168.1.150,22/tcp,Microsoft RDP,CVE-2023-7902 Autocomplete Enabled on Sensitive Fields,Low,1.8,1.8,"MITRE ATT&CK: T1027 (Obfuscated Files)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 39552/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,8080/tcp,Microsoft SMB,CVE-2024-7891 Session Fixation Vulnerability,Medium,4.3,4.0,"MITRE ATT&CK: T1003.001 (LSASS Memory)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 37338/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.100,5432/tcp,MySQL 5.7,CVE-2023-8765 Privilege Escalation via Kernel Exploit,Critical,9.0,8.8,"MITRE ATT&CK: T1547.001 (Registry Run Keys)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 9282/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+WS-647,22/tcp,MySQL 5.7,CVE-2024-4567 Unauthenticated RCE in Tomcat,Critical,9.5,9.2,"MITRE ATT&CK: T1087.002 (Domain Account Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 59537/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: WS-647
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.10,22/tcp,PostgreSQL 13.0,CVE-2024-5678 Buffer Overflow in SMB Service,Critical,9.6,9.4,"MITRE ATT&CK: T1070.004 (File Deletion)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 38751/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+WS-PC042,3306/tcp,nginx/1.21.0,CVE-2024-7890 SQL Injection in Login Form,High,8.5,8.5,"MITRE ATT&CK: T1048.003 (Exfiltration Over Unencrypted Protocol)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 38743/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.15,80/tcp,Microsoft RDP,CVE-2024-1346 Verbose Error Messages,Medium,6.4,6.3,"MITRE ATT&CK: T1562.001 (Disable Security Tools)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 32871/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.10,22/tcp,PostgreSQL 13.0,CVE-2024-3456 Authentication Bypass in SSH Service,Critical,9.1,8.8,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 8811/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.30,22/tcp,OpenSSH 8.4,CVE-2024-5780 Cookie Without Secure Flag,Low,1.7,1.5,"MITRE ATT&CK: T1021.001 (Remote Desktop Protocol)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 47606/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 172.16.0.30
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+SQLDB01,5432/tcp,OpenSSH 8.4,CVE-2023-2345 LDAP Injection Vulnerability,High,7.6,7.5,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 1432/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: SQLDB01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,445/tcp,Microsoft RDP,CVE-2024-0123 XML External Entity (XXE) Injection,High,7.5,7.5,"MITRE ATT&CK: T1068 (Exploitation for Privilege Escalation)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 39838/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+192.168.1.100,22/tcp,PostgreSQL 13.0,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,2.6,2.3,"MITRE ATT&CK: T1566.002 (Spearphishing Link)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 1492/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.10,445/tcp,Tomcat/9.0.50,CVE-2024-5678 Buffer Overflow in SMB Service,Critical,9.6,9.4,"MITRE ATT&CK: T1566.002 (Spearphishing Link)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 60996/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.20,5432/tcp,Tomcat/9.0.50,CVE-2023-9876 SQL Injection with Admin Access,Critical,9.0,8.9,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 29069/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+192.168.1.100,445/tcp,nginx/1.21.0,CVE-2024-6789 Deserialization RCE in Java Application,Critical,9.7,9.4,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 35962/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+192.168.1.100,3306/tcp,Microsoft RDP,CVE-2024-3456 Authentication Bypass in SSH Service,Critical,9.2,8.9,"MITRE ATT&CK: T1134.001 (Token Impersonation)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 57067/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+FILESVR01,443/tcp,Tomcat/9.0.50,CVE-2024-6789 Deserialization RCE in Java Application,Critical,9.6,9.5,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 30172/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.150,3306/tcp,Apache/2.4.49,CVE-2023-2345 LDAP Injection Vulnerability,High,7.4,7.2,"MITRE ATT&CK: T1087.002 (Domain Account Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 55482/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.20,3389/tcp,OpenSSH 8.4,CVE-2023-4679 Banner Disclosure in HTTP Response,Low,3.3,3.2,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 22199/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.25,5432/tcp,Microsoft SMB,CVE-2023-9013 CORS Misconfiguration,Medium,5.5,5.2,"MITRE ATT&CK: T1059.004 (Unix Shell)
+Tactic: Execution
+Evidence: Network service scan detected vulnerability on port 59835/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.150,445/tcp,Apache/2.4.49,CVE-2023-4567 Weak Cryptographic Implementation,High,8.1,8.0,"MITRE ATT&CK: T1021.001 (Remote Desktop Protocol)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 49565/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,3389/tcp,Microsoft RDP,CVE-2024-7891 Session Fixation Vulnerability,Medium,6.5,6.3,"MITRE ATT&CK: T1027 (Obfuscated Files)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 36513/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+WS-647,8080/tcp,PostgreSQL 13.0,CVE-2023-2457 Outdated TLS Configuration,Medium,5.3,5.3,"MITRE ATT&CK: T1087.002 (Domain Account Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 37818/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: WS-647
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.25,3389/tcp,OpenSSH 8.4,CVE-2024-8901 Cross-Site Scripting (Stored XSS),High,7.0,6.9,"MITRE ATT&CK: T1136.001 (Local Account)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 36032/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.15,3306/tcp,Microsoft IIS/10.0,CVE-2023-2457 Outdated TLS Configuration,Medium,5.2,5.2,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 6109/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: 10.0.0.15
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.20,3306/tcp,Apache/2.4.49,CVE-2024-8901 Cross-Site Scripting (Stored XSS),High,7.7,7.4,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 32568/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+172.16.0.10,3389/tcp,Microsoft SMB,CVE-2024-2346 Missing Authorization Controls,High,7.2,7.1,"MITRE ATT&CK: T1558.003 (Kerberoasting)
+Tactic: Credential Access
+Evidence: Network service scan detected vulnerability on port 28153/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+172.16.0.10,5432/tcp,Microsoft IIS/10.0,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,0.3,0.2,"MITRE ATT&CK: T1053.005 (Scheduled Task)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 61428/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+FILESVR01,445/tcp,Tomcat/9.0.50,CVE-2023-9876 SQL Injection with Admin Access,Critical,9.7,9.6,"MITRE ATT&CK: T1114.001 (Local Email Collection)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 41935/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.20,443/tcp,PostgreSQL 13.0,CVE-2024-5780 Cookie Without Secure Flag,Low,3.2,3.0,"MITRE ATT&CK: T1136.001 (Local Account)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 15681/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.150,3306/tcp,MySQL 5.7,CVE-2023-3456 Server-Side Request Forgery (SSRF),High,7.3,7.1,"MITRE ATT&CK: T1134.001 (Token Impersonation)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 64254/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+DC01.corp.local,22/tcp,nginx/1.21.0,CVE-2024-3456 Authentication Bypass in SSH Service,Critical,9.2,9.2,"MITRE ATT&CK: T1566.002 (Spearphishing Link)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 39238/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: nginx/1.21.0
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+10.0.0.25,5432/tcp,Microsoft SMB,CVE-2024-8902 Clickjacking Vulnerability,Medium,4.7,4.4,"MITRE ATT&CK: T1087.002 (Domain Account Discovery)
+Tactic: Discovery
+Evidence: Network service scan detected vulnerability on port 32394/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 10.0.0.25
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+192.168.1.150,8080/tcp,Microsoft SMB,CVE-2024-3457 Credential Exposure in API Response,High,8.2,8.0,"MITRE ATT&CK: T1550.002 (Pass the Hash)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 32118/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 192.168.1.150
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+WS-647,22/tcp,MySQL 5.7,CVE-2024-0123 XML External Entity (XXE) Injection,High,7.5,7.5,"MITRE ATT&CK: T1021.002 (SMB/Windows Admin Shares)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 41884/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: WS-647
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,5432/tcp,OpenSSH 8.4,CVE-2023-4679 Banner Disclosure in HTTP Response,Low,0.8,0.7,"MITRE ATT&CK: T1203 (Exploitation for Client Execution)
+Tactic: Execution
+Evidence: Network service scan detected vulnerability on port 38168/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.10,3389/tcp,PostgreSQL 13.0,CVE-2024-7891 Session Fixation Vulnerability,Medium,5.4,5.3,"MITRE ATT&CK: T1048.003 (Exfiltration Over Unencrypted Protocol)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 33530/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.10,22/tcp,OpenSSH 8.4,CVE-2023-7902 Autocomplete Enabled on Sensitive Fields,Low,3.5,3.4,"MITRE ATT&CK: T1068 (Exploitation for Privilege Escalation)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 39561/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 172.16.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.50,80/tcp,Apache/2.4.49,CVE-2023-4567 Weak Cryptographic Implementation,High,8.4,8.4,"MITRE ATT&CK: T1190 (Exploit Public-Facing Application)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 38347/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 192.168.1.50
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+192.168.1.100,8080/tcp,Microsoft IIS/10.0,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,2.8,2.8,"MITRE ATT&CK: T1114.001 (Local Email Collection)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 9679/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: 192.168.1.100
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Exploited
+172.16.0.30,80/tcp,Microsoft SMB,CVE-2024-3457 Credential Exposure in API Response,High,7.1,6.9,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 2750/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft SMB
+Target Host: 172.16.0.30
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+FILESVR01,445/tcp,Microsoft RDP,CVE-2023-4567 Weak Cryptographic Implementation,High,7.7,7.5,"MITRE ATT&CK: T1027 (Obfuscated Files)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 56464/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested
+WS-PC042,443/tcp,PostgreSQL 13.0,CVE-2024-0123 XML External Entity (XXE) Injection,High,7.6,7.4,"MITRE ATT&CK: T1190 (Exploit Public-Facing Application)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 738/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+WS-PC042,3306/tcp,PostgreSQL 13.0,CVE-2023-2457 Outdated TLS Configuration,Medium,5.7,5.6,"MITRE ATT&CK: T1027 (Obfuscated Files)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 48370/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: PostgreSQL 13.0
+Target Host: WS-PC042
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.50,3306/tcp,Microsoft IIS/10.0,CVE-2023-2457 Outdated TLS Configuration,Medium,6.5,6.4,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 28440/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: 192.168.1.50
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.50,445/tcp,MySQL 5.7,CVE-2024-5780 Cookie Without Secure Flag,Low,2.4,2.2,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 45545/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: 192.168.1.50
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+SQLDB01,3389/tcp,Apache/2.4.49,CVE-2023-3456 Server-Side Request Forgery (SSRF),High,7.0,6.9,"MITRE ATT&CK: T1070.004 (File Deletion)
+Tactic: Defense Evasion
+Evidence: Network service scan detected vulnerability on port 62293/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: SQLDB01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.20,3389/tcp,Apache/2.4.49,CVE-2024-5679 Information Disclosure in Error Pages,Medium,6.1,6.1,"MITRE ATT&CK: T1068 (Exploitation for Privilege Escalation)
+Tactic: Privilege Escalation
+Evidence: Network service scan detected vulnerability on port 63917/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: 10.0.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+172.16.0.20,8080/tcp,OpenSSH 8.4,CVE-2024-5679 Information Disclosure in Error Pages,Medium,5.5,5.4,"MITRE ATT&CK: T1547.001 (Registry Run Keys)
+Tactic: Persistence
+Evidence: Network service scan detected vulnerability on port 15760/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 172.16.0.20
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.10,5432/tcp,OpenSSH 8.4,CVE-2024-3568 Missing X-Content-Type-Options Header,Low,1.3,1.1,"MITRE ATT&CK: T1059.003 (Windows Command Shell)
+Tactic: Execution
+Evidence: Network service scan detected vulnerability on port 41530/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: OpenSSH 8.4
+Target Host: 10.0.0.10
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+DC01.corp.local,5432/tcp,Apache/2.4.49,CVE-2023-2457 Outdated TLS Configuration,Medium,6.4,6.3,"MITRE ATT&CK: T1041 (Exfiltration Over C2 Channel)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 11976/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Apache/2.4.49
+Target Host: DC01.corp.local
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+SQLDB01,443/tcp,MySQL 5.7,CVE-2023-7902 Autocomplete Enabled on Sensitive Fields,Low,2.1,1.9,"MITRE ATT&CK: T1133 (External Remote Services)
+Tactic: Initial Access
+Evidence: Network service scan detected vulnerability on port 18068/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: MySQL 5.7
+Target Host: SQLDB01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+192.168.1.50,5432/tcp,Microsoft RDP,CVE-2024-5678 Buffer Overflow in SMB Service,Critical,9.8,9.8,"MITRE ATT&CK: T1021.001 (Remote Desktop Protocol)
+Tactic: Lateral Movement
+Evidence: Network service scan detected vulnerability on port 61834/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft RDP
+Target Host: 192.168.1.50
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+10.0.0.5,445/tcp,Tomcat/9.0.50,CVE-2024-0234 Weak Password Policy,Medium,5.7,5.5,"MITRE ATT&CK: T1048.003 (Exfiltration Over Unencrypted Protocol)
+Tactic: Exfiltration
+Evidence: Network service scan detected vulnerability on port 56203/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Tomcat/9.0.50
+Target Host: 10.0.0.5
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Blocked
+FILESVR01,443/tcp,Microsoft IIS/10.0,CVE-2023-2457 Outdated TLS Configuration,Medium,5.9,5.6,"MITRE ATT&CK: T1005 (Data from Local System)
+Tactic: Collection
+Evidence: Network service scan detected vulnerability on port 51118/tcp
+CVSS Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+Affected Service: Microsoft IIS/10.0
+Target Host: FILESVR01
+Testing Notes: Vulnerability confirmed via automated and manual testing.",Tested

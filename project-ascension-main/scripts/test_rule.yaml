@@ -1,0 +1,24 @@
+title: Detect Suspicious Activity - SQL Injection in Login Form
+id: 7f5f4927-19e3-4946-9af1-8db3aca7486f
+status: experimental
+description: Detects log indicators associated with SQL Injection in Login Form.
+author: ASCENSION Auto-Generator
+date: 2026/06/04
+references:
+    - https://cwe.mitre.org
+logsource:
+    category: webserver
+    product: webserver
+detection:
+    selection:
+        query|contains:
+            - 'union select'
+            - 'select *'
+            - '--'
+            - "char('"
+            - 'waitfor delay'
+    condition: selection
+falsepositives:
+    - administrative_activity
+    - penetration_testing
+level: critical

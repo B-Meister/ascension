@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Bill of Materials (SBOM) &amp; Technology Stack - Project ASCENSION | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">SBOM.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="software-bill-of-materials-sbom-technology-stack-project-ascension">Software Bill of Materials (SBOM) &amp; Technology Stack - Project ASCENSION<a class="headerlink" href="#software-bill-of-materials-sbom-technology-stack-project-ascension" title="Permanent link">#</a></h1>
+<blockquote>
+<p>This SBOM is derived directly from <code>requirements.txt</code>, <code>requirements-dev.txt</code>, and
+<code>requirements-optional.txt</code> (plus the <code>inference_provider.py</code>-pluggable backends), verified
+against a clean virtual environment (<code>pip install -r requirements.txt -r requirements-dev.txt</code>)
+that passes the full <code>pytest tests/</code> suite (349 tests). See <code>requirements.lock</code> for the complete
+transitive dependency closure captured from that environment. Previous revisions of this
+document listed packages (ChromaDB-era LangChain/LlamaIndex stack, fastembed, networkx, pyvis,
+streamlit-shadcn-ui, etc.) that are no longer part of the active application; those have been
+removed below.</p>
+</blockquote>
+<h2 id="1-hardware-platform-environment">1. Hardware &amp; Platform Environment<a class="headerlink" href="#1-hardware-platform-environment" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Reference Hardware:</strong> Single workstation with large unified/system memory for local LLM
+  inference (e.g. ASUS Ascent GX10, 128GB Unified Memory). Not a hard dependency — any machine
+  that can run the configured Ollama/vLLM/SGLang/llama.cpp model works.</li>
+<li><strong>Execution Environment:</strong> Fully local / air-gapped (strictly no cloud API dependencies)</li>
+<li><strong>Boot/Orchestration Scripts:</strong> Linux/macOS (<code>boot_ascension.sh</code>), Windows (<code>boot_ascension.ps1</code>, <code>boot_ascension.bat</code>)</li>
+<li><strong>Python:</strong> 3.10–3.13 (3.11 recommended; validated here against 3.13.8)</li>
+</ul>
+<h2 id="2-artificial-intelligence-machine-learning">2. Artificial Intelligence &amp; Machine Learning<a class="headerlink" href="#2-artificial-intelligence-machine-learning" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Core Large Language Model (LLM):</strong> Ternary Bonsai 27B (PrismML, built from Qwen3.6-27B) — a ~27B-class model in a ~7.2GB ternary (2-bit) GGUF. Configurable via <code>Config.MODEL_NAME</code> (default <code>Ternary-Bonsai-27B</code>); model files ship in <code>Ternary/</code> (not committed — see <code>.gitignore</code>'s <code>*.gguf</code> rule).</li>
+<li><strong>Local Inference Engine (default):</strong> <code>llamacpp_server</code> — an OpenAI-compatible HTTP client (<code>modules/inference_provider.py:LlamaCppServerProvider</code>) for an externally-run <code>llama-server</code> process built from the <a href="https://github.com/PrismML-Eng/llama.cpp">PrismML llama.cpp fork</a>, which this model's vendor-specific GGUF architecture/quantization requires. Uses <code>openai==1.109.1</code> (<code>requirements-optional.txt</code>) as its HTTP client, same as the other OpenAI-compatible providers below.</li>
+<li><strong>Alternative Inference Engine:</strong> Ollama (<code>ollama==0.6.2</code> Python client) — supported for other, Ollama-compatible models; <strong>cannot load Ternary Bonsai 27B</strong> (see § 5).</li>
+<li><strong>Other Pluggable Inference Backends</strong> (<code>modules/inference_provider.py</code>, optional): vLLM, SGLang, Atlas, in-process <code>llama-cpp-python</code> — via <code>openai==1.109.1</code> (OpenAI-compatible client, <code>requirements-optional.txt</code>) or the optional <code>llama-cpp-python</code> package.</li>
+<li><strong>Embeddings &amp; Reranking:</strong> <code>sentence-transformers==5.5.1</code> (BAAI/bge-m3 dense+sparse embeddings; cross-encoder reranking)</li>
+<li><strong>Structured Output Validation:</strong> <code>pydantic==2.14.1</code> models in <code>modules/schemas.py</code></li>
+</ul>
+<h2 id="3-databases-data-management">3. Databases &amp; Data Management<a class="headerlink" href="#3-databases-data-management" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Vector Database:</strong> Qdrant, embedded mode (<code>qdrant-client==1.18.0</code>) — the only supported vector backend</li>
+<li><strong>Relational Database:</strong> SQLite (stdlib <code>sqlite3</code>), WAL mode, thread-safe retry decorators</li>
+</ul>
+<h2 id="4-frontend-application-data-visualization">4. Frontend Application &amp; Data Visualization<a class="headerlink" href="#4-frontend-application-data-visualization" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Core Web Framework:</strong> Streamlit (<code>streamlit==1.58.0</code>)</li>
+<li><strong>Interactive Data Visualization:</strong> Plotly (<code>plotly==6.7.0</code>)</li>
+<li><strong>Data Manipulation Engine:</strong> Pandas (<code>pandas==3.0.3</code>)</li>
+</ul>
+<h2 id="5-tool-integrations-ecosystem">5. Tool Integrations &amp; Ecosystem<a class="headerlink" href="#5-tool-integrations-ecosystem" title="Permanent link">#</a></h2>
+<p>Project ASCENSION integrates with the following security tools, either via file parsing or direct API:
+- <strong>Scanners (file parsing, active):</strong> Nmap, Tenable Nessus, PortSwigger Burp Suite, OWASP ZAP
+- <strong>Offline exploit data (active):</strong> ExploitDB (<code>modules/offline_ingestor.py</code>)
+- <strong>CLIO (active):</strong> Live engagement event streaming (<code>modules/clio_client.py</code>, <code>requests==2.34.2</code>) — disabled by default (<code>Config.CLIO_ENABLED=False</code>)
+- <strong>Reserved / not active</strong> (client code lives in <code>_archive/modules/</code>, not imported by the active app): Ghostwriter (reporting sync via GraphQL), VECTR (purple-team outcome tracking), RedEye C2 (log export). See <code>CLAUDE.md</code> § "Reserved / Not Yet Active".</p>
+<h2 id="6-document-processing-reporting-engine">6. Document Processing &amp; Reporting Engine<a class="headerlink" href="#6-document-processing-reporting-engine" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>PDF Generation:</strong> <code>reportlab==4.5.1</code></li>
+<li><strong>Document Ingestion (PDF):</strong> <code>pypdf==6.12.2</code></li>
+<li><strong>Word Document Generation:</strong> <code>python-docx==1.2.0</code></li>
+<li><strong>Templating &amp; XML/HTML Parsing:</strong> <code>jinja2==3.1.6</code>, <code>lxml==6.1.1</code> (XXE-hardened parser configuration)</li>
+<li><strong>File-Type Sniffing:</strong> <code>puremagic==1.30</code></li>
+</ul>
+<h2 id="7-core-python-utilities-security">7. Core Python Utilities &amp; Security<a class="headerlink" href="#7-core-python-utilities-security" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Data Validation &amp; Typing:</strong> <code>pydantic==2.14.1</code>, <code>pydantic-settings==2.15.0</code></li>
+<li><strong>Environment Management:</strong> <code>python-dotenv==1.2.4</code></li>
+<li><strong>HTML/XSS Sanitization:</strong> <code>nh3==0.3.5</code> (Rust-based)</li>
+<li><strong>CVSS Scoring:</strong> <code>cvss&gt;=3.6</code> (official FIRST CVSS v4.0 reference calculator)</li>
+<li><strong>Networking &amp; File Monitoring:</strong> <code>requests==2.34.2</code>, <code>watchfiles==1.2.0</code> (Rust-based; <code>file_monitor.py</code> uses <code>watchfiles.watch()</code>, not the <code>watchdog</code> package)</li>
+</ul>
+<h2 id="8-development-testing-toolchain-requirements-devtxt">8. Development &amp; Testing Toolchain (<code>requirements-dev.txt</code>)<a class="headerlink" href="#8-development-testing-toolchain-requirements-devtxt" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Testing Framework:</strong> <code>pytest==9.0.3</code>, <code>pytest-cov==7.1.0</code>, <code>pytest-asyncio==1.4.0</code>, <code>pytest-mock==3.16.0</code></li>
+<li><strong>Linting:</strong> <code>flake8==7.3.0</code></li>
+<li><strong>Static Type Checking:</strong> <code>mypy==2.1.0</code></li>
+<li><strong>Documentation Generation:</strong> <code>pdoc3==0.11.6</code></li>
+</ul>
+<h2 id="9-optional-dependencies-requirements-optionaltxt">9. Optional Dependencies (<code>requirements-optional.txt</code>)<a class="headerlink" href="#9-optional-dependencies-requirements-optionaltxt" title="Permanent link">#</a></h2>
+<ul>
+<li><code>openai==1.109.1</code> — OpenAI-compatible client used only when <code>INFERENCE_ENGINE</code> is set to <code>vllm</code> or <code>sglang</code>; not required for the default Ollama path.</li>
+</ul>
+</main>
+<footer class="page-footer">
+  Generated from <code>SBOM.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

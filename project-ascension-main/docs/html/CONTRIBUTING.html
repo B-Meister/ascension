@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contributing to Project ASCENSION | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">CONTRIBUTING.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="contributing-to-project-ascension">Contributing to Project ASCENSION<a class="headerlink" href="#contributing-to-project-ascension" title="Permanent link">#</a></h1>
+<p>Thank you for your interest in contributing to Project ASCENSION! This document provides guidelines for development, coding standards, testing, and the contribution workflow.</p>
+<h2 id="table-of-contents">Table of Contents<a class="headerlink" href="#table-of-contents" title="Permanent link">#</a></h2>
+<ul>
+<li><a href="#development-setup">Development Setup</a></li>
+<li><a href="#coding-standards">Coding Standards</a></li>
+<li><a href="#testing-guidelines">Testing Guidelines</a></li>
+<li><a href="#development-workflow">Development Workflow</a></li>
+<li><a href="#module-specific-guidelines">Module-Specific Guidelines</a></li>
+<li><a href="#security-considerations">Security Considerations</a></li>
+</ul>
+<hr />
+<h2 id="development-setup">Development Setup<a class="headerlink" href="#development-setup" title="Permanent link">#</a></h2>
+<h3 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Python 3.13+</strong> (tested on 3.13.3)</li>
+<li><strong>Ollama</strong> - Local LLM inference engine</li>
+<li>Install from <a href="https://ollama.ai">https://ollama.ai</a></li>
+<li>Required model: <code>qwen3.6-27b</code></li>
+<li><strong>128GB RAM</strong> (recommended for 27B model, 32GB minimum with quantized models)</li>
+<li><strong>macOS or Linux</strong> (Windows not officially supported for air-gapped deployment)</li>
+</ul>
+<h3 id="initial-setup">Initial Setup<a class="headerlink" href="#initial-setup" title="Permanent link">#</a></h3>
+<ol>
+<li>
+<p><strong>Clone the repository</strong>:
+   <code>bash
+   git clone &lt;repository-url&gt;
+   cd Prototype</code></p>
+</li>
+<li>
+<p><strong>Install Ollama model</strong>:
+   <code>bash
+   ollama pull qwen3.6-27b</code></p>
+</li>
+<li>
+<p><strong>Create virtual environment</strong>:
+   <code>bash
+   python3 -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate</code></p>
+</li>
+<li>
+<p><strong>Install dependencies</strong>:
+   <code>bash
+   pip install --upgrade pip
+   pip install -r requirements.txt</code></p>
+</li>
+<li>
+<p><strong>Initialize data directories</strong> (also done automatically by <code>Config.ensure_dirs()</code> on boot):
+   <code>bash
+   mkdir -p data/monitored data/updates data/qdrant_db</code></p>
+</li>
+<li>
+<p><strong>Run the application</strong>:
+   ```bash
+   # Option 1: Use the boot script
+   chmod +x boot_ascension.sh
+   ./boot_ascension.sh</p>
+</li>
+</ol>
+<p># Option 2: Manual launch
+   streamlit run main.py
+   ```</p>
+<h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">#</a></h3>
+<p>Project configuration is centralized in <a href="modules/config.py"><code>modules/config.py</code></a>. Override defaults using environment variables in a <code>.env</code> file:</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># .env file example</span>
+<span class="nv">MODEL_NAME</span><span class="o">=</span>Ternary-Bonsai-27B
+<span class="nv">INFERENCE_ENGINE</span><span class="o">=</span>llamacpp_server
+<span class="nv">LLAMACPP_SERVER_ENDPOINT</span><span class="o">=</span>http://localhost:8080/v1
+<span class="nv">OLLAMA_MAX_REQUESTS_PER_MINUTE</span><span class="o">=</span><span class="m">10</span>
+<span class="nv">DB_PATH</span><span class="o">=</span>./data/pentest.db
+<span class="nv">VECTOR_DB_PATH</span><span class="o">=</span>./data/qdrant_db
+</code></pre></div>
+
+<hr />
+<h2 id="coding-standards">Coding Standards<a class="headerlink" href="#coding-standards" title="Permanent link">#</a></h2>
+<h3 id="python-style-guide">Python Style Guide<a class="headerlink" href="#python-style-guide" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>PEP 8 Compliance</strong>: Follow <a href="https://pep8.org/">PEP 8</a> for code style</li>
+<li><strong>Line Length</strong>: Maximum 100 characters (soft limit)</li>
+<li><strong>Indentation</strong>: 4 spaces (no tabs)</li>
+</ul>
+<h3 id="docstring-conventions">Docstring Conventions<a class="headerlink" href="#docstring-conventions" title="Permanent link">#</a></h3>
+<p>Use <strong>Google-style docstrings</strong> for all public functions and classes:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">parse_nmap_xml</span><span class="p">(</span><span class="n">xml_content</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Parses Nmap XML output and extracts findings.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        xml_content (str): Raw XML content from Nmap scan.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        pandas.DataFrame: Normalized findings with host, port, service, finding,</span>
+<span class="sd">            severity, and CVSS columns.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If XML is malformed or missing required elements.</span>
+
+<span class="sd">    Example:</span>
+<span class="sd">        &gt;&gt;&gt; df = parse_nmap_xml(xml_string)</span>
+<span class="sd">        &gt;&gt;&gt; print(df[['host', 'port', 'finding']])</span>
+<span class="sd">    """</span>
+</code></pre></div>
+
+<h3 id="type-hints">Type Hints<a class="headerlink" href="#type-hints" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Use type hints</strong> for function signatures:
+  ```python
+  from typing import Optional, List, Dict</li>
+</ul>
+<p>def search_knowledge_base(
+      self, 
+      query_text: str, 
+      k: int = 4
+  ) -&gt; List[Dict[str, Any]]:
+      """Search the vector database."""
+      pass
+  ```</p>
+<h3 id="import-organization">Import Organization<a class="headerlink" href="#import-organization" title="Permanent link">#</a></h3>
+<p>Organize imports in three groups (separated by blank lines):
+1. Standard library imports
+2. Third-party imports
+3. Local application imports</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">streamlit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">st</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_chroma</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chroma</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
+</code></pre></div>
+
+<h3 id="logging-standards">Logging Standards<a class="headerlink" href="#logging-standards" title="Permanent link">#</a></h3>
+<p><strong>Always use the centralized logger</strong>, never use <code>print()</code>:</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">modules.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"ascension.module_name"</span><span class="p">)</span>
+
+<span class="c1"># Usage</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Detailed diagnostic information"</span><span class="p">)</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"General informational messages"</span><span class="p">)</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Warning messages for recoverable issues"</span><span class="p">)</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Error messages for exceptions"</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Log Levels</strong>:
+- <code>DEBUG</code>: Detailed diagnostic info (e.g., "Processing finding 1 of 50")
+- <code>INFO</code>: General progress (e.g., "Parsing complete, 42 findings extracted")
+- <code>WARNING</code>: Recoverable issues (e.g., "Missing CVSS vector, will estimate")
+- <code>ERROR</code>: Exception handling (e.g., "Failed to parse XML: {error}")</p>
+<h3 id="error-handling">Error Handling<a class="headerlink" href="#error-handling" title="Permanent link">#</a></h3>
+<p>Use <strong>specific exception types</strong> and always log errors:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">risky_operation</span><span class="p">()</span>
+<span class="k">except</span> <span class="ne">FileNotFoundError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Required file not found: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">raise</span>
+<span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Invalid value encountered, using default: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">default_value</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unexpected error in risky_operation: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">raise</span>
+</code></pre></div>
+
+<p><strong>Never use bare <code>except:</code></strong> without specifying the exception type.</p>
+<h3 id="no-emoji-policy">No Emoji Policy<a class="headerlink" href="#no-emoji-policy" title="Permanent link">#</a></h3>
+<p><strong>CRITICAL</strong>: This project has a strict <strong>NO EMOJI</strong> policy for professional compliance reasons. Emojis are prohibited in:
+- Source code (comments, docstrings, variable names)
+- Log messages
+- UI text
+- Generated reports
+- Documentation (except this CONTRIBUTING.md for demonstration purposes)</p>
+<hr />
+<h2 id="testing-guidelines">Testing Guidelines<a class="headerlink" href="#testing-guidelines" title="Permanent link">#</a></h2>
+<h3 id="running-tests">Running Tests<a class="headerlink" href="#running-tests" title="Permanent link">#</a></h3>
+<p>Run the full test suite:</p>
+<div class="codehilite"><pre><span></span><code>pytest
+</code></pre></div>
+
+<p>Run specific test files:</p>
+<div class="codehilite"><pre><span></span><code>pytest<span class="w"> </span>tests/test_parsers.py
+pytest<span class="w"> </span>tests/test_ai_engine.py<span class="w"> </span>-v<span class="w">  </span><span class="c1"># Verbose output</span>
+</code></pre></div>
+
+<p>Run with coverage:</p>
+<div class="codehilite"><pre><span></span><code>pytest<span class="w"> </span>--cov<span class="o">=</span>modules<span class="w"> </span>--cov-report<span class="o">=</span>html
+open<span class="w"> </span>htmlcov/index.html
+</code></pre></div>
+
+<h3 id="writing-tests">Writing Tests<a class="headerlink" href="#writing-tests" title="Permanent link">#</a></h3>
+<h4 id="test-file-naming">Test File Naming<a class="headerlink" href="#test-file-naming" title="Permanent link">#</a></h4>
+<ul>
+<li>Test files must be named <code>test_*.py</code></li>
+<li>Place in the <code>tests/</code> directory</li>
+<li>Mirror the module structure (e.g., <code>test_parsers.py</code> tests <code>modules/parsers.py</code>)</li>
+</ul>
+<h4 id="test-function-naming">Test Function Naming<a class="headerlink" href="#test-function-naming" title="Permanent link">#</a></h4>
+<p>Use descriptive names that explain what's being tested:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_nmap_parser_extracts_open_ports</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Test that Nmap parser correctly identifies open ports."""</span>
+    <span class="k">pass</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_cvss_calculator_validates_score_range</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Test CVSS calculator rejects scores outside 0.0-10.0."""</span>
+    <span class="k">pass</span>
+</code></pre></div>
+
+<h4 id="mocking-ollama">Mocking Ollama<a class="headerlink" href="#mocking-ollama" title="Permanent link">#</a></h4>
+<p><strong>Always mock Ollama</strong> in tests to keep them fast and offline:</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">unittest.mock</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch</span><span class="p">,</span> <span class="n">MagicMock</span>
+
+<span class="nd">@patch</span><span class="p">(</span><span class="s1">'modules.ai_engine.ollama.chat'</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_ai_report_generation</span><span class="p">(</span><span class="n">mock_chat</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Test AI report generation with mocked Ollama."""</span>
+    <span class="n">mock_chat</span><span class="o">.</span><span class="n">return_value</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">'message'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'content'</span><span class="p">:</span> <span class="s1">'Mocked report content'</span><span class="p">}</span>
+    <span class="p">}</span>
+
+    <span class="n">ai_engine</span> <span class="o">=</span> <span class="n">AIEngine</span><span class="p">()</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">ai_engine</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"SQL Injection"</span><span class="p">,</span> <span class="s2">"Critical"</span><span class="p">,</span> <span class="s2">"Test notes"</span><span class="p">)</span>
+
+    <span class="k">assert</span> <span class="s2">"Mocked report content"</span> <span class="ow">in</span> <span class="n">result</span>
+    <span class="n">mock_chat</span><span class="o">.</span><span class="n">assert_called_once</span><span class="p">()</span>
+</code></pre></div>
+
+<h4 id="database-testing">Database Testing<a class="headerlink" href="#database-testing" title="Permanent link">#</a></h4>
+<p>Use <strong>in-memory SQLite</strong> for test isolation:</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules.reporting.database</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_db</span><span class="p">,</span> <span class="n">save_report</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_save_report_creates_database_entry</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Test that save_report creates a database entry."""</span>
+    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">NamedTemporaryFile</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="s1">'.db'</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+        <span class="n">init_db</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">report_id</span> <span class="o">=</span> <span class="n">save_report</span><span class="p">(</span>
+            <span class="n">db_path</span><span class="o">=</span><span class="n">tmp</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+            <span class="n">finding</span><span class="o">=</span><span class="s2">"Test Finding"</span><span class="p">,</span>
+            <span class="n">severity</span><span class="o">=</span><span class="s2">"High"</span><span class="p">,</span>
+            <span class="n">content</span><span class="o">=</span><span class="s2">"Test content"</span>
+        <span class="p">)</span>
+        <span class="k">assert</span> <span class="n">report_id</span> <span class="o">&gt;</span> <span class="mi">0</span>
+</code></pre></div>
+
+<h4 id="fixtures">Fixtures<a class="headerlink" href="#fixtures" title="Permanent link">#</a></h4>
+<p>Use <code>conftest.py</code> for shared test fixtures:</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># tests/conftest.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sample_findings_df</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Fixture providing sample findings DataFrame."""</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+        <span class="s1">'host'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'192.168.1.1'</span><span class="p">,</span> <span class="s1">'192.168.1.2'</span><span class="p">],</span>
+        <span class="s1">'port'</span><span class="p">:</span> <span class="p">[</span><span class="mi">80</span><span class="p">,</span> <span class="mi">443</span><span class="p">],</span>
+        <span class="s1">'finding'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'SQL Injection'</span><span class="p">,</span> <span class="s1">'XSS'</span><span class="p">],</span>
+        <span class="s1">'severity'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'Critical'</span><span class="p">,</span> <span class="s1">'High'</span><span class="p">]</span>
+    <span class="p">})</span>
+</code></pre></div>
+
+<h3 id="test-coverage-expectations">Test Coverage Expectations<a class="headerlink" href="#test-coverage-expectations" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Core modules</strong>: Aim for &gt;80% coverage</li>
+<li><strong>UI modules</strong>: Aim for &gt;50% coverage (Streamlit components are harder to test)</li>
+<li><strong>Critical paths</strong>: 100% coverage for security-sensitive code (parsers, sanitization)</li>
+</ul>
+<hr />
+<h2 id="development-workflow">Development Workflow<a class="headerlink" href="#development-workflow" title="Permanent link">#</a></h2>
+<h3 id="branch-naming-conventions">Branch Naming Conventions<a class="headerlink" href="#branch-naming-conventions" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Feature branches</strong>: <code>feature/short-description</code> (e.g., <code>feature/burp-parser</code>)</li>
+<li><strong>Bug fixes</strong>: <code>fix/issue-description</code> (e.g., <code>fix/cvss-calculator-overflow</code>)</li>
+<li><strong>Documentation</strong>: <code>docs/what-changed</code> (e.g., <code>docs/rag-pipeline</code>)</li>
+<li><strong>Refactoring</strong>: <code>refactor/component-name</code> (e.g., <code>refactor/reporting-module</code>)</li>
+</ul>
+<h3 id="commit-message-standards">Commit Message Standards<a class="headerlink" href="#commit-message-standards" title="Permanent link">#</a></h3>
+<p>Use <strong>imperative mood</strong> and reference issues when applicable:</p>
+<div class="codehilite"><pre><span></span><code>Add Burp Suite XML parser to parsers module
+
+- Implements parse_burp_xml() function
+- Normalizes Burp findings to standard DataFrame schema
+- Adds test coverage in test_parsers.py
+
+Fixes #42
+</code></pre></div>
+
+<p><strong>Commit Structure</strong>:
+- <strong>Line 1</strong>: Short summary (50 chars max, imperative mood)
+- <strong>Line 2</strong>: Blank
+- <strong>Line 3+</strong>: Detailed description (wrap at 72 chars)</p>
+<h3 id="pull-request-process">Pull Request Process<a class="headerlink" href="#pull-request-process" title="Permanent link">#</a></h3>
+<ol>
+<li><strong>Create feature branch</strong> from <code>main</code></li>
+<li><strong>Implement changes</strong> following coding standards</li>
+<li><strong>Write tests</strong> for new functionality</li>
+<li><strong>Run full test suite</strong>: <code>pytest</code></li>
+<li><strong>Update documentation</strong> if adding new features</li>
+<li><strong>Submit PR</strong> with:
+   - Clear description of changes
+   - Link to related issues
+   - Screenshots for UI changes</li>
+</ol>
+<h3 id="code-review-checklist">Code Review Checklist<a class="headerlink" href="#code-review-checklist" title="Permanent link">#</a></h3>
+<p>Reviewers should verify:
+- [ ] Code follows PEP 8 and project standards
+- [ ] All functions have Google-style docstrings
+- [ ] Type hints are used appropriately
+- [ ] Tests are included and pass
+- [ ] Error handling is comprehensive
+- [ ] Logging uses <code>get_logger()</code>, not <code>print()</code>
+- [ ] No emoji characters present
+- [ ] Security implications considered</p>
+<hr />
+<h2 id="module-specific-guidelines">Module-Specific Guidelines<a class="headerlink" href="#module-specific-guidelines" title="Permanent link">#</a></h2>
+<h3 id="adding-new-parsers-modulesparserspy">Adding New Parsers (<code>modules/parsers.py</code>)<a class="headerlink" href="#adding-new-parsers-modulesparserspy" title="Permanent link">#</a></h3>
+<p>To add support for a new scan tool:</p>
+<ol>
+<li>
+<p><strong>Create parser function</strong> following the naming convention:
+   <code>python
+   def parse_toolname_format(content):
+       """Parse ToolName output."""
+       # Implementation
+       return normalized_dataframe</code></p>
+</li>
+<li>
+<p><strong>Normalize output</strong> to match the standard schema:
+   - Required columns: <code>host</code>, <code>port</code>, <code>service</code>, <code>finding</code>, <code>severity</code>
+   - Optional columns: <code>cvss_vector</code>, <code>cvss_score</code>, <code>details</code></p>
+</li>
+<li>
+<p><strong>Add to dispatcher</strong> in UI sidebar for file upload handling</p>
+</li>
+<li>
+<p><strong>Write tests</strong> with sample data in <code>tests/test_parsers.py</code></p>
+</li>
+</ol>
+<h3 id="extending-ai-prompts-modulesai_enginepy">Extending AI Prompts (<code>modules/ai_engine.py</code>)<a class="headerlink" href="#extending-ai-prompts-modulesai_enginepy" title="Permanent link">#</a></h3>
+<p>Prompt templates are stored in <code>data/prompts.json</code>. To modify:</p>
+<ol>
+<li><strong>Edit via UI</strong>: Use the "Prompt Engineering" expander in the sidebar</li>
+<li><strong>Edit file directly</strong>: Modify <code>data/prompts.json</code></li>
+<li><strong>Reset to defaults</strong>: Delete <code>data/prompts.json</code> and restart</li>
+</ol>
+<h3 id="adding-new-ui-tabs-uitabs">Adding New UI Tabs (<code>ui/tabs/</code>)<a class="headerlink" href="#adding-new-ui-tabs-uitabs" title="Permanent link">#</a></h3>
+<p>To create a new dashboard tab:</p>
+<ol>
+<li><strong>Create tab file</strong>: <code>ui/tabs/new_tab.py</code></li>
+<li><strong>Define render function</strong>:
+   ```python
+   import streamlit as st</li>
+</ol>
+<p>def render():
+       """Render the new tab."""
+       st.header("New Tab Title")
+       # Tab implementation
+   ```</p>
+<ol start="3">
+<li><strong>Register in <code>ui/app.py</code></strong>:
+   ```python
+   from ui.tabs import new_tab</li>
+</ol>
+<p>tab1, tab2, tab3, tab4 = st.tabs(["Ops", "Analyst", "Director", "New Tab"])
+   with tab4:
+       new_tab.render()
+   ```</p>
+<h3 id="creating-new-report-formats-modulesreporting">Creating New Report Formats (<code>modules/reporting/</code>)<a class="headerlink" href="#creating-new-report-formats-modulesreporting" title="Permanent link">#</a></h3>
+<p>To add a new export format (e.g., JSON, CSV):</p>
+<ol>
+<li><strong>Create export module</strong>: <code>modules/reporting/json_export.py</code></li>
+<li>
+<p><strong>Implement export function</strong>:
+   <code>python
+   def generate_json_doc(content, finding, severity):
+       """Generate JSON report."""
+       # Implementation
+       return json_data</code></p>
+</li>
+<li>
+<p><strong>Add to <code>__init__.py</code></strong>:
+   <code>python
+   from .json_export import generate_json_doc</code></p>
+</li>
+<li>
+<p><strong>Add to UI</strong>: Update analyst tab to include export button</p>
+</li>
+</ol>
+<h3 id="database-schema-migrations-modulesreportingdatabasepy">Database Schema Migrations (<code>modules/reporting/database.py</code>)<a class="headerlink" href="#database-schema-migrations-modulesreportingdatabasepy" title="Permanent link">#</a></h3>
+<p>When adding new columns to the database:</p>
+<ol>
+<li>
+<p><strong>Use <code>add_column_if_missing()</code></strong> helper:
+   <code>python
+   add_column_if_missing(cursor, 'reports', 'new_column', 'TEXT')</code></p>
+</li>
+<li>
+<p><strong>Update <code>init_db()</code></strong> to include the new column in the CREATE TABLE statement</p>
+</li>
+<li>
+<p><strong>Test migration</strong> on existing database files</p>
+</li>
+</ol>
+<hr />
+<h2 id="security-considerations">Security Considerations<a class="headerlink" href="#security-considerations" title="Permanent link">#</a></h2>
+<h3 id="air-gapped-deployment">Air-Gapped Deployment<a class="headerlink" href="#air-gapped-deployment" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>No cloud APIs</strong>: All processing must work offline</li>
+<li><strong>No external network calls</strong>: Except for localhost (Ollama)</li>
+<li><strong>Local model inference</strong>: Use Ollama exclusively</li>
+</ul>
+<h3 id="input-sanitization">Input Sanitization<a class="headerlink" href="#input-sanitization" title="Permanent link">#</a></h3>
+<p><strong>Always sanitize user input</strong> before rendering in HTML exports:</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">markupsafe</span><span class="w"> </span><span class="kn">import</span> <span class="n">escape</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_html_report</span><span class="p">(</span><span class="n">user_input</span><span class="p">):</span>
+    <span class="n">safe_input</span> <span class="o">=</span> <span class="n">escape</span><span class="p">(</span><span class="n">user_input</span><span class="p">)</span>
+    <span class="n">html</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"&lt;p&gt;</span><span class="si">{</span><span class="n">safe_input</span><span class="si">}</span><span class="s2">&lt;/p&gt;"</span>
+    <span class="k">return</span> <span class="n">html</span>
+</code></pre></div>
+
+<h3 id="rate-limiting">Rate Limiting<a class="headerlink" href="#rate-limiting" title="Permanent link">#</a></h3>
+<p>The AI engine includes built-in rate limiting:
+- <strong>Default</strong>: 10 requests per minute
+- <strong>Configurable</strong>: <code>OLLAMA_MAX_REQUESTS_PER_MINUTE</code> in config</p>
+<h3 id="file-size-limits">File Size Limits<a class="headerlink" href="#file-size-limits" title="Permanent link">#</a></h3>
+<p>Respect configured size limits to prevent DoS:
+- <strong>Scan files</strong>: 100 MB max (<code>Config.MAX_SCAN_FILE_SIZE</code>)
+- <strong>Policy documents</strong>: 50 MB max (<code>Config.MAX_POLICY_FILE_SIZE</code>)</p>
+<h3 id="database-concurrency">Database Concurrency<a class="headerlink" href="#database-concurrency" title="Permanent link">#</a></h3>
+<p>SQLite is configured with <strong>WAL mode</strong> for concurrent access. When writing custom database operations:
+- Use <code>retry_db_op()</code> wrapper for automatic retry on lock errors
+- Keep transactions short
+- Avoid long-running queries in the UI thread</p>
+<hr />
+<h2 id="getting-help">Getting Help<a class="headerlink" href="#getting-help" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Documentation</strong>: Start with <a href="docs/index.html"><code>docs/index.md</code></a></li>
+<li><strong>Architecture</strong>: Review <a href="docs/architecture/"><code>docs/architecture/</code></a> diagrams</li>
+<li><strong>Issues</strong>: Check existing GitHub issues before creating new ones</li>
+<li><strong>Testing</strong>: Refer to existing tests in <a href="tests/"><code>tests/</code></a> for examples</li>
+</ul>
+<h2 id="license">License<a class="headerlink" href="#license" title="Permanent link">#</a></h2>
+<p>By contributing, you agree that your contributions will be licensed under the same license as the project.</p>
+<hr />
+<p><em>Last updated: 2026-06-02</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>CONTRIBUTING.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

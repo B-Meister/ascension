@@ -1,0 +1,3 @@
+# Optional Inference Backends (vLLM, SGLang, LMDeploy via OpenAI-compatible API)
+# The openai client itself is now a core dependency (see requirements.txt), because the
+# default llamacpp_server engine needs it. Nothing further is optional here at present.

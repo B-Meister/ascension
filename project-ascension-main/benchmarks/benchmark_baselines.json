@@ -1,0 +1,61 @@
+{
+  "timestamp": "2025-12-03T23:40:42.104551",
+  "iterations": 10,
+  "results": [
+    {
+      "name": "Parsers",
+      "operation": "Nmap XML (small - 1 host, 3 ports)",
+      "mean_time": 0.0013686917009181343,
+      "median_time": 0.0007417289962177165,
+      "p95_time": 0.006220249997568317,
+      "min_time": 0.0006255839980440214,
+      "max_time": 0.006220249997568317,
+      "iterations": 10,
+      "timestamp": "2025-12-03T23:40:42.070174"
+    },
+    {
+      "name": "Parsers",
+      "operation": "Nessus XML (medium - 5 findings)",
+      "mean_time": 0.001111941400449723,
+      "median_time": 0.0010459580007591285,
+      "p95_time": 0.001977291001821868,
+      "min_time": 0.0007181249966379255,
+      "max_time": 0.001977291001821868,
+      "iterations": 10,
+      "timestamp": "2025-12-03T23:40:42.081383"
+    },
+    {
+      "name": "Parsers",
+      "operation": "Burp XML (2 issues)",
+      "mean_time": 0.001017554099962581,
+      "median_time": 0.0007342500030063093,
+      "p95_time": 0.002662375001818873,
+      "min_time": 0.0006427500047720969,
+      "max_time": 0.002662375001818873,
+      "iterations": 10,
+      "timestamp": "2025-12-03T23:40:42.091653"
+    },
+    {
+      "name": "Parsers",
+      "operation": "ZAP JSON (2 alerts)",
+      "mean_time": 0.0012210956992930733,
+      "median_time": 0.000994062502286397,
+      "p95_time": 0.002395875009824522,
+      "min_time": 0.0007341249875025824,
+      "max_time": 0.002395875009824522,
+      "iterations": 10,
+      "timestamp": "2025-12-03T23:40:42.103999"
+    },
+    {
+      "name": "Parsers",
+      "operation": "CVSS v3.1 calculation",
+      "mean_time": 1.6542006051167846e-06,
+      "median_time": 1.2500022421590984e-06,
+      "p95_time": 4.749992513097823e-06,
+      "min_time": 1.2079981388524175e-06,
+      "max_time": 4.749992513097823e-06,
+      "iterations": 10,
+      "timestamp": "2025-12-03T23:40:42.104076"
+    }
+  ]
+}

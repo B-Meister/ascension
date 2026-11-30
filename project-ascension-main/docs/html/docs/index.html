@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION | Documentation | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/index.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-documentation">Project ASCENSION | Documentation<a class="headerlink" href="#project-ascension-documentation" title="Permanent link">#</a></h1>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">#</a></h2>
+<p>Project ASCENSION is a local, AI-driven platform designed to automate the reporting lifecycle of a penetration test.</p>
+<p>This documentation provides comprehensive information about the system architecture and development guidelines.</p>
+<blockquote>
+<p><strong>Prefer a web browser?</strong> Run <code>python scripts/generate_html_docs.py</code> (after
+<code>pip install -r requirements-dev.txt</code>) to convert every Markdown file in this repository,
+including this one, into standalone HTML pages under <code>docs/html/</code>. Open
+<code>docs/html/index.html</code> to browse all of it offline.</p>
+</blockquote>
+<h2 id="documentation-sections">Documentation Sections<a class="headerlink" href="#documentation-sections" title="Permanent link">#</a></h2>
+<h3 id="demonstration-presentation">Demonstration &amp; Presentation<a class="headerlink" href="#demonstration-presentation" title="Permanent link">#</a></h3>
+<ul>
+<li><a href="DEMO_GUIDE.html"><strong>Demo Guide</strong></a> - <strong>Comprehensive A-to-Z demonstration guide</strong> with expected outputs, dummy data walkthrough, and audience-specific tracks</li>
+<li><a href="DEMO_PLAYBOOK.html">Demo Playbook</a> - Detailed step-by-step playbook with architecture deep-dive (Steps A-Z, 90 minutes)</li>
+<li><a href="DEMO_QUICK_REFERENCE.html">Demo Quick Reference</a> - Condensed presenter card with timings and talking points</li>
+<li><a href="handoff_deck.html">Handoff Deck</a> - Architectural deep-dive slides for AI team handoff</li>
+<li><strong>Demo Prep Script</strong>: Run <code>.\prepare_demo.ps1</code> from project root to auto-validate and seed the environment</li>
+</ul>
+<h3 id="architecture-documentation">Architecture Documentation<a class="headerlink" href="#architecture-documentation" title="Permanent link">#</a></h3>
+<ul>
+<li><a href="architecture/system_overview.html">System Overview</a> - High-level architecture and component interaction</li>
+<li><a href="architecture/module_dependencies.html">Module Dependencies</a> - Module relationships and dependency graph</li>
+<li><a href="architecture/rag_pipeline.html">RAG Pipeline</a> - Retrieval-Augmented Generation workflow</li>
+<li><a href="architecture/data_flow.html">Data Flow</a> - Data ingestion and processing pipeline</li>
+</ul>
+<h3 id="module-reference">Module Reference<a class="headerlink" href="#module-reference" title="Permanent link">#</a></h3>
+<p>Active backend modules in <code>modules/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ai_engine.py</code></td>
+<td>LLM orchestration, prompts, report generation, structured outputs</td>
+</tr>
+<tr>
+<td><code>rag_engine.py</code></td>
+<td>Qdrant-backed hybrid (dense+sparse) RAG retrieval, reranking, CRAG/HyDE</td>
+</tr>
+<tr>
+<td><code>inference_provider.py</code></td>
+<td>Pluggable backends: Ollama, vLLM, SGLang, llama.cpp, Atlas</td>
+</tr>
+<tr>
+<td><code>bridge.py</code></td>
+<td>Live feed aggregation (atomic writes) + optional CLIO dispatch</td>
+</tr>
+<tr>
+<td><code>clio_client.py</code></td>
+<td>CLIO API integration client</td>
+</tr>
+<tr>
+<td><code>compliance.py</code></td>
+<td>NIST/MITRE/CWE/CAPEC mapping engine</td>
+</tr>
+<tr>
+<td><code>config.py</code></td>
+<td>Central configuration manager (Pydantic Settings)</td>
+</tr>
+<tr>
+<td><code>cvss_calculator.py</code></td>
+<td>CVSS v3.1 &amp; v4.0 scoring</td>
+</tr>
+<tr>
+<td><code>error_handling.py</code></td>
+<td>Error utilities &amp; decorators</td>
+</tr>
+<tr>
+<td><code>file_monitor.py</code></td>
+<td>watchfiles-based directory monitoring</td>
+</tr>
+<tr>
+<td><code>kb_manager.py</code></td>
+<td>Knowledge Base document store (hybrid FTS5 + vector search)</td>
+</tr>
+<tr>
+<td><code>logger.py</code></td>
+<td>Structured logging infrastructure</td>
+</tr>
+<tr>
+<td><code>offline_ingestor.py</code></td>
+<td>ExploitDB offline integration</td>
+</tr>
+<tr>
+<td><code>parsers.py</code></td>
+<td>Nmap/Nessus/Burp/ZAP parsers</td>
+</tr>
+<tr>
+<td><code>schema.py</code></td>
+<td>DataFrame schema validation</td>
+</tr>
+<tr>
+<td><code>schemas.py</code></td>
+<td>Pydantic structured-output models</td>
+</tr>
+<tr>
+<td><code>session_manager.py</code></td>
+<td>Session persistence (anti-F5 logic)</td>
+</tr>
+<tr>
+<td><code>staging.py</code></td>
+<td>Secure temp-file staging for uploads</td>
+</tr>
+<tr>
+<td><code>embedding_cache.py</code> / <code>semantic_cache.py</code></td>
+<td>Caching layers for RAG performance</td>
+</tr>
+<tr>
+<td><code>utils.py</code></td>
+<td>Helper functions</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reserved / not active</strong> (see <code>CLAUDE.md</code> § "Reserved / Not Yet Active"): <code>exploit_runner.py</code>,
+<code>sim_war_room.py</code>, <code>integration_dispatcher.py</code>, <code>ghostwriter_client.py</code>, <code>vectr_client.py</code>,
+<code>redeye_exporter.py</code>, <code>action_logger.py</code> — these currently live only in <code>_archive/modules/</code>.</p>
+<p>Reporting subpackage in <code>modules/reporting/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>database.py</code></td>
+<td>SQLite operations, WAL mode, threading</td>
+</tr>
+<tr>
+<td><code>word_export.py</code></td>
+<td>DOCX generation</td>
+</tr>
+<tr>
+<td><code>pdf_export.py</code></td>
+<td>PDF generation (ReportLab)</td>
+</tr>
+<tr>
+<td><code>html_export.py</code></td>
+<td>HTML export (XSS-safe)</td>
+</tr>
+<tr>
+<td><code>dashboard.py</code></td>
+<td>Dashboard HTML generation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="contributing">Contributing<a class="headerlink" href="#contributing" title="Permanent link">#</a></h3>
+<ul>
+<li><a href="../CONTRIBUTING.html">CONTRIBUTING.md</a> - Development setup, coding standards, and workflow</li>
+</ul>
+<h3 id="additional-resources">Additional Resources<a class="headerlink" href="#additional-resources" title="Permanent link">#</a></h3>
+<ul>
+<li><a href="../README.html">README.md</a> - System manifest and deployment instructions</li>
+<li><a href="JUNIOR_ONBOARDING.html">JUNIOR_ONBOARDING.md</a> - <strong>Start Here</strong> if you are new to the codebase</li>
+<li><a href="../Purpose.html">Purpose.md</a> - Requirements and objectives</li>
+<li><a href="../TODO.html">TODO.md</a> - Development backlog (all tasks completed)</li>
+<li><a href="../CLAUDE.html">CLAUDE.md</a> - AI Assistant guide with complete codebase reference</li>
+</ul>
+<h2 id="quick-start">Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Setup</strong>: Follow <a href="../CONTRIBUTING.html">CONTRIBUTING.md</a> for development environment setup</li>
+<li><strong>Architecture</strong>: Review <a href="architecture/system_overview.html">System Overview</a> to understand the system</li>
+<li><strong>Development</strong>: Refer to coding standards in <a href="../CONTRIBUTING.html">CONTRIBUTING.md</a></li>
+<li><strong>Testing</strong>: Run <code>pytest tests/</code> to verify all 60+ test files (349 tests) pass</li>
+</ol>
+<h2 id="support">Support<a class="headerlink" href="#support" title="Permanent link">#</a></h2>
+<p>For questions or issues, refer to the project documentation or contact the development team.</p>
+<hr />
+<p><em>Last updated: 2026-06-02</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/index.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

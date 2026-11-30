@@ -1,0 +1,85 @@
+{
+  "scanResult": [
+    {
+      "targetHost": "10.0.0.15",
+      "port": "443",
+      "ip": "10.0.0.15/443",
+      "rDNS": "WEBSVR01.corp.local",
+      "serverBanner": "Apache/2.4.41 (Ubuntu)",
+      "headerResponse": "HTTP/1.1 200 OK",
+      "findings": [
+        {
+          "id": "BEAST",
+          "severity": "HIGH",
+          "finding": "VULNERABLE -- butass mitigation: TLS 1.2 or higher (which is present) mitigates the issue",
+          "cve": "CVE-2011-3389",
+          "cwe": "CWE-326"
+        },
+        {
+          "id": "POODLE_SSL",
+          "severity": "HIGH",
+          "finding": "VULNERABLE (SSLv3), uses SSLv3+CBC (check TLS_FALLBACK_SCSV)",
+          "cve": "CVE-2014-3566",
+          "cwe": "CWE-310"
+        },
+        {
+          "id": "SWEET32",
+          "severity": "MEDIUM",
+          "finding": "VULNERABLE, uses 64 bit block ciphers: DES-CBC3-SHA",
+          "cve": "CVE-2016-2183",
+          "cwe": "CWE-326"
+        },
+        {
+          "id": "RC4",
+          "severity": "MEDIUM",
+          "finding": "VULNERABLE (NOT ok): RC4-SHA RC4-MD5",
+          "cve": "CVE-2013-2566",
+          "cwe": "CWE-326"
+        },
+        {
+          "id": "cert_expirationStatus",
+          "severity": "CRITICAL",
+          "finding": "expired (2023-06-15 10:00 UTC)",
+          "cve": "",
+          "cwe": ""
+        },
+        {
+          "id": "cert_chain_of_trust",
+          "severity": "HIGH",
+          "finding": "NOT ok -- self-signed certificate",
+          "cve": "",
+          "cwe": ""
+        },
+        {
+          "id": "HSTS",
+          "severity": "LOW",
+          "finding": "not offered",
+          "cve": "",
+          "cwe": ""
+        },
+        {
+          "id": "weak_ciphers",
+          "severity": "MEDIUM",
+          "finding": "The following weak ciphers are offered: TLS_RSA_WITH_3DES_EDE_CBC_SHA, TLS_RSA_WITH_RC4_128_SHA",
+          "cve": "",
+          "cwe": "CWE-326"
+        },
+        {
+          "id": "SSLv3",
+          "severity": "HIGH",
+          "finding": "offered (NOT ok)",
+          "cve": "CVE-2014-3566",
+          "cwe": "CWE-310"
+        },
+        {
+          "id": "TLS1",
+          "severity": "LOW",
+          "finding": "offered (deprecated)",
+          "cve": "",
+          "cwe": ""
+        }
+      ]
+    }
+  ],
+  "scanTime": "2024-01-15T11:25:00Z"
+}

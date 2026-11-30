@@ -1,0 +1,130 @@
+# ==============================================================================
+# PROJECT ASCENSION - .gitignore
+# Repository hygiene & clean data boundaries
+# ==============================================================================
+
+# Python bytecode and execution caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# One-click launcher runtime: portable Python, packages, llama.cpp, caches, logs (Start.bat / start.sh)
+.runtime/
+
+# Offline bundle for air-gapped machines (~12 GB; built with --prepare-offline, never commit it)
+offline-bundle/
+
+# Local clone of the llama.cpp source tree (the launcher downloads a prebuilt binary instead)
+/llama.cpp/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Development tools and IDE metadata
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.tmp
+nul
+
+# Testing, typing & coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+pytest_*.log
+mypy_errors.txt
+mypy_output.txt
+python_files.txt
+latest.txt
+test_ascension.db
+MagicMock/
+
+# Benchmarks execution output
+.benchmarks/
+benchmarks/benchmark_results.json
+
+# Environment and secrets
+.env
+*.env.local
+
+# Runtime logs
+logs/
+*.log
+*.log.*
+!_archive/demo_data/*.log
+
+# Runtime databases and vector stores
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/qdrant_db/
+data/chroma_db/
+data/embedding_cache.db
+data/semantic_cache.db
+
+# Runtime sessions and volatile state
+data/session_state.json
+data/sessions/
+*.session
+data/live_feed.json
+
+# Uploaded and monitored runtime files
+data/monitored/*
+!data/monitored/.gitkeep
+data/updates/*
+!data/updates/.gitkeep
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Generated HTML dashboards & export artifacts
+data/*.html
+director-dashboard.html
+pentest-cycle-dashboard.html
+warroom-dashboard.html
+*.docx
+*.pdf
+!docs/*.pdf
+
+# AI Model weights and GGUF/binaries (air-gapped artifacts managed via manifest)
+models/
+data/models/
+*.gguf
+*.bin
+*.safetensors
+*.onnx
+
+# Wheelhouse offline packages
+wheelhouse/
+*.whl
+
+# Large demo media
+*.mp4
+*.mov
+*.avi
+*.mkv
+2026-06-09_Demo.mp4
+
+# Whitelist small static fixtures & pre-computed compliance definitions
+!data/prompts.json
+!data/remediation_times.json
+!data/seeded_scan_data.csv
+!data/compliance/
+!data/compliance/*.json
+!data/compliance/cache/compliance_embeddings.json
+!data/compliance/cache/cache_version.txt
+!demo_data/demo_nmap.xml
+!demo_data/demo_nessus.xml
+!demo_data/demo_burp.xml
+!demo_data/demo_zap.json

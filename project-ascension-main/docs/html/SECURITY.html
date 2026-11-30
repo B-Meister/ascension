@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Policy | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">SECURITY.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="security-policy">Security Policy<a class="headerlink" href="#security-policy" title="Permanent link">#</a></h1>
+<h2 id="supported-versions">Supported Versions<a class="headerlink" href="#supported-versions" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Supported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.3.x</td>
+<td>:white_check_mark:</td>
+</tr>
+<tr>
+<td>2.2.x</td>
+<td>:white_check_mark:</td>
+</tr>
+<tr>
+<td>&lt; 2.2</td>
+<td>:x:</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reporting-a-vulnerability">Reporting a Vulnerability<a class="headerlink" href="#reporting-a-vulnerability" title="Permanent link">#</a></h2>
+<p>We take the security of Project ASCENSION seriously. If you discover a security vulnerability, please follow these steps:</p>
+<ol>
+<li><strong>Do not open a public issue.</strong></li>
+<li>Report the vulnerability through your chain of command or directly to the ASCENSION development lead.</li>
+<li>Include a detailed description of the vulnerability and steps to reproduce.</li>
+</ol>
+<p>We will acknowledge your report within 48 hours and provide a timeline for remediation.</p>
+<h2 id="security-features">Security Features<a class="headerlink" href="#security-features" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Air-Gapped Operation</strong>: Designed to run without internet access on isolated networks.</li>
+<li><strong>Local AI</strong>: Uses local LLMs (Ternary Bonsai 27B via <code>llama-server</code>, or Ollama for alternative models) to prevent data leakage to external services.</li>
+<li><strong>Input Validation</strong>: Strict validation on all file inputs, database operations, and user-supplied content.</li>
+<li><strong>HTML Sanitization</strong>: All LLM-generated content is escaped before rendering in PDF/HTML exports.</li>
+<li><strong>Path Traversal Protection</strong>: File operations validate against directory traversal attacks.</li>
+<li><strong>Rate Limiting</strong>: Enforced limits on AI generation to prevent resource exhaustion.</li>
+<li><strong>Thread-Safe Database</strong>: SQLite WAL mode with retry decorators for concurrent multi-operator access.</li>
+<li><strong>Session Integrity</strong>: Atomic file writes with corruption recovery for session persistence.</li>
+</ul>
+</main>
+<footer class="page-footer">
+  Generated from <code>SECURITY.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>
