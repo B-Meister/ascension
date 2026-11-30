@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project ASCENSION | Live Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">PROJECT ASCENSION</span>
+      <span class="brand-sub">Live Console</span>
+    </div>
+    <div class="topbar-right">
+      <span id="model-badge" class="badge badge-muted">Model: checking...</span>
+      <span id="recording-badge" class="badge badge-muted">Idle</span>
+      <button id="btn-toggle-debug" class="btn btn-ghost" title="Toggle AI Debug panel">AI Debug</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel terminal-panel">
+      <div class="panel-header">
+        <h2>Terminal</h2>
+        <div class="panel-header-actions">
+          <label class="field-inline">
+            <span>Program</span>
+            <input id="input-program" type="text" placeholder="Program name" />
+          </label>
+          <label class="field-inline">
+            <span>Contract</span>
+            <input id="input-contract" type="text" placeholder="Contract ID" />
+          </label>
+          <button id="btn-record" class="btn btn-record">● Start Recording</button>
+        </div>
+      </div>
+
+      <div id="terminal-output" class="terminal-output" aria-live="polite"></div>
+
+      <form id="form-exec" class="terminal-input-row" autocomplete="off">
+        <span class="prompt-glyph">ascension$</span>
+        <input id="input-command" type="text" placeholder="Type a command and press Enter..." spellcheck="false" autocomplete="off" />
+        <button type="submit" class="btn btn-primary">Run</button>
+      </form>
+
+      <div class="recording-footer">
+        <span id="recording-summary" class="muted">No commands recorded yet.</span>
+        <div class="recording-footer-actions">
+          <label class="field-inline">
+            <span>Severity</span>
+            <select id="input-severity">
+              <option>Critical</option>
+              <option selected>High</option>
+              <option>Medium</option>
+              <option>Low</option>
+              <option>Info</option>
+            </select>
+          </label>
+          <button id="btn-generate-report" class="btn btn-accent" disabled>Generate Report</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel chat-panel">
+      <div class="panel-header">
+        <h2>Chat with the Local AI Model</h2>
+      </div>
+      <div id="chat-output" class="chat-output" aria-live="polite"></div>
+      <form id="form-chat" class="chat-input-row" autocomplete="off">
+        <input id="input-chat" type="text" placeholder="Ask the model anything..." spellcheck="false" />
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </aside>
+
+    <aside id="debug-panel" class="panel debug-panel hidden">
+      <div class="panel-header">
+        <h2>AI Debug</h2>
+        <div class="panel-header-actions">
+          <button id="btn-clear-debug" class="btn btn-ghost">Clear</button>
+        </div>
+      </div>
+      <div id="debug-events" class="debug-events"></div>
+      <form id="form-diagnose" class="debug-diagnose-row" autocomplete="off">
+        <textarea id="input-diagnose" placeholder="Paste an error or traceback to diagnose with AI..." rows="3"></textarea>
+        <button type="submit" class="btn btn-primary">Diagnose with AI</button>
+      </form>
+    </aside>
+  </main>
+
+  <div id="report-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="report-modal-title">Generated Report</h2>
+        <button id="btn-close-report" class="btn btn-ghost">Close</button>
+      </div>
+      <p id="report-modal-status" class="muted"></p>
+      <pre id="report-modal-body" class="report-body"></pre>
+      <div class="modal-footer">
+        <button id="btn-download-report" class="btn btn-accent">Download .md</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

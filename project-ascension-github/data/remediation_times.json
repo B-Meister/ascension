@@ -1,0 +1,349 @@
+{
+    "metadata": {
+        "version": "1.0.0",
+        "last_updated": "2025-12-04",
+        "description": "Remediation time estimates and skill requirements"
+    },
+    "data": {
+        "SQL Injection": {
+            "time": "4 hours",
+            "skill": "Senior Developer",
+            "details": "Requires parameterized queries and input validation review."
+        },
+        "Cross-site Scripting": {
+            "time": "2 hours",
+            "skill": "Frontend Developer",
+            "details": "Requires output encoding and CSP implementation."
+        },
+        "Broken Access Control": {
+            "time": "8 hours",
+            "skill": "System Architect",
+            "details": "Requires architectural review and RBAC implementation."
+        },
+        "Cryptographic Failures": {
+            "time": "3 hours",
+            "skill": "Security Engineer",
+            "details": "Requires updating libraries and configuration."
+        },
+        "Security Misconfiguration": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Requires configuration hardening."
+        },
+        "Vulnerable and Outdated Components": {
+            "time": "2 hours",
+            "skill": "DevOps Engineer",
+            "details": "Requires patching and dependency updates."
+        },
+        "Identification and Authentication Failures": {
+            "time": "6 hours",
+            "skill": "Senior Developer",
+            "details": "Requires MFA implementation or session management overhaul."
+        },
+        "Software and Data Integrity Failures": {
+            "time": "4 hours",
+            "skill": "DevOps Engineer",
+            "details": "Requires CI/CD pipeline security enhancements."
+        },
+        "Security Logging and Monitoring Failures": {
+            "time": "3 hours",
+            "skill": "SOC Analyst",
+            "details": "Requires SIEM integration and log tuning."
+        },
+        "Server-Side Request Forgery": {
+            "time": "5 hours",
+            "skill": "Senior Developer",
+            "details": "Requires network segmentation and input validation."
+        },
+        "Remote Code Execution": {
+            "time": "8 hours",
+            "skill": "Security Engineer",
+            "details": "Critical - requires immediate patching and forensic analysis."
+        },
+        "Command Injection": {
+            "time": "4 hours",
+            "skill": "Senior Developer",
+            "details": "Replace shell calls with API calls or strict validation."
+        },
+        "Insecure Deserialization": {
+            "time": "6 hours",
+            "skill": "Senior Developer",
+            "details": "Implement integrity checks or switch serialization format."
+        },
+        "XML External Entity": {
+            "time": "1 hour",
+            "skill": "Developer",
+            "details": "Disable external entity processing in XML parser."
+        },
+        "Path Traversal": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Requires input validation and canonicalization."
+        },
+        "Buffer Overflow": {
+            "time": "16 hours",
+            "skill": "Senior Security Engineer",
+            "details": "Requires code review, ASLR/DEP verification, and potential rewrite."
+        },
+        "Privilege Escalation": {
+            "time": "6 hours",
+            "skill": "System Administrator",
+            "details": "Requires permission audit and least privilege implementation."
+        },
+        "Weak Password Policy": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Update AD/IAM password policies."
+        },
+        "Missing HTTP Security Headers": {
+            "time": "1 hour",
+            "skill": "DevOps Engineer",
+            "details": "Configure web server headers (HSTS, X-Frame, etc.)."
+        },
+        "Open Redirect": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Validate redirect targets against allowlist."
+        },
+        "Clickjacking": {
+            "time": "1 hour",
+            "skill": "Frontend Developer",
+            "details": "Implement X-Frame-Options or CSP frame-ancestors."
+        },
+        "Session Fixation": {
+            "time": "3 hours",
+            "skill": "Senior Developer",
+            "details": "Regenerate session ID on login."
+        },
+        "Information Disclosure": {
+            "time": "1 hour",
+            "skill": "Developer",
+            "details": "Requires error handling review and verbose output removal."
+        },
+        "Denial of Service": {
+            "time": "4 hours",
+            "skill": "DevOps Engineer",
+            "details": "Requires rate limiting and resource management."
+        },
+        "Authentication Bypass": {
+            "time": "8 hours",
+            "skill": "Senior Developer",
+            "details": "Requires authentication logic review and testing."
+        },
+        "CSRF": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Requires anti-CSRF tokens and SameSite cookies."
+        },
+        "LDAP Injection": {
+            "time": "3 hours",
+            "skill": "Developer",
+            "details": "Requires input sanitization and parameterized LDAP queries."
+        },
+        "Weak Password": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Requires password policy enforcement."
+        },
+        "Default Credentials": {
+            "time": "0.5 hours",
+            "skill": "SysAdmin",
+            "details": "Requires immediate credential change."
+        },
+        "SSL/TLS": {
+            "time": "2 hours",
+            "skill": "SysAdmin",
+            "details": "Requires certificate update and cipher suite hardening."
+        },
+        "Certificate": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Requires certificate renewal or replacement."
+        },
+        "SMB": {
+            "time": "2 hours",
+            "skill": "SysAdmin",
+            "details": "Requires SMB signing enforcement and version upgrade."
+        },
+        "EternalBlue": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Critical - requires MS17-010 patch immediately."
+        },
+        "Log4Shell": {
+            "time": "4 hours",
+            "skill": "DevOps Engineer",
+            "details": "Critical - requires Log4j upgrade to 2.17+ or mitigation."
+        },
+        "Heartbleed": {
+            "time": "2 hours",
+            "skill": "SysAdmin",
+            "details": "Requires OpenSSL upgrade and certificate reissue."
+        },
+        "ShellShock": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Requires Bash upgrade."
+        },
+        "BlueKeep": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Requires Windows patching or NLA enforcement."
+        },
+        "Unencrypted Sensitive Data": {
+            "time": "4 hours",
+            "skill": "Security Engineer",
+            "details": "Implement encryption at rest (AES-256)."
+        },
+        "Insufficient Logging": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Add logging hooks for critical security events."
+        },
+        "Race Condition": {
+            "time": "8 hours",
+            "skill": "Senior Developer",
+            "details": "Implement proper locking or atomic operations."
+        },
+        "Format String Vulnerability": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Fix format string parameters."
+        },
+        "Integer Overflow": {
+            "time": "3 hours",
+            "skill": "Developer",
+            "details": "Add bounds checking."
+        },
+        "Use After Free": {
+            "time": "8 hours",
+            "skill": "Senior Developer",
+            "details": "Fix memory management logic."
+        },
+        "Memory Leak": {
+            "time": "4 hours",
+            "skill": "Developer",
+            "details": "Profile and fix memory usage."
+        },
+        "Improper Error Handling": {
+            "time": "1 hour",
+            "skill": "Developer",
+            "details": "Implement generic error pages."
+        },
+        "Missing MFA": {
+            "time": "16 hours",
+            "skill": "System Architect",
+            "details": "Integrate MFA provider (Duo, Okta, etc.)."
+        },
+        "Weak SSL/TLS Configuration": {
+            "time": "1 hour",
+            "skill": "DevOps Engineer",
+            "details": "Disable SSLv3/TLS1.0, enable strong ciphers."
+        },
+        "Subdomain Takeover": {
+            "time": "1 hour",
+            "skill": "DevOps Engineer",
+            "details": "Remove dangling DNS records."
+        },
+        "CORS Misconfiguration": {
+            "time": "1 hour",
+            "skill": "Developer",
+            "details": "Restrict Access-Control-Allow-Origin."
+        },
+        "JWT Weakness": {
+            "time": "3 hours",
+            "skill": "Security Engineer",
+            "details": "Enforce strong signing algorithms (RS256)."
+        },
+        "Hardcoded Secrets": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Move secrets to env vars or vault."
+        },
+        "Insecure Direct Object Reference (IDOR)": {
+            "time": "4 hours",
+            "skill": "Senior Developer",
+            "details": "Implement ownership checks on object access."
+        },
+        "Mass Assignment": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Use DTOs or allowlists for binding."
+        },
+        "Host Header Injection": {
+            "time": "2 hours",
+            "skill": "DevOps Engineer",
+            "details": "Validate Host header or use fixed value."
+        },
+        "SMTP Injection": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Sanitize email headers."
+        },
+        "XPath Injection": {
+            "time": "3 hours",
+            "skill": "Developer",
+            "details": "Use parameterized XPath queries."
+        },
+        "Template Injection (SSTI)": {
+            "time": "3 hours",
+            "skill": "Senior Developer",
+            "details": "Sandboxing or input validation."
+        },
+        "Prototype Pollution": {
+            "time": "4 hours",
+            "skill": "Senior Developer",
+            "details": "Freeze prototypes or validate JSON merge."
+        },
+        "DOM XSS": {
+            "time": "3 hours",
+            "skill": "Frontend Developer",
+            "details": "Use safe sinks (textContent vs innerHTML)."
+        },
+        "Reflected XSS": {
+            "time": "2 hours",
+            "skill": "Developer",
+            "details": "Context-aware output encoding."
+        },
+        "Stored XSS": {
+            "time": "3 hours",
+            "skill": "Developer",
+            "details": "Sanitize input and encode output."
+        },
+        "Directory Listing Enabled": {
+            "time": "0.5 hours",
+            "skill": "SysAdmin",
+            "details": "Disable directory browsing in web server."
+        },
+        "Backup Files Exposed": {
+            "time": "0.5 hours",
+            "skill": "SysAdmin",
+            "details": "Remove backup files from webroot."
+        },
+        "Source Code Disclosure": {
+            "time": "1 hour",
+            "skill": "SysAdmin",
+            "details": "Configure server to deny access to .git/.svn."
+        },
+        "SSRF": {
+            "time": "5 hours",
+            "skill": "Senior Developer",
+            "details": "Requires network segmentation, egress filtering, and strict URL allowlisting."
+        },
+        "RCE": {
+            "time": "8 hours",
+            "skill": "Security Engineer",
+            "details": "Critical - requires immediate emergency patching, process isolation, and forensic analysis."
+        },
+        "XSS": {
+            "time": "2 hours",
+            "skill": "Frontend Developer",
+            "details": "Requires context-aware output encoding, Content Security Policy (CSP), and input sanitization."
+        },
+        "XXE": {
+            "time": "1 hour",
+            "skill": "Developer",
+            "details": "Disable external entity processing (DTD) and entity resolution in XML parsers."
+        }
+    }
+}

@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ternary Bonsai 27B — GGUF | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">Ternary/README.md</span>
+</header>
+<main class="markdown-body">
+<hr />
+<p>license: apache-2.0
+library_name: llama.cpp
+pipeline_tag: text-generation
+tags:
+- conversational
+- ternary
+- 2-bit
+- gguf
+- llama-cpp
+- cuda
+- metal
+- on-device
+- hybrid-attention
+- prismml
+- bonsai
+base_model:
+- Qwen/Qwen3.6-27B</p>
+<hr />
+<p align="center">
+  <img src="./assets/bonsai-logo.svg" width="280" alt="Bonsai">
+</p>
+
+<p align="center">
+  <a href="https://prismml.com"><b>Prism ML Website</b></a> &nbsp;|&nbsp;
+  <a href="https://github.com/PrismML-Eng/Bonsai-demo"><b>Whitepaper</b></a> &nbsp;|&nbsp;
+  <a href="https://github.com/PrismML-Eng/Bonsai-demo"><b>Demo &amp; Examples</b></a> &nbsp;|&nbsp;
+  <a href="https://discord.gg/prismml"><b>Discord</b></a>
+</p>
+
+<h1 id="ternary-bonsai-27b-gguf">Ternary Bonsai 27B — GGUF<a class="headerlink" href="#ternary-bonsai-27b-gguf" title="Permanent link">#</a></h1>
+<p>Full 27B-class reasoning in ternary transformer weights, for llama.cpp (CUDA, Metal, CPU)</p>
+<blockquote>
+<p><strong>\~9.4x</strong> smaller than FP16 (ideal) | <strong>95%</strong> of FP16 intelligence retained | <strong>\~26 tok/s</strong> on an Apple M5 Pro laptop</p>
+</blockquote>
+<h2 id="highlights">Highlights<a class="headerlink" href="#highlights" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>\~7.2 GB</strong> deployed footprint (down from \~54 GB FP16) — full 27B-class reasoning on a standard laptop or a single GPU</li>
+<li><strong>95% of FP16 intelligence retained</strong>: 80.49 average across 15 thinking-mode benchmarks — a <em>higher</em> score than the conventional IQ2_XXS build (72.73) at less than two-thirds of its footprint</li>
+<li><strong>Retains thinking, reasoning, and agentic behavior</strong> deep in the sub-4-bit regime, where conventional low-bit representations collapse: math within two points of full precision (93.40), coding at 85.96, agentic tool use at 74.01</li>
+<li><strong>End-to-end ternary language weights</strong> across embeddings, attention projections, MLP projections, and LM head, at a <em>true</em> 1.71 bits per weight — no high-precision escape hatches behind a low-bit label; the vision tower ships in compact 4-bit HQQ</li>
+<li><strong>262K-token context</strong> on-device, kept practical by the Qwen3.6-27B hybrid-attention backbone (\~75% linear attention) and 4-bit KV-cache quantization</li>
+<li><strong>GGUF Q2_0_g128</strong> format with custom 2-bit hybrid-attention kernels for llama.cpp (CUDA, Metal) — packed weights are consumed directly, never expanded back to FP16</li>
+<li><strong>Ships with a DSpark speculative-decoding drafter layer</strong> trained against the Bonsai 27B target — a lossless <strong>1.34x</strong> decode speedup on the CUDA serving path</li>
+<li><strong>MLX companion</strong>: also available as <a href="https://huggingface.co/prism-ml/Ternary-Bonsai-27B-mlx-2bit">Ternary-Bonsai-27B-mlx-2bit</a> for native Apple Silicon inference</li>
+<li><strong>1-bit companion</strong>: the phone-class operating point (\~3.9 GB) that fits an iPhone 17 Pro Max, published in GGUF as <a href="https://huggingface.co/prism-ml/Bonsai-27B-gguf">Bonsai-27B-gguf</a></li>
+</ul>
+<h2 id="resources">Resources<a class="headerlink" href="#resources" title="Permanent link">#</a></h2>
+<ul>
+<li><strong><a href="https://github.com/PrismML-Eng/Bonsai-demo/blob/main/bonsai-27b-whitepaper.pdf">Whitepaper</a></strong> — full methodology, benchmarks, and measurement notes</li>
+<li><strong><a href="https://github.com/PrismML-Eng/Bonsai-demo">Demo &amp; examples</a></strong> — serving, benchmarking, and integrating Bonsai</li>
+<li><strong>Low-bit kernels</strong>: <a href="https://github.com/PrismML-Eng/llama.cpp">llama.cpp fork</a> (CUDA + Metal) · <a href="https://github.com/PrismML-Eng/mlx">MLX fork</a> (Apple Silicon) · <a href="https://github.com/PrismML-Eng/mlx-swift">mlx-swift fork</a> (iOS/macOS)</li>
+<li><strong><a href="https://discord.gg/prismml">Discord</a></strong> — join the community for support, discussion, and updates</li>
+</ul>
+<h2 id="model-overview">Model Overview<a class="headerlink" href="#model-overview" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Item</th>
+<th style="text-align: left;">Specification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Base model</td>
+<td style="text-align: left;">Derived from Qwen3.6-27B, a 27B hybrid-attention causal language model (architecture unchanged)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Parameters</td>
+<td style="text-align: left;">\~27.3B ternary language weights (\~24.8B backbone across 64 blocks + \~2.5B embedding/LM head) + \~0.46B vision tower (27 blocks)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Architecture</td>
+<td style="text-align: left;">Hybrid attention (\~75% linear / \~25% full attention), SwiGLU MLP, RoPE, RMSNorm</td>
+</tr>
+<tr>
+<td style="text-align: left;">Context length</td>
+<td style="text-align: left;">262K tokens (full-context capable on-device, enabled by the predominantly linear-attention backbone)</td>
+</tr>
+<tr>
+<td style="text-align: left;">KV cache</td>
+<td style="text-align: left;">Near-lossless 4-bit KV quantization; the hybrid backbone grows a full-attention cache on only 16 of 64 layers (\~4.3 GB at the full 262K window)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Weight format</td>
+<td style="text-align: left;">GGUF Q2_0_g128: {−1, 0, +1} weights in 2-bit slots with FP16 group-wise scaling</td>
+</tr>
+<tr>
+<td style="text-align: left;">Low-bit coverage</td>
+<td style="text-align: left;">Embeddings, attention projections, MLP projections, LM head</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vision tower</td>
+<td style="text-align: left;">HQQ 4-bit; optional \~0.63 GB mmproj pack (Q8_0 container), loaded only for image input</td>
+</tr>
+<tr>
+<td style="text-align: left;">Deployed size</td>
+<td style="text-align: left;"><strong>\~7.2 GB</strong> (5.9 GB ideal at 1.71 bits/weight; see below)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Acceleration</td>
+<td style="text-align: left;">DSpark speculative-decoding drafter layer provided</td>
+</tr>
+<tr>
+<td style="text-align: left;">Backends</td>
+<td style="text-align: left;">llama.cpp (CUDA, Metal, CPU)</td>
+</tr>
+<tr>
+<td style="text-align: left;">License</td>
+<td style="text-align: left;">Apache 2.0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="weight-representation-q2_0_g128">Weight Representation: Q2_0_g128<a class="headerlink" href="#weight-representation-q2_0_g128" title="Permanent link">#</a></h2>
+<p>Each weight takes a value from {−1, 0, +1}, with one shared FP16 scale factor for every group of 128 weights. A ternary value carries log₂3 ≈ 1.585 bits of information, so the effective storage cost is <strong>\~1.71 bits/weight</strong> (ternary code + 16-bit scale amortized over 128 weights) — an idealized \~9.4x reduction vs FP16.</p>
+<p>Relative to the binary format, the extra zero state gives a more expressive weight alphabet and recovers more of the full-precision model's behavior, which makes ternary the <strong>quality-oriented operating point</strong> of the Bonsai 27B family.</p>
+<h3 id="memory-requirement">Memory Requirement<a class="headerlink" href="#memory-requirement" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Format</th>
+<th style="text-align: right;">True bits/weight</th>
+<th style="text-align: right;">Ideal size</th>
+<th style="text-align: right;">Deployed size</th>
+<th style="text-align: right;">Reduction (ideal)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">FP16 (baseline)</td>
+<td style="text-align: right;">16.0</td>
+<td style="text-align: right;">\~54 GB</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">1.0x</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>GGUF Q2_0_g128</strong></td>
+<td style="text-align: right;"><strong>1.71</strong></td>
+<td style="text-align: right;"><strong>5.9 GB</strong></td>
+<td style="text-align: right;"><strong>\~7.2 GB</strong></td>
+<td style="text-align: right;"><strong>\~9.4x</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Today's kernels store each ternary value in a 2-bit slot (2.125 bits/weight deployed), so the deployed footprint sits above the representation's information-theoretic minimum until native ternary kernels close the gap. The deployed figure describes the language model alone — the only component that must stay resident for text inference; a negligible tail of normalization and scale parameters remains in higher precision.</p>
+<p>Unlike conventional low-bit builds — whose advertised labels understate their true average bit-width (a widely-used "2-bit" build of Qwen3.6-27B is really 2.8 bits/weight at 9.4 GB) — the Bonsai representation carries a bit-width that matches its name.</p>
+<h3 id="shipped-components">Shipped Components<a class="headerlink" href="#shipped-components" title="Permanent link">#</a></h3>
+<p>Two optional components ship alongside the language model (on-disk sizes):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Component</th>
+<th style="text-align: left;">Pack</th>
+<th style="text-align: right;">Size</th>
+<th style="text-align: left;">Residency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Language model</td>
+<td style="text-align: left;">2-bit g128 slots (Q2_0)</td>
+<td style="text-align: right;">7.17 GB</td>
+<td style="text-align: left;">resident</td>
+</tr>
+<tr>
+<td style="text-align: left;">DSpark drafter</td>
+<td style="text-align: left;">Q4_1 (default)</td>
+<td style="text-align: right;">1.95 GB</td>
+<td style="text-align: left;">optional — speculative decoding</td>
+</tr>
+<tr>
+<td style="text-align: left;">DSpark drafter</td>
+<td style="text-align: left;">bf16 (reference)</td>
+<td style="text-align: right;">7.29 GB</td>
+<td style="text-align: left;">optional</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vision tower</td>
+<td style="text-align: left;">mmproj HQQ 4-bit (Q8_0 container)</td>
+<td style="text-align: right;">0.63 GB</td>
+<td style="text-align: left;">optional — multimodal input only</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vision tower</td>
+<td style="text-align: left;">mmproj BF16 (reference)</td>
+<td style="text-align: right;">0.93 GB</td>
+<td style="text-align: left;">optional</td>
+</tr>
+</tbody>
+</table>
+<p>The vision tower is usually offloaded: it sits outside the accelerator's resident budget and is loaded only when an image actually arrives, so text-only serving never pays for it. A group-64 ternary pack (7.59 GB) is also published, matching the 64-value-group Q2_0 packing in llama.cpp — the same native g128 representation with each scale repeated per 64-value block.</p>
+<h3 id="peak-memory-at-context">Peak Memory at Context<a class="headerlink" href="#peak-memory-at-context" title="Permanent link">#</a></h3>
+<p>What a device must actually accommodate is <em>peak</em> memory — weights plus KV cache plus activations and runtime buffers (\~1.3 GB across backends). Measured, language model only, no KV-cache compression (sizes in decimal GB; the Q4_K_XL row is derived from its weight footprint plus the same measured cache-and-overhead build-up, all other rows directly measured):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Build</th>
+<th style="text-align: right;">Weights</th>
+<th style="text-align: right;">4K ctx</th>
+<th style="text-align: right;">10K ctx</th>
+<th style="text-align: right;">100K ctx</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Ternary Bonsai (llama.cpp Q2_0)</strong></td>
+<td style="text-align: right;">7.15</td>
+<td style="text-align: right;">8.4</td>
+<td style="text-align: right;">8.7</td>
+<td style="text-align: right;">14.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.6-27B "4-bit" (Q4_K_XL)</td>
+<td style="text-align: right;">17.6</td>
+<td style="text-align: right;">19.2</td>
+<td style="text-align: right;">19.6</td>
+<td style="text-align: right;">25.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">27B 16-bit (GGUF bf16)</td>
+<td style="text-align: right;">51.25</td>
+<td style="text-align: right;">52.6</td>
+<td style="text-align: right;">53.3</td>
+<td style="text-align: right;">59.3</td>
+</tr>
+</tbody>
+</table>
+<p>The ternary build holds a <strong>100K-token context at 14.7 GB without any KV-cache compression</strong> — a budget that fits mainstream laptops outright; the conventional Q4_K_XL build needs \~25.6 GB before the first long document is loaded. These peaks are the conservative case, with the cache left at FP16. Enabling the 4-bit KV cache shrinks the context-dependent term \~4x: the 100K peak drops to \~10.1 GB, and the full 262K window fits in \~12.8 GB peak.</p>
+<h2 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">#</a></h2>
+<h3 id="generation-parameters">Generation Parameters<a class="headerlink" href="#generation-parameters" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Suggested</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Temperature</td>
+<td style="text-align: left;">0.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Top-p</td>
+<td style="text-align: left;">0.95</td>
+</tr>
+<tr>
+<td style="text-align: left;">Top-k</td>
+<td style="text-align: left;">20</td>
+</tr>
+</tbody>
+</table>
+<p>These are the settings used for all reported benchmark results (thinking mode).</p>
+<h3 id="system-prompt">System Prompt<a class="headerlink" href="#system-prompt" title="Permanent link">#</a></h3>
+<p>You can use a simple system prompt such as:</p>
+<div class="codehilite"><pre><span></span><code>You are a helpful assistant
+</code></pre></div>
+
+<h2 id="quickstart">Quickstart<a class="headerlink" href="#quickstart" title="Permanent link">#</a></h2>
+<h3 id="llamacpp-cuda">llama.cpp (CUDA)<a class="headerlink" href="#llamacpp-cuda" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Clone the PrismML fork of llama.cpp (includes the Q2_0_g128 hybrid-attention kernels)</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/PrismML-Eng/llama.cpp
+<span class="nb">cd</span><span class="w"> </span>llama.cpp
+
+<span class="c1"># Build with CUDA support</span>
+cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DGGML_CUDA<span class="o">=</span>ON<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>-j
+
+<span class="c1"># Download the 2-bit GGUF weights</span>
+<span class="c1"># (PQ2_0 = the group-128 pack this fork's kernels expect. For an upstream</span>
+<span class="c1">#  llama.cpp build, use Ternary-Bonsai-27B-Q2_g64.gguf instead.)</span>
+hf<span class="w"> </span>download<span class="w"> </span>prism-ml/Ternary-Bonsai-27B-gguf<span class="w"> </span>Ternary-Bonsai-27B-PQ2_0.gguf<span class="w"> </span>--local-dir<span class="w"> </span>.
+
+<span class="c1"># Run inference</span>
+./build/bin/llama-cli<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-m<span class="w"> </span>Ternary-Bonsai-27B-PQ2_0.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-p<span class="w"> </span><span class="s2">"Explain quantum computing in simple terms."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-n<span class="w"> </span><span class="m">256</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--temp<span class="w"> </span><span class="m">0</span>.7<span class="w"> </span>--top-p<span class="w"> </span><span class="m">0</span>.95<span class="w"> </span>--top-k<span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-ngl<span class="w"> </span><span class="m">99</span>
+</code></pre></div>
+
+<h3 id="llamacpp-metal-macos">llama.cpp (Metal / macOS)<a class="headerlink" href="#llamacpp-metal-macos" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Build with Metal support (default on macOS)</span>
+cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>-j
+
+<span class="c1"># Run inference</span>
+./build/bin/llama-cli<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-m<span class="w"> </span>Ternary-Bonsai-27B-PQ2_0.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-p<span class="w"> </span><span class="s2">"Explain quantum computing in simple terms."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-n<span class="w"> </span><span class="m">256</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--temp<span class="w"> </span><span class="m">0</span>.7<span class="w"> </span>--top-p<span class="w"> </span><span class="m">0</span>.95<span class="w"> </span>--top-k<span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-ngl<span class="w"> </span><span class="m">99</span>
+</code></pre></div>
+
+<h3 id="llamacpp-server">llama.cpp Server<a class="headerlink" href="#llamacpp-server" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code>./build/bin/llama-server<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-m<span class="w"> </span>Ternary-Bonsai-27B-PQ2_0.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>-ngl<span class="w"> </span><span class="m">99</span>
+</code></pre></div>
+
+<p>Open the web UI at <a href="http://127.0.0.1:8080">http://127.0.0.1:8080</a>, or see our <a href="https://github.com/PrismML-Eng/llama.cpp">llama.cpp fork</a> for more examples.</p>
+<blockquote>
+<p><strong>Deploying to a phone?</strong> The ternary build (\~7.2 GB) exceeds the \~6 GB per-app iOS memory budget and is laptop/GPU-only. Use the 1-bit companion (\~3.9 GB), which fits an iPhone 17 Pro Max via <a href="https://huggingface.co/prism-ml/Bonsai-27B-mlx-1bit">MLX Swift</a>.</p>
+</blockquote>
+<h2 id="cross-platform-throughput">Cross-Platform Throughput<a class="headerlink" href="#cross-platform-throughput" title="Permanent link">#</a></h2>
+<p><code>tg128</code> is token-generation throughput over 128 generated tokens (the memory-bandwidth-bound, interactive phase); <code>pp512</code> is prompt-processing throughput over 512 input tokens (the compute-bound phase). Both in tokens/s, measured with <code>llama-bench</code> on this GGUF pack (custom low-bit kernels).</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Platform</th>
+<th style="text-align: right;">Footprint</th>
+<th style="text-align: right;">TG128 (tok/s)</th>
+<th style="text-align: right;">PP512 (tok/s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Laptop (Apple M5 Max, Metal)</td>
+<td style="text-align: right;">7.2 GB</td>
+<td style="text-align: right;">44.0</td>
+<td style="text-align: right;">830</td>
+</tr>
+<tr>
+<td style="text-align: left;">Laptop (Apple M5 Pro, Metal)</td>
+<td style="text-align: right;">7.2 GB</td>
+<td style="text-align: right;">26.2</td>
+<td style="text-align: right;">393</td>
+</tr>
+<tr>
+<td style="text-align: left;">Laptop (Apple M4 Pro, Metal)</td>
+<td style="text-align: right;">7.2 GB</td>
+<td style="text-align: right;">18.0</td>
+<td style="text-align: right;">125</td>
+</tr>
+<tr>
+<td style="text-align: left;">Single GPU (H100, CUDA)</td>
+<td style="text-align: right;">7.2 GB</td>
+<td style="text-align: right;">98.0</td>
+<td style="text-align: right;">2596</td>
+</tr>
+</tbody>
+</table>
+<p>On the laptop, the FP16 baseline (\~54 GB) and even conventional "4-bit" builds (17.6 GB) do not fit at all — the meaningful statement is not a speedup ratio but that a 27B model runs interactively on an everyday laptop. The measured decode streams \~186 GB/s of weights on the M5 Pro, confirming the memory-bandwidth-dominated profile that the low-bit representation is built to exploit. The H100 row is the exception that proves the rule: at batch size 1 a datacenter GPU is limited by kernel-launch and synchronization latency rather than weight bandwidth, so the ternary and binary variants converge there (98 vs 104.8 tok/s) despite their \~1.9x difference in bytes per step.</p>
+<h2 id="speculative-decoding-dspark">Speculative Decoding: DSpark<a class="headerlink" href="#speculative-decoding-dspark" title="Permanent link">#</a></h2>
+<p>Ternary Bonsai 27B ships with a <strong>DSpark</strong> drafter layer trained against the low-bit target — a semi-autoregressive drafter with confidence-scheduled verification. Speculative decoding is lossless: verification preserves the target distribution exactly, so accepted tokens are indistinguishable from ordinary generation.</p>
+<p>The drafter is a compact <strong>six-layer block-parallel transformer</strong> conditioned on hidden states tapped from five evenly spaced layers of the target; its drafter-unique weights add roughly <strong>0.5 GB at serving precision</strong> (embeddings and output head are shared with the resident target). It follows the DSpark recipe with a diffusion-flavored block-denoising objective, survival-probability-weighted distillation, per-source-normalized hidden-state taps, and a draft block size chosen from a measured verify-cost model of the serving stack. The drafter ships 4-bit quantized — the \~1.95 GB Q4_1 pack is the default; it drafts faster than the bf16 reference at essentially unchanged draft quality, and because verification preserves the target distribution exactly, drafter precision affects only speed, never output quality.</p>
+<p>On the CUDA serving path the drafter is a measured net win — an accepted length of τ ≈ 3.7 at draft depth k = 4 turns into a <strong>1.34x</strong> end-to-end decode speedup on H100 (98 → 131.8 tok/s). On Apple Silicon the batch-1 verification pass does not yet amortize, so the drafter layer is not enabled by default on-device.</p>
+<h2 id="benchmarks">Benchmarks<a class="headerlink" href="#benchmarks" title="Permanent link">#</a></h2>
+<p>Evaluated with EvalScope + vLLM on NVIDIA H100 under identical infrastructure, decoding, and scoring, in <strong>thinking mode</strong> — where the model's full reasoning is exercised and the sub-4-bit collapse of conventional methods is most visible. 15 benchmarks across six skill categories. For cross-family context the table also includes Gemma-4-31B, a model of the same capability tier, with its conventional low-bit builds — the collapse below 4 bits is a property of the methods, not of one base model. Bit-widths are true averages; "vs FP16" is relative to the Qwen3.6-27B FP16 reference.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Variant</th>
+<th style="text-align: right;">True bpw</th>
+<th style="text-align: right;">Footprint</th>
+<th style="text-align: right;">Thinking avg</th>
+<th style="text-align: right;">vs FP16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Qwen3.6-27B FP16</td>
+<td style="text-align: right;">16.0</td>
+<td style="text-align: right;">54 GB</td>
+<td style="text-align: right;">85.07</td>
+<td style="text-align: right;">100%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.6-27B Q4_K_XL ("4-bit")</td>
+<td style="text-align: right;">5.2</td>
+<td style="text-align: right;">17.6 GB</td>
+<td style="text-align: right;">84.99</td>
+<td style="text-align: right;">99.9%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.6-27B IQ2_XXS ("2-bit")</td>
+<td style="text-align: right;">2.8</td>
+<td style="text-align: right;">9.4 GB</td>
+<td style="text-align: right;">72.73</td>
+<td style="text-align: right;">85.5%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gemma-4-31B FP16</td>
+<td style="text-align: right;">16.0</td>
+<td style="text-align: right;">61.5 GB</td>
+<td style="text-align: right;">84.58</td>
+<td style="text-align: right;">99.4%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gemma-4-31B QAT ("4-bit")</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">23.3 GB</td>
+<td style="text-align: right;">83.41</td>
+<td style="text-align: right;">98.0%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gemma-4-31B Q2_K_XL ("2-bit")</td>
+<td style="text-align: right;">3.0</td>
+<td style="text-align: right;">11.8 GB</td>
+<td style="text-align: right;">73.31</td>
+<td style="text-align: right;">86.2%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Ternary Bonsai 27B</strong></td>
+<td style="text-align: right;"><strong>1.71</strong></td>
+<td style="text-align: right;"><strong>5.9 GB</strong></td>
+<td style="text-align: right;"><strong>80.49</strong></td>
+<td style="text-align: right;"><strong>94.6%</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">1-bit Bonsai 27B</td>
+<td style="text-align: right;">1.125</td>
+<td style="text-align: right;">3.9 GB</td>
+<td style="text-align: right;">76.11</td>
+<td style="text-align: right;">89.5%</td>
+</tr>
+</tbody>
+</table>
+<p>At 5.9 GB, Ternary Bonsai 27B outscores both sub-4-bit conventional builds by more than seven points at one-half to two-thirds of their size.</p>
+<p>The aggregate gap also understates <em>how</em> the conventional builds fail: their degradation is selective, concentrated on the benchmarks that demand sustained chains of reasoning. IQ2_XXS falls to 57.5 on AIME26 and 56.4 on LiveCodeBench while still scoring 88.93 on MMLU-Redux — which is why casual testing misses the collapse. Ternary Bonsai holds exactly these benchmarks, keeping AIME at 87.5–90.8 and LiveCodeBench at 82.8.</p>
+<h3 id="by-skill-category">By Skill Category<a class="headerlink" href="#by-skill-category" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Category</th>
+<th style="text-align: left;">Benchmarks</th>
+<th style="text-align: right;">FP16</th>
+<th style="text-align: right;">Ternary 27B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Knowledge &amp; reasoning</td>
+<td style="text-align: left;">MMLU-Redux, MuSR</td>
+<td style="text-align: right;">83.15</td>
+<td style="text-align: right;">76.96</td>
+</tr>
+<tr>
+<td style="text-align: left;">Math</td>
+<td style="text-align: left;">GSM8K, MATH-500, AIME25, AIME26</td>
+<td style="text-align: right;">95.33</td>
+<td style="text-align: right;">93.40</td>
+</tr>
+<tr>
+<td style="text-align: left;">Coding</td>
+<td style="text-align: left;">HumanEval+, MBPP+, LiveCodeBench</td>
+<td style="text-align: right;">88.74</td>
+<td style="text-align: right;">85.96</td>
+</tr>
+<tr>
+<td style="text-align: left;">Instruction following</td>
+<td style="text-align: left;">IFEval, IFBench</td>
+<td style="text-align: right;">78.47</td>
+<td style="text-align: right;">71.77</td>
+</tr>
+<tr>
+<td style="text-align: left;">Agentic / tool calling</td>
+<td style="text-align: left;">BFCL v3, τ²-Bench</td>
+<td style="text-align: right;">80.00</td>
+<td style="text-align: right;">74.01</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vision</td>
+<td style="text-align: left;">MMMU-Pro, OCR Bench v2</td>
+<td style="text-align: right;">72.61</td>
+<td style="text-align: right;">65.19</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Overall (15)</strong></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"><strong>85.07</strong></td>
+<td style="text-align: right;"><strong>80.49</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The reasoning backbone comes through intact: math stays within two points of full precision (93.40), coding at 85.96, and the ternary model spends its extra footprint to hold the most demanding categories — agentic tool use at 74.01 and vision at 65.19 — the behaviors that conventional sub-4-bit representations lose first.</p>
+<h3 id="full-per-benchmark-results">Full Per-Benchmark Results<a class="headerlink" href="#full-per-benchmark-results" title="Permanent link">#</a></h3>
+<details>
+<summary>Expand full per-benchmark results (thinking mode)</summary>
+
+| Benchmark              | FP16  | Ternary 27B |
+| :--------------------- | ----: | ----------: |
+| MMLU-Redux             | 93.42 | 88.05       |
+| MuSR                   | 72.88 | 65.87       |
+| GSM8K                  | 95.30 | 96.06       |
+| MATH-500               | 99.40 | 99.20       |
+| AIME25                 | 93.29 | 90.84       |
+| AIME26                 | 93.33 | 87.50       |
+| HumanEval+             | 95.12 | 93.90       |
+| MBPP+                  | 83.33 | 81.22       |
+| LiveCodeBench          | 87.77 | 82.75       |
+| IFEval                 | 88.91 | 85.03       |
+| IFBench (prompt-loose) | 68.03 | 58.50       |
+| BFCL v3                | 77.10 | 74.41       |
+| τ²-Bench               | 82.90 | 73.61       |
+| MMMU-Pro               | 79.94 | 68.96       |
+| OCR Bench v2           | 65.28 | 61.42       |
+| **Average (15)**       | **85.07** | **80.49** |
+
+</details>
+
+<h2 id="intelligence-density">Intelligence Density<a class="headerlink" href="#intelligence-density" title="Permanent link">#</a></h2>
+<p>Intelligence density captures the ratio of a model's capability to its deployed size:</p>
+<div class="codehilite"><pre><span></span><code>D = -log2(1 - score/100) / size_GB
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Variant</th>
+<th style="text-align: right;">Size (GB)</th>
+<th style="text-align: right;">Benchmark avg</th>
+<th style="text-align: right;">Intelligence Density (1/GB)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1-bit Bonsai 27B</td>
+<td style="text-align: right;">3.9</td>
+<td style="text-align: right;">76.11</td>
+<td style="text-align: right;">0.530</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Ternary Bonsai 27B</strong></td>
+<td style="text-align: right;"><strong>5.9</strong></td>
+<td style="text-align: right;">80.49</td>
+<td style="text-align: right;"><strong>0.400</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.6-27B IQ2_XXS</td>
+<td style="text-align: right;">9.4</td>
+<td style="text-align: right;">72.73</td>
+<td style="text-align: right;">0.199</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gemma-4-31B Q2_K_XL</td>
+<td style="text-align: right;">11.8</td>
+<td style="text-align: right;">73.31</td>
+<td style="text-align: right;">0.162</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.6-27B Q4_K_XL</td>
+<td style="text-align: right;">17.6</td>
+<td style="text-align: right;">84.99</td>
+<td style="text-align: right;">0.155</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gemma-4-31B QAT</td>
+<td style="text-align: right;">23.3</td>
+<td style="text-align: right;">83.41</td>
+<td style="text-align: right;">0.111</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.6-27B FP16</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">85.07</td>
+<td style="text-align: right;">0.051</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gemma-4-31B FP16</td>
+<td style="text-align: right;">61.5</td>
+<td style="text-align: right;">84.58</td>
+<td style="text-align: right;">0.044</td>
+</tr>
+</tbody>
+</table>
+<p>Ternary Bonsai 27B delivers <strong>2x</strong> the density of the densest conventional build (IQ2_XXS at 0.199) and nearly <strong>8x</strong> FP16 — no conventional build of Qwen3.6-27B or Gemma-4-31B exceeds 0.2. Each stored gigabyte is translated into far more usable intelligence.</p>
+<h2 id="use-cases">Use Cases<a class="headerlink" href="#use-cases" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Laptop-local 27B agents</strong>: full 27B reasoning and tool use on a standard laptop at \~26 tok/s, with the 262K context available for long-document analysis, full-repository code work, and other tasks that depend on holding a large working set in context</li>
+<li><strong>Privacy-sensitive and offline settings</strong>: on-device execution keeps prompts and data on the device by construction, and works with intermittent or no connectivity</li>
+<li><strong>Single-GPU and commodity-GPU serving</strong>: 27B-class quality from a single consumer or entry-level datacenter GPU, with headroom for larger batches, longer contexts, or co-resident models — combined with the KV-cache quantization, high-throughput serving and long-context document analysis become practical on a single 24 GB GPU</li>
+<li><strong>Quality-first low-bit deployment</strong>: when the deployment target has laptop-class memory or better, ternary is the operating point that retains the most of the full-precision model's behavior</li>
+</ul>
+<h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>The quality–footprint trade-off</strong>: the ternary model retains 94.6% of the full-precision average, and the gap is modest and predictable — the reasoning core (math, coding) stays within a few points of baseline, with the difference concentrated in the most demanding categories</li>
+<li><strong>Does not fit a phone</strong>: at \~7.2 GB the ternary build exceeds the \~6 GB per-app iOS memory budget; use the 1-bit companion via <a href="https://huggingface.co/prism-ml/Bonsai-27B-mlx-1bit">MLX Swift</a> for phone deployment</li>
+<li><strong>Served in 2-bit slots today</strong>: the deployed footprint (\~7.2 GB) sits above the representation's \~5.9 GB native target; native ternary kernels are an active engineering target and would return the remaining bandwidth and footprint advantage directly as latency and energy improvements</li>
+<li><strong>Agentic coding</strong> (long-horizon, multi-file, run-test-and-repair workflows) is not yet a strong target of this release; a Bonsai 27B variant tuned for agentic coding is next on the roadmap</li>
+<li><strong>KV compression headroom</strong>: this release standardizes on a 4-bit KV cache; early results show the key cache can be pushed toward the sub-2-bit regime — a path to still longer contexts within a fixed device-memory budget</li>
+</ul>
+<h2 id="citation">Citation<a class="headerlink" href="#citation" title="Permanent link">#</a></h2>
+<p>If you use Ternary Bonsai 27B, please cite:</p>
+<div class="codehilite"><pre><span></span><code><span class="nc">@techreport</span><span class="p">{</span><span class="nl">bonsai27b</span><span class="p">,</span>
+<span class="w">    </span><span class="na">title</span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">{Bonsai 27B: Full 27B-Class Reasoning in Binary and Ternary</span>
+<span class="s">               Transformer Weights --- on Laptops and Phones}</span><span class="p">,</span>
+<span class="w">    </span><span class="na">author</span><span class="w">  </span><span class="p">=</span><span class="w"> </span><span class="s">{Prism ML}</span><span class="p">,</span>
+<span class="w">    </span><span class="na">year</span><span class="w">    </span><span class="p">=</span><span class="w"> </span><span class="s">{2026}</span><span class="p">,</span>
+<span class="w">    </span><span class="na">month</span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">{July}</span><span class="p">,</span>
+<span class="w">    </span><span class="na">url</span><span class="w">     </span><span class="p">=</span><span class="w"> </span><span class="s">{https://prismml.com}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="contact">Contact<a class="headerlink" href="#contact" title="Permanent link">#</a></h2>
+<p>For questions, feedback, or collaboration inquiries: <strong>contact@prismml.com</strong></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>Ternary/README.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

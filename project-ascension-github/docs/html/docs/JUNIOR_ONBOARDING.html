@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Junior Developer Onboarding Guide | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/JUNIOR_ONBOARDING.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="junior-developer-onboarding-guide">Junior Developer Onboarding Guide<a class="headerlink" href="#junior-developer-onboarding-guide" title="Permanent link">#</a></h1>
+<p>Welcome to <strong>Project ASCENSION</strong>! If you're new to the team, or even new to software engineering, this document is designed specifically for you. We know that jumping into a new codebase with AI models, databases, and cybersecurity jargon can be intimidating. </p>
+<p>Take a deep breath. You're going to do great. Let's break this down into simple, digestible pieces.</p>
+<hr />
+<h2 id="1-what-does-this-project-actually-do">1. What does this project actually do?<a class="headerlink" href="#1-what-does-this-project-actually-do" title="Permanent link">#</a></h2>
+<p>Imagine a cybersecurity penetration tester (a "good hacker" who tests security defenses). After they finish hacking, they have to spend hours—sometimes days—writing a massive Word document explaining exactly what they found. It's tedious, boring, and time-consuming.</p>
+<p><strong>Project ASCENSION automates that boring paperwork.</strong></p>
+<p>Our application takes the raw, messy data from hacking tools (like Nmap or Burp Suite) and uses an AI (a Large Language Model, or LLM) to automatically write a professional, formatted report about the vulnerabilities.</p>
+<hr />
+<h2 id="2-the-glossary-what-do-these-acronyms-mean">2. The Glossary (What do these acronyms mean?)<a class="headerlink" href="#2-the-glossary-what-do-these-acronyms-mean" title="Permanent link">#</a></h2>
+<p>When reading the code, you will see a lot of jargon. Here is your cheat sheet:</p>
+<ul>
+<li><strong>LLM / llama-server</strong>: A Large Language Model (like ChatGPT, but running entirely on our own local machine so we don't leak secret data to the internet). By default we use <strong><code>llama-server</code></strong> (from the PrismML llama.cpp fork) to run our model, Ternary Bonsai 27B; Ollama is also supported for other models.</li>
+<li><strong>RAG (Retrieval-Augmented Generation)</strong>: A fancy term for "giving the AI a textbook to read before asking it a question." We feed the AI our cybersecurity policies so it can write reports that follow our specific rules.</li>
+<li><strong>Qdrant</strong>: A special kind of database (a "Vector Database") used for RAG. It stores text mathematically so the AI can quickly find similar paragraphs.</li>
+<li><strong>Streamlit</strong>: The Python framework we use to build the web interface. It turns python scripts into web apps very quickly.</li>
+<li><strong>CVSS (Common Vulnerability Scoring System)</strong>: A standard formula used to rate how severe a software bug is on a scale of 0 to 10. (e.g., 9.8 is Critical, 3.2 is Low).</li>
+</ul>
+<blockquote>
+<p>[!NOTE]
+Don't worry if you forget these acronyms! Keep this guide open while you explore the codebase.</p>
+</blockquote>
+<hr />
+<h2 id="3-how-does-the-architecture-fit-together">3. How does the architecture fit together?<a class="headerlink" href="#3-how-does-the-architecture-fit-together" title="Permanent link">#</a></h2>
+<p>At a high level, the project is divided into three main pieces:</p>
+<ol>
+<li><strong>The User Interface (<code>ui/</code>)</strong>: Built with Streamlit. This is what the user clicks on.</li>
+<li><strong>The Brain (<code>modules/ai_engine.py</code>)</strong>: This is the orchestrator. It talks to the local AI model to generate text.</li>
+<li><strong>The Storage (<code>data/pentest.db</code>)</strong>: A standard SQLite database that saves all the findings and reports.</li>
+</ol>
+<blockquote>
+<p>[!IMPORTANT]
+The database is configured with WAL (Write-Ahead Logging) mode. This means multiple processes can read and write to the database simultaneously without locking each other out.</p>
+</blockquote>
+<h3 id="a-day-in-the-life-of-a-request">A Day in the Life of a Request<a class="headerlink" href="#a-day-in-the-life-of-a-request" title="Permanent link">#</a></h3>
+<p>If a user uploads a scan file and clicks "Generate Report", here is exactly what happens:</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A[User clicks &#x27;Generate&#x27;] --&gt; B[ui/app.py catches click]
+    B --&gt; C[modules/parsers.py extracts data]
+    C --&gt; D[modules/ai_engine.py packages prompt]
+    D --&gt; E[llama-server writes summary]
+    E --&gt; F[modules/reporting/database.py saves to SQLite]
+    F --&gt; G[UI Refreshes with new report]
+    classDef flow fill:#1f2937,stroke:#3b82f6,stroke-width:2px,color:#fff;
+    class A,B,C,D,E,F,G flow;</pre></div>
+<hr />
+<h2 id="4-the-gotchas-of-streamlit">4. The "Gotchas" of Streamlit<a class="headerlink" href="#4-the-gotchas-of-streamlit" title="Permanent link">#</a></h2>
+<p>Streamlit is an amazing tool, but it has one massive quirk that confuses almost every junior developer:</p>
+<blockquote>
+<p>[!WARNING]
+<strong>Streamlit runs the entire script from top to bottom every single time you click a button or type in a text box.</strong></p>
+</blockquote>
+<p>If you put <code>print("Hello!")</code> at the top of a Streamlit file, and the user clicks 5 buttons, "Hello!" will print 5 times in your terminal.</p>
+<p><strong>How do we save data between clicks?</strong>
+We use <code>st.session_state</code>. This is a special dictionary in Streamlit that survives the top-to-bottom reruns. If you need a variable to "stay alive" when the user clicks a button, you <em>must</em> save it in <code>st.session_state</code>. 
+<em>(Look at <code>ui/app.py</code> for examples of this!)</em></p>
+<hr />
+<h2 id="5-your-first-task-where-to-start-reading">5. Your First Task: Where to start reading<a class="headerlink" href="#5-your-first-task-where-to-start-reading" title="Permanent link">#</a></h2>
+<p>Don't try to read the whole codebase at once. Start here, in this order:</p>
+<ol>
+<li><strong><code>main.py</code></strong>: This is the front door. Notice how short it is? It just sets up the page and calls the UI.</li>
+<li><strong><code>ui/app.py</code></strong>: Look at how the tabs are created. Notice the <code>st.session_state</code> initializations.</li>
+<li><strong><code>modules/parsers.py</code></strong>: Pick one function, like <code>parse_nmap_xml</code>. Read the comments. See how it turns raw XML into a simple Pandas DataFrame.</li>
+<li><strong><code>modules/ai_engine.py</code></strong>: Look at the <code>generate_report</code> function. See how we construct a "prompt" (a string of text) to send to the AI.</li>
+</ol>
+<h2 id="6-how-to-make-a-change-safely">6. How to Make a Change Safely<a class="headerlink" href="#6-how-to-make-a-change-safely" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Run the app locally</strong>: Open your terminal and run <code>streamlit run main.py</code>. Make sure it works.</li>
+<li><strong>Make a tiny change</strong>: Find a typo in a string or add a <code>st.write("Hello World")</code> to <code>ui/app.py</code>. Save the file, and watch the web page update automatically.</li>
+<li><strong>Run the tests</strong>: Before committing code, type <code>pytest tests/</code> in your terminal. This runs our automated test suite to ensure your new change didn't accidentally break an old feature.</li>
+<li><strong>Ask questions!</strong>: Never be afraid to ask a senior engineer why something was built a certain way. We were all juniors once!</li>
+</ol>
+<blockquote>
+<p>[!TIP]
+The codebase is fully documented with PEP257-compliant docstrings. Hover over any function in your IDE to see exactly what arguments it expects and what it returns!</p>
+</blockquote>
+<p>Happy coding!</p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/JUNIOR_ONBOARDING.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

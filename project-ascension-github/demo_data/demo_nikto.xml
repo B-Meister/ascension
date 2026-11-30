@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<niktoscan>
+  <scandetails targetip="10.0.0.15" targethostname="WEBSVR01.corp.local" targetport="80" targetbanner="Apache/2.4.41 (Ubuntu)" starttime="2024-01-15 11:30:00" sitename="http://10.0.0.15:80/" siteip="http://10.0.0.15:80/">
+    <item id="999103" osvdbid="0" method="GET">
+      <description>The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type.</description>
+      <uri>/</uri>
+      <namelink>http://10.0.0.15:80/</namelink>
+    </item>
+    <item id="999996" osvdbid="3092" method="GET">
+      <description>OSVDB-3092: /.env: Environment configuration file found. May contain database credentials, API keys, and sensitive configuration data.</description>
+      <uri>/.env</uri>
+      <namelink>http://10.0.0.15:80/.env</namelink>
+    </item>
+    <item id="999986" osvdbid="3268" method="GET">
+      <description>OSVDB-3268: /backup/: Directory indexing found. Backup files may contain sensitive data or source code.</description>
+      <uri>/backup/</uri>
+      <namelink>http://10.0.0.15:80/backup/</namelink>
+    </item>
+    <item id="999984" osvdbid="3233" method="GET">
+      <description>OSVDB-3233: /phpinfo.php: PHP information file found. Contains detailed server configuration and installed modules.</description>
+      <uri>/phpinfo.php</uri>
+      <namelink>http://10.0.0.15:80/phpinfo.php</namelink>
+    </item>
+    <item id="006544" osvdbid="6544" method="GET">
+      <description>OSVDB-6544: /.git/HEAD: Git repository found. Source code and version history may be recoverable.</description>
+      <uri>/.git/HEAD</uri>
+      <namelink>http://10.0.0.15:80/.git/HEAD</namelink>
+    </item>
+    <item id="003092" osvdbid="3092" method="GET">
+      <description>OSVDB-3092: /admin/: Admin login page found. Default credentials should be checked.</description>
+      <uri>/admin/</uri>
+      <namelink>http://10.0.0.15:80/admin/</namelink>
+    </item>
+    <item id="999971" osvdbid="0" method="GET">
+      <description>Cookie PHPSESSID created without the httponly flag. Cookie could be accessed by client-side JavaScript.</description>
+      <uri>/login</uri>
+      <namelink>http://10.0.0.15:80/login</namelink>
+    </item>
+    <item id="999100" osvdbid="0" method="GET">
+      <description>The anti-clickjacking X-Frame-Options header is not present. Site may be vulnerable to clickjacking/UI redressing attacks.</description>
+      <uri>/</uri>
+      <namelink>http://10.0.0.15:80/</namelink>
+    </item>
+    <statistics elapsed="42" itemsfound="8" itemstested="6544" endtime="2024-01-15 11:30:42"/>
+  </scandetails>
+</niktoscan>

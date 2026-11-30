@@ -1,0 +1,54 @@
+{
+  "project": "Project ASCENSION",
+  "version": "2.4.0",
+  "deployment_mode": "air-gapped",
+  "hardware_target": "ASUS Ascent GX10 (128GB Unified Memory)",
+  "dependencies": {
+    "python_version": ">=3.11,<3.13",
+    "lock_file": "requirements.lock",
+    "core_requirements": "requirements.txt",
+    "optional_requirements": "requirements-optional.txt",
+    "dev_requirements": "requirements-dev.txt",
+    "wheelhouse_directory": "wheelhouse"
+  },
+  "models": {
+    "primary_llm": {
+      "name": "hf.co/unsloth/Qwen3.8-27B-GGUF",
+      "format": "GGUF",
+      "runtime": "ollama",
+      "context_window": 65536,
+      "recommended_vram_gb": 32,
+      "purpose": "Primary vulnerability report generation and analyst synthesis"
+    },
+    "heavy_llm": {
+      "name": "hf.co/unsloth/Qwen3.8-27B-GGUF",
+      "format": "GGUF",
+      "runtime": "ollama",
+      "context_window": 131072,
+      "recommended_vram_gb": 32,
+      "purpose": "High/Critical severity deep reasoning and compliance mapping"
+    },
+    "embedding_model": {
+      "name": "BAAI/bge-m3",
+      "dimension": 1024,
+      "max_tokens": 8192,
+      "runtime": "sentence-transformers",
+      "local_cache_path": "models/BAAI/bge-m3",
+      "purpose": "Dense & sparse hybrid embeddings for Knowledge Base and RAG"
+    },
+    "reranker_model": {
+      "name": "BAAI/bge-reranker-v2-m3",
+      "max_tokens": 8192,
+      "runtime": "sentence-transformers cross-encoder",
+      "local_cache_path": "models/BAAI/bge-reranker-v2-m3",
+      "purpose": "Two-stage retrieval reranking"
+    }
+  },
+  "artifacts": {
+    "compliance_embeddings_cache": "data/compliance/cache/compliance_embeddings.json",
+    "remediation_knowledge": "data/remediation_times.json",
+    "prompts_library": "data/prompts.json",
+    "sqlite_database": "data/pentest.db",
+    "vector_database": "data/qdrant_db"
+  }
+}

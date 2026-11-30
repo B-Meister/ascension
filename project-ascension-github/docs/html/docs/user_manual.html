@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION | Technical &amp; Operational User Manual | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/user_manual.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-technical-operational-user-manual">Project ASCENSION | Technical &amp; Operational User Manual<a class="headerlink" href="#project-ascension-technical-operational-user-manual" title="Permanent link">#</a></h1>
+<p>Welcome to the comprehensive technical and operational user manual for <strong>Project ASCENSION</strong> (Version 2.4). This guide outlines the system architecture, installation steps, interface capabilities, underlying AI engines, data parsing structures, analytics models, reporting modules, and testing suites. </p>
+<blockquote>
+<p><strong>Active vs. Archived Features:</strong> This manual was originally written against an earlier,
+larger module set. Several sections below (notably §7.1 "The Exploit Runner" and the
+Integration Dispatcher / Ghostwriter / VECTR / RedEye / Action Logger sections) describe
+functionality whose implementation currently lives only in <code>_archive/modules/</code> and is <strong>not
+wired into the active application</strong> — see <code>Purpose.md</code> § Implementation Notes for why live
+exploitation automation is intentionally excluded. Those sections are kept as accurate
+reference material for the archived code, now clearly marked <strong>(ARCHIVED — not active in this
+build)</strong>, rather than instructions for features you can click on today.</p>
+</blockquote>
+<hr />
+<h2 id="1-system-concept-architecture">1. System Concept &amp; Architecture<a class="headerlink" href="#1-system-concept-architecture" title="Permanent link">#</a></h2>
+<p>Project ASCENSION is a local, AI-driven penetration testing report automation platform designed for high-security, air-gapped environments. Fulfilling the requirement for a local security chatbot, ASCENSION ingests scan files, enriches vulnerabilities, maps compliance controls, calculates CVSS scores, tracks time-savings ROI, and logs operational timelines.</p>
+<h3 id="architecture-topology">Architecture Topology<a class="headerlink" href="#architecture-topology" title="Permanent link">#</a></h3>
+<p>The application is structured as a modular Streamlit system running on local workstation hardware (referenced to the ASUS Ascent GX10 with 128GB Unified Memory for high-capacity local inference).</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">graph TD
+    A[External Scan Files&lt;br/&gt;Nmap, Nessus, Burp, ZAP] --&gt; B(Data Ingestion Layer&lt;br/&gt;parsers.py, file_monitor.py)
+    B --&gt; C[(Storage &amp; Caching&lt;br/&gt;pentest.db, session)]
+    C &lt;--&gt; D[(RAG System&lt;br/&gt;Qdrant, NIST PDF)]
+    C --&gt; E{Core AI Engine&lt;br/&gt;Ollama (pluggable backend)}
+    E --&gt; F[Presentation &amp; Export&lt;br/&gt;Streamlit UI, Word, PDF]
+    classDef primary fill:#1f2937,stroke:#3b82f6,stroke-width:2px,color:#fff;
+    classDef storage fill:#374151,stroke:#10b981,stroke-width:2px,color:#fff;
+    class A,B,E,F primary;
+    class C,D storage;</pre></div>
+<h3 id="critical-operational-constraints">Critical Operational Constraints<a class="headerlink" href="#critical-operational-constraints" title="Permanent link">#</a></h3>
+<p>To maintain compliance and deployment integrity, the system enforces the following constraints:
+1. <strong>Air-Gapped Deployment:</strong> Local execution only. No third-party or cloud API calls are allowed.
+2. <strong>Local Inference:</strong> AI generation is handled strictly through a local Ollama instance running the <code>qwen3.6-27b</code> model.
+3. <strong>Professional Security Tone:</strong> Zero emojis are used across any generated report or system output.
+4. <strong>Thread-Safe Data Operations:</strong> All persistent storage accesses must be thread-safe, utilizing SQLite WAL (Write-Ahead Logging) mode and retry decorators to prevent database locking during concurrent reads and writes.</p>
+<hr />
+<h2 id="2-installation-deployment-guide">2. Installation &amp; Deployment Guide<a class="headerlink" href="#2-installation-deployment-guide" title="Permanent link">#</a></h2>
+<p>This section explains the steps required to deploy Project ASCENSION on a target local workstation.</p>
+<h3 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">#</a></h3>
+<p>Ensure the following system resources and packages are available:
+*   <strong>Operating System:</strong> Windows, macOS, or Linux (air-gapped target)
+*   <strong>Python:</strong> Version 3.10 or higher
+*   <strong>Ollama:</strong> Installed and configured locally
+*   <strong>Hardware Reference:</strong> ASUS Ascent GX10 or any workstation with sufficient unified memory / GPU VRAM to run a 27B parameter MoE model.</p>
+<h3 id="step-1-model-retrieval">Step 1: Model Retrieval<a class="headerlink" href="#step-1-model-retrieval" title="Permanent link">#</a></h3>
+<p>Before launching the application, download the required local LLM. Open a terminal and execute:</p>
+<div class="codehilite"><pre><span></span><code>ollama<span class="w"> </span>pull<span class="w"> </span>qwen3.6-27b
+</code></pre></div>
+
+<h3 id="step-2-environment-configuration">Step 2: Environment Configuration<a class="headerlink" href="#step-2-environment-configuration" title="Permanent link">#</a></h3>
+<p>Copy the <code>.env.example</code> file to <code>.env</code> in the root directory:</p>
+<div class="codehilite"><pre><span></span><code>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
+</code></pre></div>
+
+<p>Ensure the base paths and model variables point to your local installation directory:</p>
+<div class="codehilite"><pre><span></span><code>BASE_DIR="C:/Users/Madden/Desktop/Development/20250506/Prototype"
+DB_PATH="data/pentest.db"
+VECTOR_DB_PATH="data/qdrant_db"
+LIVE_FEED_PATH="data/live_feed.json"
+MONITORED_DIR="data/monitored"
+MODEL_NAME="qwen3.6-27b"
+</code></pre></div>
+
+<h3 id="step-3-package-installation">Step 3: Package Installation<a class="headerlink" href="#step-3-package-installation" title="Permanent link">#</a></h3>
+<p>Create a Python virtual environment, activate it, and install the required library dependencies:</p>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>venv
+<span class="c1"># Windows PowerShell activation:</span>
+.<span class="se">\v</span>env<span class="se">\S</span>cripts<span class="se">\A</span>ctivate.ps1
+<span class="c1"># Unix activation:</span>
+<span class="nb">source</span><span class="w"> </span>venv/bin/activate
+
+pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</code></pre></div>
+
+<h3 id="step-4-booting-ascension">Step 4: Booting ASCENSION<a class="headerlink" href="#step-4-booting-ascension" title="Permanent link">#</a></h3>
+<p>You can start the application using the boot shell script or run the Streamlit entrypoint directly.</p>
+<p><strong>Using the Boot Script (Mac/Linux):</strong></p>
+<div class="codehilite"><pre><span></span><code>chmod<span class="w"> </span>+x<span class="w"> </span>boot_ascension.sh
+./boot_ascension.sh
+</code></pre></div>
+
+<p><strong>Direct Streamlit Run:</strong></p>
+<div class="codehilite"><pre><span></span><code>streamlit<span class="w"> </span>run<span class="w"> </span>main.py
+</code></pre></div>
+
+<h3 id="boot-sequence-deep-dive">Boot Sequence Deep-Dive<a class="headerlink" href="#boot-sequence-deep-dive" title="Permanent link">#</a></h3>
+<p>The boot scripts automate the full ASCENSION startup sequence across three platforms. Each script performs the same 8-phase initialization with platform-specific tooling.</p>
+<h4 id="boot-phases">Boot Phases<a class="headerlink" href="#boot-phases" title="Permanent link">#</a></h4>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    P1[Phase 1: Python Check] --&gt; P2[Phase 2: Ollama Check]
+    P2 --&gt; P3[Phase 3: Ollama Service Health&lt;br/&gt;HTTP ping localhost:11434]
+    P3 --&gt; P4[Phase 4: Model Verification&lt;br/&gt;Auto-pull if missing]
+    P4 --&gt; P5[Phase 5: Virtual Environment&lt;br/&gt;Create/activate venv, pip install]
+    P5 --&gt; P6[Phase 6: Data Directory Init&lt;br/&gt;Create data/ if absent]
+    P6 --&gt; P7[Phase 7: Bridge Background Launch&lt;br/&gt;Background process]
+    P7 --&gt; P8[Phase 8: Streamlit Launch&lt;br/&gt;--server.headless true]
+    classDef boot fill:#111827,stroke:#8b5cf6,stroke-width:2px,color:#fff;
+    class P1,P2,P3,P4,P5,P6,P7,P8 boot;</pre></div>
+<p><strong>Phase Details:</strong></p>
+<ol>
+<li><strong>Python Check:</strong> Verifies Python 3.10+ is available on the system PATH.</li>
+<li><strong>Ollama Check:</strong> Verifies the Ollama CLI binary is installed and accessible.</li>
+<li><strong>Ollama Service Health:</strong> Sends an HTTP request to <code>http://localhost:11434/api/tags</code> to confirm the Ollama inference server is running and responsive. Timeout: 2 seconds.</li>
+<li><strong>Model Verification:</strong> Runs <code>ollama list</code> and scans the output for <code>qwen3.6-27b</code>. If the model is not found, the script automatically executes <code>ollama pull qwen3.6-27b</code>. This is the only phase that requires network connectivity (initial pull only).</li>
+<li><strong>Virtual Environment:</strong> Checks if a <code>venv/</code> directory exists. If not, creates one via <code>python -m venv venv</code>, activates it, and installs all dependencies from <code>requirements.txt</code>.</li>
+<li><strong>Data Directory Init:</strong> Creates the <code>data/</code> directory if it does not exist, ensuring the database and feed files have a write target.</li>
+<li><strong>Bridge Background Launch:</strong> Starts the Bridge module (<code>python -m modules.bridge</code>) as a background process, redirecting stdout to <code>bridge.log</code> and stderr to <code>bridge_err.log</code>.</li>
+<li><strong>Streamlit Launch:</strong> Starts the main application via <code>streamlit run main.py --server.headless true</code>, exposing the UI at <code>http://localhost:8501</code>.</li>
+</ol>
+<h4 id="platform-script-comparison">Platform Script Comparison<a class="headerlink" href="#platform-script-comparison" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Feature</th>
+<th style="text-align: left;"><code>boot_ascension.ps1</code></th>
+<th style="text-align: left;"><code>boot_ascension.sh</code></th>
+<th style="text-align: left;"><code>boot_ascension.bat</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Shell</td>
+<td style="text-align: left;">PowerShell 5.1+</td>
+<td style="text-align: left;">Bash</td>
+<td style="text-align: left;">Windows CMD</td>
+</tr>
+<tr>
+<td style="text-align: left;">HTTP Health Check</td>
+<td style="text-align: left;"><code>Invoke-RestMethod</code></td>
+<td style="text-align: left;"><code>curl</code></td>
+<td style="text-align: left;"><code>curl</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Command Check</td>
+<td style="text-align: left;"><code>Get-Command</code></td>
+<td style="text-align: left;"><code>command -v</code></td>
+<td style="text-align: left;"><code>where</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Venv Activation</td>
+<td style="text-align: left;"><code>.\\venv\\Scripts\\Activate.ps1</code></td>
+<td style="text-align: left;"><code>source venv/bin/activate</code></td>
+<td style="text-align: left;"><code>venv\\Scripts\\activate.bat</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Background Process</td>
+<td style="text-align: left;"><code>Start-Process -NoNewWindow</code></td>
+<td style="text-align: left;"><code>&amp;</code> (backgrounding)</td>
+<td style="text-align: left;"><code>start /B</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Error Output</td>
+<td style="text-align: left;">Colored <code>Write-Host</code></td>
+<td style="text-align: left;">ANSI color codes</td>
+<td style="text-align: left;"><code>echo</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Lines of Code</td>
+<td style="text-align: left;">69</td>
+<td style="text-align: left;">~65</td>
+<td style="text-align: left;">~55</td>
+</tr>
+</tbody>
+</table>
+<h4 id="error-handling">Error Handling<a class="headerlink" href="#error-handling" title="Permanent link">#</a></h4>
+<p>Each phase includes failure detection with descriptive error messages. If a critical phase fails (Phases 1-3), the script exits immediately with a non-zero exit code and a diagnostic message. Non-critical failures (Phase 4 model pull on air-gapped systems) produce warnings but allow the operator to proceed.</p>
+<hr />
+<p>Upon successful execution, the Streamlit server launches, exposing the application interface at <code>http://localhost:8501</code>.</p>
+<hr />
+<h2 id="3-interface-workflow">3. Interface &amp; Workflow<a class="headerlink" href="#3-interface-workflow" title="Permanent link">#</a></h2>
+<p>ASCENSION consolidates the penetration testing lifecycle into three primary workspace views (tabs) managed via a unified Streamlit UI.</p>
+<h3 id="sidebar-configurations">Sidebar Configurations<a class="headerlink" href="#sidebar-configurations" title="Permanent link">#</a></h3>
+<p>The left sidebar serves as the system control plane:
+*   <strong>Engagement Context:</strong> Define the <strong>Program Name</strong> and <strong>Contract ID</strong>. These strings acts as primary grouping keys for database storage and Director metrics.
+*   <strong>AI Inference Settings:</strong> Modify the model temperature (<code>ai_temp</code>) and select the inference model.
+*   <strong>RAG Knowledge Base Ingestion:</strong> Drag and drop policy documents (NIST 800-53 PDFs, DOCX, plain text guidelines) to embed and store them in Qdrant via <code>rag_engine.py</code>.
+*   <strong>System Reset Controls:</strong> A "Reset Knowledge Base" button wipes the Qdrant vector store when transition between separate client engagements is necessary to maintain strict data isolation.</p>
+<h3 id="tab-1-live-ops-dashboard-swarm-mode">Tab 1: Live Ops Dashboard (Swarm Mode)<a class="headerlink" href="#tab-1-live-ops-dashboard-swarm-mode" title="Permanent link">#</a></h3>
+<p>The <strong>Live Ops Dashboard</strong> serves as the customer-facing real-time visibility window.</p>
+<div class="codehilite"><pre><span></span><code>┌────────────────────────────────────────────────────────┐
+│ [LIVE OPS] Program: Echo Shield                        │
+├────────────────────────────────────────────────────────┤
+│ Ingestion Panel:                      Live Logs Feed:   │
+│ ┌─────────────────────────┐           ┌──────────────┐ │
+│ │  Drag &amp; Drop Scan Files │           │ 14:02:11 SMB │ │
+│ └─────────────────────────┘           │ 14:02:15 AV  │ │
+│                                       └──────────────┘ │
+│ Ingested Findings:                                     │
+│ [ ] CVE-2021-44228 | Apache Log4j     [CRITICAL]       │
+│ [ ] MS17-010       | EternalBlue      [CRITICAL]       │
+│                                                        │
+│ [ Engage Swarm ] [ Simulate Events ]                   │
+└────────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<h4 id="core-components">Core Components:<a class="headerlink" href="#core-components" title="Permanent link">#</a></h4>
+<ol>
+<li><strong>Vulnerability Ingestion:</strong> Upload scan data XML/JSON files manually, or rely on background directory monitoring.</li>
+<li><strong>Live Log Feed:</strong> Displays play-by-play penetration testing activities read from <code>data/live_feed.json</code> (such as compromise alerts, active actions on objectives).</li>
+<li><strong>Swarm Batch Ingestion:</strong> Select one or multiple high-severity findings and select <strong>Engage Swarm</strong>. The system parallelizes the configured LLM operations to generate, enrich, and save vulnerability reports in batch.</li>
+<li><strong>Live Feed Updates:</strong> <code>modules/bridge.py</code> aggregates real engagement events into <code>data/live_feed.json</code> via an atomic file-swap pattern, with optional dispatch to a configured CLIO endpoint (<code>Config.CLIO_ENABLED</code>). The synthetic/demo event generator (<code>sim_war_room.py</code>) used in earlier versions is archived and not exposed in the active UI.</li>
+</ol>
+<h3 id="tab-2-analyst-workbench-refine-interrogate">Tab 2: Analyst Workbench (Refine &amp; Interrogate)<a class="headerlink" href="#tab-2-analyst-workbench-refine-interrogate" title="Permanent link">#</a></h3>
+<p>The <strong>Analyst Workbench</strong> is the security reporter's editing room. </p>
+<ul>
+<li><strong>Vulnerability Selector:</strong> A dropdown menu lists all parsed and validated scan findings. Selecting a finding loads its host, port, protocol, and details.</li>
+<li><strong>Interactive Chat Panel:</strong> An interactive chatbot panel populated with a "Senior Penetration Tester" persona. Ask the model to refine reports, clarify evidence, or alter technical findings.</li>
+<li><strong>Streamed Generation:</strong> Report generations stream chunk-by-chunk to avoid UI lockups and provide immediate readability.</li>
+<li><strong>Compliance &amp; CVSS Inspector:</strong> A specialized fold-out menu showing the raw CVSS vectors (v3.1 and v4.0) alongside estimated or calculated scores.</li>
+<li><strong>RAG Document Search:</strong> Interrogate the loaded policy database (Qdrant) directly. Enter questions (e.g., "What are the rules for AC-2 account management?") to retrieve the top-K chunks with reranking scores without invoking LLM tokens.</li>
+</ul>
+<h3 id="tab-3-director-dashboard-roi-trends">Tab 3: Director Dashboard (ROI &amp; Trends)<a class="headerlink" href="#tab-3-director-dashboard-roi-trends" title="Permanent link">#</a></h3>
+<p>The <strong>Director Dashboard</strong> presents executive-level metrics and financial summaries of the penetration testing operation.</p>
+<ul>
+<li><strong>Executive Header:</strong> Displays the currently selected program metrics.</li>
+<li><strong>Program Savings Cards:</strong><ul>
+<li><strong>Total Hours Returned:</strong> Cumulative difference between manual baseline reporting times and actual AI processing speed.</li>
+<li><strong>Financial Return (ROI):</strong> Calculated directly as <code>Hours Saved * Hourly Rate ($200/hour)</code>.</li>
+<li><strong>Efficiency Gain (%):</strong> The percentage of manual overhead eliminated from the reporting lifecycle.</li>
+</ul>
+</li>
+<li><strong>Operations Ledger:</strong> A table showing all completed reports stored in SQLite with full search, sorting, and export capabilities.</li>
+<li><strong>Visualizations:</strong> Plotly line charts displaying findings ingested and cumulative hours saved plotted over the operational timeline.</li>
+</ul>
+<h4 id="interactive-theme-engine">Interactive Theme Engine<a class="headerlink" href="#interactive-theme-engine" title="Permanent link">#</a></h4>
+<p>To accommodate different stakeholders, the UI supports three visual CSS styles:
+1.  <strong>Operator (High Contrast Dark):</strong> Dark mode theme with neon green accents, optimal for command centers.
+2.  <strong>Director (Clean Light):</strong> Balanced light mode theme with corporate blue accents, optimal for executive briefings.
+3.  <strong>War Room (High-Alert Red):</strong> Dark theme with alert-red highlights and glowing borders, designed for incident response.</p>
+<h3 id="tab-4-re-lab-reverse-engineering-workbench">Tab 4: RE Lab (Reverse Engineering Workbench)<a class="headerlink" href="#tab-4-re-lab-reverse-engineering-workbench" title="Permanent link">#</a></h3>
+<p>The RE Lab tab provides an integrated reverse engineering workbench for static binary analysis, indicator-of-compromise extraction, detection rule generation, and file hashing. Implemented in <code>re_lab.py</code>, the interface is organized into four sub-tabs — <strong>Binary Analysis</strong>, <strong>IOC Extraction</strong>, <strong>YARA Generator</strong>, and <strong>Quick Hash</strong> — that form a sequential analysis pipeline. An analyst can ingest a suspicious binary, characterize its structure and behavior, extract network and host indicators, generate detection signatures, and produce verification hashes, all without leaving the platform.</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart LR
+    A[Upload Sample&lt;br/&gt;≤100 MB] --&gt; B(Binary Analysis&lt;br/&gt;Analyzer)
+    A --&gt; C(IOC Extraction&lt;br/&gt;Extractor)
+    B --&gt; D[(Analysis Results&lt;br/&gt;hashes, entropy, strings,&lt;br/&gt;suspicious patterns, PE info)]
+    D --&gt; E(YARA Generator&lt;br/&gt;Rule Authoring)
+    D --&gt; F(Quick Hash&lt;br/&gt;MD5/SHA1/SHA256)
+    C --&gt; G[Defanged IOCs&lt;br/&gt;STIX 2.1 JSON]
+    classDef relab fill:#1e1b4b,stroke:#a855f7,stroke-width:2px,color:#fff;
+    class A,B,C,D,E,F,G relab;</pre></div>
+<hr />
+<h4 id="351-binary-analysis">3.5.1 Binary Analysis<a class="headerlink" href="#351-binary-analysis" title="Permanent link">#</a></h4>
+<p>The Binary Analysis sub-tab drives the <code>BinaryAnalyzer</code> class (defined in <code>binary_analyzer.py</code>). The analyst supplies either a file path or raw bytes to the constructor (<code>__init__(file_path, data)</code>), and the <code>_load_file()</code> method enforces a hard size ceiling of <strong>100 MB</strong> (<code>MAX_BINARY_ANALYSIS_SIZE</code>). Calling <code>analyze()</code> returns a dictionary containing eight result keys: <code>file_path</code>, <code>file_size</code>, <code>hashes</code>, <code>entropy</code>, <code>entropy_verdict</code>, <code>strings</code>, <code>suspicious_patterns</code>, <code>file_type</code>, and <code>pe_info</code>.</p>
+<p><strong>Hashing.</strong> The <code>calculate_hashes()</code> method computes MD5, SHA-1, and SHA-256 digests of the loaded binary.</p>
+<p><strong>Entropy.</strong> Shannon entropy is calculated by <code>calculate_entropy(data)</code> on a 0.0–8.0 scale. The <code>_entropy_verdict()</code> method maps the numeric value to a human-readable assessment:</p>
+<table>
+<thead>
+<tr>
+<th>Entropy Range</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>≥ 7.5</td>
+<td>Very High — Likely encrypted or compressed</td>
+</tr>
+<tr>
+<td>≥ 7.0</td>
+<td>High — Possibly packed or encrypted</td>
+</tr>
+<tr>
+<td>≥ 6.0</td>
+<td>Normal — Typical executable</td>
+</tr>
+<tr>
+<td>≥ 4.0</td>
+<td>Low — Contains significant readable data</td>
+</tr>
+<tr>
+<td>&lt; 4.0</td>
+<td>Very Low — Mostly text or empty space</td>
+</tr>
+</tbody>
+</table>
+<p><strong>String Extraction.</strong> The <code>extract_strings()</code> method (default <code>min_length=4</code>, <code>max_strings=1000</code>) recovers both ASCII strings (matched via the regex <code>[\x20-\x7e]{4,}</code>) and Unicode strings decoded as UTF-16LE. Each result is a dictionary with <code>offset</code>, <code>value</code>, <code>type</code>, and <code>length</code> fields, sorted by offset.</p>
+<p><strong>Suspicious Pattern Detection.</strong> The <code>detect_suspicious_patterns()</code> method scans for byte-level and string-level indicators across eight categories. Each category is assigned a severity by <code>_category_severity()</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Severity</th>
+<th>Pattern Count</th>
+<th>Representative Patterns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>anti_debug</code></td>
+<td>High</td>
+<td>4</td>
+<td><code>IsDebuggerPresent</code>, <code>CheckRemoteDebuggerPresent</code>, <code>NtQueryInformationProcess</code>, <code>OutputDebugString</code></td>
+</tr>
+<tr>
+<td><code>process_injection</code></td>
+<td>High</td>
+<td>5</td>
+<td><code>VirtualAllocEx</code>, <code>WriteProcessMemory</code>, <code>CreateRemoteThread</code>, <code>NtCreateThreadEx</code>, <code>QueueUserAPC</code></td>
+</tr>
+<tr>
+<td><code>evasion</code></td>
+<td>High</td>
+<td>4</td>
+<td><code>VirtualProtect</code>, <code>Sleep</code>, <code>GetTickCount</code>, <code>QueryPerformanceCounter</code></td>
+</tr>
+<tr>
+<td><code>persistence</code></td>
+<td>Medium</td>
+<td>5</td>
+<td><code>RegSetValueEx</code>, <code>CreateService</code>, <code>schtasks</code>, <code>\\Run\\</code>, <code>\\RunOnce\\</code></td>
+</tr>
+<tr>
+<td><code>crypto</code></td>
+<td>Medium</td>
+<td>4</td>
+<td><code>CryptAcquireContext</code>, <code>CryptEncrypt</code>, <code>CryptDecrypt</code>, <code>BCryptEncrypt</code></td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>Low</td>
+<td>5</td>
+<td><code>WSAStartup</code>, <code>InternetOpen</code>, <code>HttpSendRequest</code>, <code>URLDownloadToFile</code>, <code>WinHttpOpen</code></td>
+</tr>
+<tr>
+<td><code>shellcode</code></td>
+<td>Low</td>
+<td>11</td>
+<td>NOP sleds, syscall stubs, PEB access sequences</td>
+</tr>
+<tr>
+<td><code>payload_markers</code></td>
+<td>Low</td>
+<td>10</td>
+<td><code>meterpreter</code>, <code>beacon_</code>, <code>IEX</code>, <code>Invoke-Expression</code>, and others</td>
+</tr>
+</tbody>
+</table>
+<p><strong>File Type Detection.</strong> The <code>detect_file_type()</code> method identifies binaries by comparing leading bytes against nine magic-byte signatures:</p>
+<table>
+<thead>
+<tr>
+<th>Magic Bytes</th>
+<th>Identified Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MZ</code></td>
+<td>PE / Windows Executable</td>
+</tr>
+<tr>
+<td><code>\x7fELF</code></td>
+<td>ELF / Linux Executable</td>
+</tr>
+<tr>
+<td>Mach-O 32-bit</td>
+<td>macOS Mach-O (32-bit)</td>
+</tr>
+<tr>
+<td>Mach-O 64-bit</td>
+<td>macOS Mach-O (64-bit)</td>
+</tr>
+<tr>
+<td>Mach-O Universal</td>
+<td>macOS Universal Binary</td>
+</tr>
+<tr>
+<td><code>PK</code></td>
+<td>ZIP Archive</td>
+</tr>
+<tr>
+<td><code>\x1f\x8b</code></td>
+<td>GZIP Archive</td>
+</tr>
+<tr>
+<td><code>Rar!</code></td>
+<td>RAR Archive</td>
+</tr>
+<tr>
+<td><code>%PDF</code></td>
+<td>PDF Document</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PE Header Parsing.</strong> When <code>_is_pe()</code> returns true, <code>parse_pe_header()</code> extracts COFF header fields: machine type (<code>0x14c</code> = x86, <code>0x8664</code> = x64, <code>0xAA64</code> = ARM64), number of sections, UNIX timestamp, entry point address, image base, and architecture (32-bit or 64-bit, determined by the Optional Header magic value <code>0x20b</code> indicating PE32+).</p>
+<p>The <code>get_summary()</code> method produces a human-readable text block summarizing all analysis results. Two convenience functions — <code>analyze_file(path)</code> and <code>calculate_file_hashes(path)</code> — wrap the class for single-call usage.</p>
+<hr />
+<h4 id="352-ioc-extraction">3.5.2 IOC Extraction<a class="headerlink" href="#352-ioc-extraction" title="Permanent link">#</a></h4>
+<p>The IOC Extraction sub-tab is powered by the <code>IOCExtractor</code> class (<code>ioc_extractor.py</code>). It accepts arbitrary text input and applies twelve compiled regular-expression patterns to identify indicators of compromise:</p>
+<table>
+<thead>
+<tr>
+<th>IOC Category</th>
+<th>Description / Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ipv4</code></td>
+<td>Dotted-quad IPv4 addresses</td>
+</tr>
+<tr>
+<td><code>ipv6</code></td>
+<td>Full and abbreviated IPv6 addresses</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>HTTP/HTTPS URLs</td>
+</tr>
+<tr>
+<td><code>domain</code></td>
+<td>Hostnames across 20+ TLDs</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>RFC-style email addresses</td>
+</tr>
+<tr>
+<td><code>md5</code></td>
+<td>32-character hexadecimal hash</td>
+</tr>
+<tr>
+<td><code>sha1</code></td>
+<td>40-character hexadecimal hash</td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td>64-character hexadecimal hash</td>
+</tr>
+<tr>
+<td><code>registry_key</code></td>
+<td>Windows registry paths (<code>HKEY_*</code>, <code>HKLM</code>, <code>HKCU</code>, etc.)</td>
+</tr>
+<tr>
+<td><code>windows_path</code></td>
+<td>Windows file-system paths</td>
+</tr>
+<tr>
+<td><code>unix_path</code></td>
+<td>UNIX/Linux file-system paths</td>
+</tr>
+<tr>
+<td><code>bitcoin_address</code></td>
+<td>Bitcoin wallet addresses</td>
+</tr>
+<tr>
+<td><code>cve</code></td>
+<td>CVE identifiers (<code>CVE-YYYY-NNNNNNN</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>extract_all()</code> method returns a dictionary keyed by category, automatically removing any categories with no matches. The <code>extract_ipv4(exclude_private=True)</code> method filters addresses matching <code>PRIVATE_IP_PATTERNS</code> (the <code>10.x</code>, <code>172.16-31.x</code>, <code>192.168.x</code>, <code>127.x</code>, <code>0.x</code>, and <code>255.x</code> ranges) to reduce false positives from internal network noise.</p>
+<p><strong>Defanging.</strong> The <code>defang_ioc()</code> method neutralizes indicators for safe sharing: IP addresses replace <code>.</code> with <code>[.]</code>, URLs replace <code>http</code> with <code>hxxp</code> and dots with <code>[.]</code>, and email addresses replace <code>@</code> with <code>[@]</code> and dots with <code>[.]</code>. The <code>ioc_type</code> parameter defaults to <code>'auto'</code>, which infers the type from the value. The <code>defang_all()</code> method applies defanging across an entire IOC result dictionary.</p>
+<p><strong>STIX Export.</strong> The <code>to_stix()</code> method converts extracted IOCs into STIX 2.1 indicator objects. Each indicator includes a generated UUID, a <code>pattern_type</code> of <code>'stix'</code>, and a structured pattern expression suitable for ingestion by threat intelligence platforms.</p>
+<p>The <code>get_summary()</code> method displays the first five entries of each populated category. Convenience functions <code>extract_iocs(text)</code> and <code>extract_from_file(path)</code> provide streamlined single-call interfaces.</p>
+<hr />
+<h4 id="353-yara-generator">3.5.3 YARA Generator<a class="headerlink" href="#353-yara-generator" title="Permanent link">#</a></h4>
+<p>The YARA Generator sub-tab enables automated detection rule authoring through the <code>YARAGenerator</code> class (<code>yara_generator.py</code>). Rules are built from a <code>YARA_TEMPLATE</code> that includes <code>meta</code> fields (author set to <code>ASCENSION Auto-Generator</code>, description, date, sample hash), a <code>strings</code> section, and a <code>condition</code> block.</p>
+<p><strong>String Categories.</strong> The generator classifies candidate strings against five built-in categories defined in <code>YARA_STRING_CATEGORIES</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Pattern Count</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>suspicious_apis</code></td>
+<td>9</td>
+<td>Windows API calls indicative of malicious behavior</td>
+</tr>
+<tr>
+<td><code>anti_analysis</code></td>
+<td>8</td>
+<td>Debugger and sandbox detection techniques</td>
+</tr>
+<tr>
+<td><code>persistence</code></td>
+<td>8</td>
+<td>Registry, service, and scheduled-task persistence</td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>9</td>
+<td>Network communication and C2 indicators</td>
+</tr>
+<tr>
+<td><code>crypto_indicators</code></td>
+<td>7</td>
+<td>Cryptographic API usage and constants</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rule Generation Modes.</strong></p>
+<ol>
+<li>
+<p><strong>From Strings</strong> — <code>generate_from_strings(strings, rule_name, description, sample_hash, min_string_length=6, max_strings=20, condition_type='any')</code> builds a rule from a caller-supplied string list. The <code>condition_type</code> parameter controls matching logic (e.g., <code>any</code> or <code>all</code>).</p>
+</li>
+<li>
+<p><strong>From Analysis</strong> — <code>generate_from_analysis(analysis_results)</code> auto-populates rule content directly from a <code>BinaryAnalyzer</code> results dictionary. This mode uses a condition of <code>3 of them</code> to require at least three string matches for a hit.</p>
+</li>
+<li>
+<p><strong>AI-Powered</strong> — <code>generate_with_ai(analysis_results, additional_context)</code> delegates rule generation to the AI engine via <code>ai_engine.generate_exploit_script()</code>, supplying analysis results and optional context. On failure, the method falls back to standard <code>generate_from_analysis()</code>.</p>
+</li>
+</ol>
+<p><strong>String Filtering and Scoring.</strong> The <code>_filter_strings()</code> method excludes common benign strings (e.g., <code>Microsoft</code>, <code>Windows</code>, <code>Copyright</code>, <code>Version</code>) and digit-only values. The <code>_select_best_strings(strings, max_count)</code> method ranks candidates by a composite score: base string length plus a bonus of 10 for API-like strings and 5 for path-like strings.</p>
+<p><strong>Validation and Export.</strong> The <code>validate_rule(rule)</code> method performs structural checks: the <code>rule</code> keyword must be present, <code>strings</code> and <code>condition</code> sections must exist, and braces must be balanced. Validated rules are persisted via <code>save_rules(file_path)</code>, which writes a <code>.yar</code> file. The convenience function <code>generate_rule_from_strings(strings, rule_name)</code> wraps the full workflow for quick one-off generation.</p>
+<hr />
+<h4 id="354-quick-hash">3.5.4 Quick Hash<a class="headerlink" href="#354-quick-hash" title="Permanent link">#</a></h4>
+<p>The Quick Hash sub-tab provides lightweight hashing for ad-hoc verification. The analyst can either upload a file or paste text directly. The sub-tab computes <strong>MD5</strong>, <strong>SHA-1</strong>, and <strong>SHA-256</strong> digests of the input and displays all three simultaneously. A one-click <strong>VirusTotal lookup link</strong> is generated from the SHA-256 hash, opening the VirusTotal file report page in the system browser for immediate reputation checking.</p>
+<hr />
+<h2 id="4-deep-dive-into-ai-features-rag-pipeline">4. Deep Dive into AI Features &amp; RAG Pipeline<a class="headerlink" href="#4-deep-dive-into-ai-features-rag-pipeline" title="Permanent link">#</a></h2>
+<p>ASCENSION implements local RAG (Retrieval-Augmented Generation) to ground the the configured LLM model in organizational security standards. RAG logic is centralized in <code>modules/rag_engine.py</code>.</p>
+<h3 id="retrieval-augmented-generation-pipeline">Retrieval-Augmented Generation Pipeline<a class="headerlink" href="#retrieval-augmented-generation-pipeline" title="Permanent link">#</a></h3>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart LR
+    A[Policy PDF/DOCX] --&gt; B(Direct Loaders&lt;br/&gt;pypdf, docx)
+    B --&gt; C(NIST Control Splitter)
+    C --&gt; D[(Qdrant Store&lt;br/&gt;Dense Embeddings)]
+    E[BAAI/bge-m3] --&gt; D
+    D --&gt; F{Dense Search}
+    F --&gt; G[Reranker&lt;br/&gt;bge-reranker-v2-m3]
+    G --&gt; H[Context Prompt]
+    H --&gt; I[Ollama LLM]
+    classDef rag fill:#115e59,stroke:#0ea5e9,stroke-width:2px,color:#fff;
+    class A,B,C,D,E,F,G,H,I rag;</pre></div>
+<ol>
+<li><strong>Ingestion &amp; Parsing:</strong> Uploaded policy documents are processed using direct loaders (pypdf, python-docx, lxml) — LangChain loader dependencies have been removed.</li>
+<li><strong>NIST Control Splitter (<code>NISTControlSplitter</code>):</strong> A custom regex-driven text splitter in <code>rag_engine.py</code>. Unlike character-limit splitters that chop paragraphs arbitrarily, the <code>NISTControlSplitter</code> identifies NIST 800-53 control tags (e.g., <code>AC-2</code>, <code>SI-4 (2)</code>) and ensures that complete guidelines are grouped within single chunks. The default chunk size is <strong>1000 characters</strong> with an overlap of <strong>200 characters</strong>.</li>
+<li><strong>Embedding Generation:</strong> Chunks are vectorized using the HuggingFace <code>BAAI/bge-m3</code> transformer model, producing dense 1024-dimensional embeddings with 8192 token context and multilingual support. The model runs locally on CPU/GPU, ensuring zero data leakage.</li>
+<li><strong>Vector Store (Qdrant):</strong> Embeddings are stored in <code>data/qdrant_db/</code> under the <code>pentest_docs</code> collection using Qdrant in embedded mode (Rust-based, in-process).</li>
+<li><strong>Reranking:</strong> Top-K candidate chunks are reranked using <code>BAAI/bge-reranker-v2-m3</code> (8192 token limit) for improved relevance before injection into the LLM prompt.</li>
+<li><strong>Context Injection:</strong> The reranked top-K compliance chunks (default <strong>k=6</strong>) are appended to the AI context prompt.</li>
+<li><strong>Prompt Libraries:</strong> Custom prompts are managed within <code>data/prompts.json</code>. This allows team leaders to adjust model parameters and system personas globally without altering python files.</li>
+</ol>
+<hr />
+<h2 id="5-parser-engine-ingestion-layers">5. Parser Engine &amp; Ingestion Layers<a class="headerlink" href="#5-parser-engine-ingestion-layers" title="Permanent link">#</a></h2>
+<p>ASCENSION features a robust pluggable parsing layer (<code>modules/parsers.py</code>) designed to handle and normalize outputs from leading security scanning utilities.</p>
+<h3 id="ingested-formats-and-detection-signatures">Ingested Formats and Detection Signatures<a class="headerlink" href="#ingested-formats-and-detection-signatures" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Utility</th>
+<th style="text-align: left;">Format</th>
+<th style="text-align: left;">Detection Element</th>
+<th style="text-align: left;">Normalization Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Nmap</strong></td>
+<td style="text-align: left;">XML</td>
+<td style="text-align: left;">Root node <code>&lt;NmapRun&gt;</code></td>
+<td style="text-align: left;">Extracts open ports, services, and NSE script vulnerability outputs.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Nessus</strong></td>
+<td style="text-align: left;">XML</td>
+<td style="text-align: left;">Root node <code>&lt;NessusClientData&gt;</code></td>
+<td style="text-align: left;">Extracts vulnerability titles, CVE mappings, CVSS base vectors, and descriptions.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Burp Suite</strong></td>
+<td style="text-align: left;">XML</td>
+<td style="text-align: left;">Root node <code>&lt;issues&gt;</code></td>
+<td style="text-align: left;">Extracts web application vulnerabilities, target URLs, affected parameters, and HTTP request/response proofs.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>OWASP ZAP</strong></td>
+<td style="text-align: left;">JSON</td>
+<td style="text-align: left;">Key <code>"site"</code></td>
+<td style="text-align: left;">Parses ZAP JSON scanner outputs into structured alert arrays mapping hosts and risk levels.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="normalized-dataframe-schema-modulesschemapy">Normalized DataFrame Schema (<code>modules/schema.py</code>)<a class="headerlink" href="#normalized-dataframe-schema-modulesschemapy" title="Permanent link">#</a></h3>
+<p>All parsers must return data matching the standardized <code>SCAN_DATA_SCHEMA</code> format. This guarantees that subsequent database writes and AI processes receive clean data.</p>
+<div class="codehilite"><pre><span></span><code><span class="n">SCAN_DATA_SCHEMA</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"Host"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>        <span class="c1"># Host IP address or domain name</span>
+    <span class="s2">"Port"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>        <span class="c1"># Target port and protocol (e.g., "443/tcp")</span>
+    <span class="s2">"Service"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>     <span class="c1"># Service banner name (e.g., "http", "smb")</span>
+    <span class="s2">"Finding"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>     <span class="c1"># Title of the security finding</span>
+    <span class="s2">"Severity"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>    <span class="c1"># Must map to: "Critical", "High", "Medium", "Low", "Info"</span>
+    <span class="s2">"CVSS"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>        <span class="c1"># CVSS v3.1 score or vector string</span>
+    <span class="s2">"CVSS_v4"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>     <span class="c1"># CVSS v4.0 score or vector string</span>
+    <span class="s2">"Details"</span><span class="p">:</span> <span class="nb">str</span>      <span class="c1"># Extended technical proof or observation details</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="the-file-monitor">The File Monitor<a class="headerlink" href="#the-file-monitor" title="Permanent link">#</a></h3>
+<p><code>modules/file_monitor.py</code> implements a background directory monitor using the Rust-based
+<code>watchfiles</code> library (<code>watchfiles.watch()</code>). It monitors the <code>data/monitored/</code> directory in a
+dedicated background thread.</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A[File Copied to data/monitored/] --&gt; B(watchfiles Change Event)
+    B --&gt; C{Stabilization Delay&lt;br/&gt;Ensures write complete}
+    C -- Valid --&gt; D[Auto-Ingestion &amp; Parsing&lt;br/&gt;Saves findings to Session]
+    classDef watchdog fill:#9f1239,stroke:#f43f5e,stroke-width:2px,color:#fff;
+    class A,B,C,D watchdog;</pre></div>
+<p>To prevent race conditions where the system attempts to parse a file before the operating system has finished copying it, the monitor implements a <strong>file-write-lock check</strong>: it waits for the file size to stabilize before initiating parsing.</p>
+<hr />
+<h2 id="6-calculations-analytics-models">6. Calculations &amp; Analytics Models<a class="headerlink" href="#6-calculations-analytics-models" title="Permanent link">#</a></h2>
+<p>To deliver bulletproof executive figures, ASCENSION relies on formal calculations and strict data bounds.</p>
+<h3 id="cvss-calculation-engine">CVSS Calculation Engine<a class="headerlink" href="#cvss-calculation-engine" title="Permanent link">#</a></h3>
+<p>If a scan file lacks CVSS scores or includes incomplete vectors, the engine (<code>modules/cvss_calculator.py</code>) calculates them dynamically.</p>
+<ul>
+<li><strong>CVSS v3.1 Specification:</strong> Supports full parsing of metric strings (e.g., <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</code>). It parses metric groups (Base, Temporal, Environmental) to compute the Base Score, Exploitability sub-score, and Impact sub-score.</li>
+<li><strong>CVSS v4.0 Specification:</strong> Fully implements the newer v4.0 metrics (Base, Supplemental, Environmental, Temporal) using vector equations to map the 31 metric attributes into high-fidelity threat severity ratings.</li>
+<li><strong>Fallback Estimation:</strong> If no vector is provided, the parser implements a fallback estimation mapping based on the scan severity level:<ul>
+<li><em>Critical:</em> 9.5 CVSS v3.1 / 9.0 CVSS v4.0</li>
+<li><em>High:</em> 8.0 CVSS v3.1 / 7.5 CVSS v4.0</li>
+<li><em>Medium:</em> 5.5 CVSS v3.1 / 5.0 CVSS v4.0</li>
+<li><em>Low:</em> 2.5 CVSS v3.1 / 2.0 CVSS v4.0</li>
+<li><em>Info:</em> 0.0 CVSS v3.1 / 0.0 CVSS v4.0</li>
+</ul>
+</li>
+</ul>
+<h3 id="roi-efficiency-metric-engine">ROI &amp; Efficiency Metric Engine<a class="headerlink" href="#roi-efficiency-metric-engine" title="Permanent link">#</a></h3>
+<p>The Director metrics rely on specific constants defined in <code>modules/config.py</code>:
+*   <strong>Hourly Operator Rate:</strong> <code>$200.00 / hour</code>
+*   <strong>Manual Baseline Report Time:</strong> <code>4.0 hours</code>
+*   <strong>AI Report Speed Baseline:</strong> <code>0.08 hours</code> (5 minutes)</p>
+<h4 id="savings-calculations">Savings Calculations:<a class="headerlink" href="#savings-calculations" title="Permanent link">#</a></h4>
+<p>$$\text{Time Saved Per Report} = \text{Manual Report Baseline} - \text{Actual AI Generation Time}$$</p>
+<p>$$\text{Financial Savings (USD)} = \text{Time Saved} \times \text{Hourly Rate}$$</p>
+<p>$$\text{Efficiency Gain (\%)} = \left( \frac{\text{Manual Baseline} - \text{AI Generation Time}}{\text{Manual Baseline}} \right) \times 100$$</p>
+<p>To account for complex remediation development, the system integrates a <strong>Severity-Weighted Savings Model</strong> (<code>SEVERITY_HOURS</code>):
+*   <strong>Critical findings:</strong> Saved hours default to <strong>8.0 hours</strong> of manual development and coordination time.
+*   <strong>High findings:</strong> Saved hours default to <strong>4.0 hours</strong>.
+*   <strong>Medium findings:</strong> Saved hours default to <strong>2.0 hours</strong>.
+*   <strong>Low findings:</strong> Saved hours default to <strong>1.0 hours</strong>.
+*   <strong>Info findings:</strong> Saved hours default to <strong>0.5 hours</strong>.</p>
+<hr />
+<h2 id="7-exploit-engine-live-logging-the-bridge">7. Exploit Engine, Live Logging &amp; The Bridge<a class="headerlink" href="#7-exploit-engine-live-logging-the-bridge" title="Permanent link">#</a></h2>
+<p>Project ASCENSION contains background operational frameworks to execute and monitor penetration testing activity. This section provides a deep technical walkthrough of the (archived) Exploit Runner auto-healing loop and the active Bridge live-feed architecture.</p>
+<h3 id="71-the-exploit-runner-_archivemodulesexploit_runnerpy-archived-not-active-in-this-build">7.1 The Exploit Runner (<code>_archive/modules/exploit_runner.py</code>) — ARCHIVED, not active in this build<a class="headerlink" href="#71-the-exploit-runner-_archivemodulesexploit_runnerpy-archived-not-active-in-this-build" title="Permanent link">#</a></h3>
+<blockquote>
+<p>This module is <strong>not imported anywhere in the active application</strong>. It is intentionally
+excluded from the shipped build — see <code>Purpose.md</code> § Implementation Notes for the
+security/liability/scope rationale. The description below is kept as accurate reference
+documentation for the archived code only; there is no "Live Fire" button in the current UI.</p>
+</blockquote>
+<p>The <code>ExploitRunner</code> class manages AI-assisted exploit script execution with automatic error correction. It supports two distinct execution modes and persists all attempt history to a local SQLite database.</p>
+<h4 id="execution-modes">Execution Modes<a class="headerlink" href="#execution-modes" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Mode</th>
+<th style="text-align: left;">Behavior</th>
+<th style="text-align: left;">Script Execution</th>
+<th style="text-align: left;">Output Source</th>
+<th style="text-align: left;">Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Simulation</strong></td>
+<td style="text-align: left;">Deterministic pseudo-random outcome seeded from <code>hashlib.md5(host + vulnerability)</code></td>
+<td style="text-align: left;">None (no subprocess)</td>
+<td style="text-align: left;">Synthetic text</td>
+<td style="text-align: left;">Safe demonstrations, training, air-gapped environments</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Live Fire</strong></td>
+<td style="text-align: left;">Real subprocess execution via interpreter dispatch</td>
+<td style="text-align: left;"><code>.py</code> -&gt; <code>python</code>, <code>.sh</code> -&gt; <code>bash</code>, <code>.rb</code> -&gt; <code>ruby</code></td>
+<td style="text-align: left;">Actual stdout/stderr</td>
+<td style="text-align: left;">Authorized testing against live targets</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Simulation Success Rate:</strong> Configurable via <code>SIMULATION_SUCCESS_RATE</code> (default: 70%). The deterministic seed ensures identical inputs always produce the same outcome, enabling reproducible demonstrations.</li>
+<li><strong>Live Fire Timeout:</strong> Configurable via <code>EXPLOIT_TIMEOUT</code>. If a script exceeds this threshold, the process is terminated and the error is classified as <code>timeout</code>.</li>
+</ul>
+<h4 id="auto-healing-loop">Auto-Healing Loop<a class="headerlink" href="#auto-healing-loop" title="Permanent link">#</a></h4>
+<p>The core innovation of the Exploit Runner is its AI-assisted auto-healing cycle, which attempts to automatically correct failing scripts up to three times (<code>max_heal_attempts=3</code>).</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A([run_exploit]) --&gt; B[execute_script&lt;br/&gt;Secure temp file, subprocess]
+    B --&gt; C{Success?}
+    C -- Yes --&gt; D[(Log to DB)]
+    D --&gt; E((Bridge: DETECTED))
+    C -- No --&gt; F[_classify_error&lt;br/&gt;6 error categories]
+    F --&gt; G[ai_engine.refine_exploit_script]
+    G --&gt; H[strip_markdown_code_blocks]
+    H --&gt; I[Re-execute refined script]
+    I --&gt; J{Success?}
+    J -- Yes --&gt; K((Bridge: Auto-Heal Success))
+    J -- No --&gt; L((Bridge: Auto-Heal Failed&lt;br/&gt;Max 3 attempts))
+    classDef process fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#fff;
+    classDef fail fill:#7f1d1d,stroke:#ef4444,stroke-width:2px,color:#fff;
+    class A,B,D,E,G,H,I,K process;
+    class F,L fail;</pre></div>
+<p><strong>Step-by-step flow:</strong></p>
+<ol>
+<li><strong>Script Preparation:</strong> The script content is written to a secure temporary file with owner-only read/write permissions (<code>chmod 600</code> via <code>_secure_temp_file()</code>).</li>
+<li><strong>Execution:</strong> A subprocess runs the script using the appropriate interpreter, bounded by <code>EXPLOIT_TIMEOUT</code>.</li>
+<li><strong>Error Classification:</strong> On failure, <code>_classify_error(stderr)</code> categorizes the error into one of six types:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Error Type</th>
+<th style="text-align: left;">Detection Keywords</th>
+<th style="text-align: left;">Typical Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>syntax</code></td>
+<td style="text-align: left;"><code>SyntaxError</code>, <code>IndentationError</code></td>
+<td style="text-align: left;">Malformed code structure</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>import</code></td>
+<td style="text-align: left;"><code>ModuleNotFoundError</code>, <code>ImportError</code></td>
+<td style="text-align: left;">Missing Python packages</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>network</code></td>
+<td style="text-align: left;"><code>ConnectionRefused</code>, <code>timeout</code>, <code>socket</code></td>
+<td style="text-align: left;">Target unreachable or firewalled</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>timeout</code></td>
+<td style="text-align: left;"><code>exceeded</code></td>
+<td style="text-align: left;">Script exceeded <code>EXPLOIT_TIMEOUT</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>logic</code></td>
+<td style="text-align: left;"><code>TypeError</code>, <code>ValueError</code>, <code>KeyError</code></td>
+<td style="text-align: left;">Runtime logic errors</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>unknown</code></td>
+<td style="text-align: left;">(fallback)</td>
+<td style="text-align: left;">Unrecognized failure pattern</td>
+</tr>
+</tbody>
+</table>
+<ol start="4">
+<li><strong>AI Correction:</strong> The original script, captured error output, and classified error type are passed to <code>ai_engine.refine_exploit_script()</code>. The AI generates a corrected version of the script.</li>
+<li><strong>Output Sanitization:</strong> <code>_strip_markdown_code_blocks()</code> removes any Markdown fencing (<code>```python ... ```</code>) from the AI response to extract clean executable code.</li>
+<li><strong>Re-execution:</strong> The corrected script is executed again. A <code>_internal_attempt</code> flag prevents infinite recursion.</li>
+<li><strong>Persistence:</strong> Each attempt is logged to the <code>exploit_history</code> SQLite table via <code>_log_attempt()</code>.</li>
+</ol>
+<h4 id="exploit-history-database-schema">Exploit History Database Schema<a class="headerlink" href="#exploit-history-database-schema" title="Permanent link">#</a></h4>
+<div class="codehilite"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">exploit_history</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id</span><span class="w">              </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="n">AUTOINCREMENT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">finding</span><span class="w">         </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">           </span><span class="c1">-- Vulnerability name</span>
+<span class="w">    </span><span class="n">target_host</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">           </span><span class="c1">-- Target IP/hostname</span>
+<span class="w">    </span><span class="k">timestamp</span><span class="w">       </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">           </span><span class="c1">-- ISO 8601 timestamp</span>
+<span class="w">    </span><span class="n">success</span><span class="w">         </span><span class="nb">INTEGER</span><span class="p">,</span><span class="w">        </span><span class="c1">-- 0 = failure, 1 = success</span>
+<span class="w">    </span><span class="k">output</span><span class="w">          </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">           </span><span class="c1">-- Script stdout/stderr</span>
+<span class="w">    </span><span class="n">script_hash</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">           </span><span class="c1">-- SHA-256 of script content</span>
+<span class="w">    </span><span class="n">error_type</span><span class="w">      </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">           </span><span class="c1">-- Classified error category</span>
+<span class="w">    </span><span class="n">attempt_number</span><span class="w">  </span><span class="nb">INTEGER</span><span class="w">         </span><span class="c1">-- 1, 2, or 3</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h4 id="security-controls">Security Controls<a class="headerlink" href="#security-controls" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Secure Temp Files:</strong> <code>_secure_temp_file()</code> creates temporary script files with <code>chmod 600</code> (owner read/write only), preventing other users from reading exploit code on shared systems.</li>
+<li><strong>Secure Deletion:</strong> <code>_secure_delete(path)</code> overwrites the file contents with null bytes before unlinking, ensuring script content is not recoverable from disk.</li>
+<li><strong>Network Pre-Check:</strong> <code>_check_host_reachable(host, port=80)</code> performs a socket connect test before live-fire execution to fail fast on unreachable targets.</li>
+<li><strong>Pacing Delay:</strong> <code>EXPLOIT_PACING_DELAY</code> introduces a configurable delay between execution attempts to avoid overwhelming target systems.</li>
+</ul>
+<hr />
+<h3 id="72-the-bridge-module-bridgepy">7.2 The Bridge Module (<code>bridge.py</code>)<a class="headerlink" href="#72-the-bridge-module-bridgepy" title="Permanent link">#</a></h3>
+<p>The <code>Bridge</code> class acts as the real-time data conduit between ASCENSION's backend operations and the Live Ops Dashboard feed. It manages the <code>data/live_feed.json</code> file with thread-safe atomic writes and input sanitization.</p>
+<h4 id="event-sanitization-pipeline">Event Sanitization Pipeline<a class="headerlink" href="#event-sanitization-pipeline" title="Permanent link">#</a></h4>
+<p>All event fields pass through <code>_sanitize_field()</code> before being written to the feed:</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A[Raw Event Field] --&gt; B[Strip Null Bytes &amp; Control Chars]
+    B --&gt; C[Strip HTML/Script Tags]
+    C --&gt; D[Enforce Max Length]
+    D --&gt; E[Status Whitelist Validation]
+    E --&gt; F[Sanitized Event Field]
+    classDef sanitize fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff;
+    class A,B,C,D,E,F sanitize;</pre></div>
+<p><strong>Configurable field length limits:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Config Key</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Event Type</td>
+<td style="text-align: left;"><code>BRIDGE_MAX_EVENT_TYPE_LEN</code></td>
+<td style="text-align: left;">Operation category name</td>
+</tr>
+<tr>
+<td style="text-align: left;">Detail</td>
+<td style="text-align: left;"><code>BRIDGE_MAX_DETAIL_LEN</code></td>
+<td style="text-align: left;">Human-readable description</td>
+</tr>
+<tr>
+<td style="text-align: left;">Status</td>
+<td style="text-align: left;"><code>BRIDGE_MAX_STATUS_LEN</code></td>
+<td style="text-align: left;">Event status code</td>
+</tr>
+<tr>
+<td style="text-align: left;">Source</td>
+<td style="text-align: left;"><code>BRIDGE_MAX_SOURCE_LEN</code></td>
+<td style="text-align: left;">Originating module</td>
+</tr>
+</tbody>
+</table>
+<h4 id="thread-safety-atomic-writes">Thread Safety &amp; Atomic Writes<a class="headerlink" href="#thread-safety-atomic-writes" title="Permanent link">#</a></h4>
+<p>All file I/O operations are guarded by a <code>threading.Lock()</code>. The write pattern follows an atomic replacement strategy:</p>
+<ol>
+<li>Serialize the event list to JSON.</li>
+<li>Write to a temporary file (<code>live_feed.json.tmp</code>).</li>
+<li>Call <code>os.replace()</code> to atomically swap the temp file into place.</li>
+</ol>
+<p>This guarantees that the frontend never reads a partially written or corrupted JSON file, even under concurrent access.</p>
+<h4 id="single-vs-batch-event-logging">Single vs. Batch Event Logging<a class="headerlink" href="#single-vs-batch-event-logging" title="Permanent link">#</a></h4>
+<ul>
+<li><strong><code>add_event(event, detail, status, source)</code>:</strong> Logs a single event. Reads the current feed, prepends the new event (reverse chronological order), truncates to <code>LIVE_FEED_MAX_ENTRIES</code>, and performs an atomic write.</li>
+<li><strong><code>add_events_batch(events)</code>:</strong> Logs multiple events in a single atomic operation. Uses list concatenation for <code>O(k+n)</code> performance (where <code>k</code> = new events, <code>n</code> = existing events), significantly faster than repeated single inserts at <code>O(k*n)</code>.</li>
+</ul>
+<h4 id="dual-dispatch-architecture">Dual Dispatch Architecture<a class="headerlink" href="#dual-dispatch-architecture" title="Permanent link">#</a></h4>
+<p>The Bridge implements a two-tier dispatch model:</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A[add_event / add_events_batch] --&gt; B{Dispatch}
+    B -- Primary --&gt; C[(live_feed.json&lt;br/&gt;Local, always)]
+    B -- Secondary --&gt; D[(CLIO Client&lt;br/&gt;Remote, optional)]
+    classDef dispatch fill:#0f766e,stroke:#14b8a6,stroke-width:2px,color:#fff;
+    class A,B,C,D dispatch;</pre></div>
+<ul>
+<li><strong>Primary (Local):</strong> Events are always persisted to <code>data/live_feed.json</code> for the Live Ops Dashboard.</li>
+<li><strong>Secondary (CLIO):</strong> If configured, events are forwarded to the CLIO real-time intelligence platform via <code>_init_clio()</code>. CLIO dispatch is non-blocking and failure-tolerant: a failure flag prevents repeated connection attempts after an initial failure.</li>
+</ul>
+<h4 id="key-api-methods">Key API Methods<a class="headerlink" href="#key-api-methods" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Method</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>add_event()</code></td>
+<td style="text-align: left;">Log a single sanitized event with dual dispatch</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>add_events_batch()</code></td>
+<td style="text-align: left;">Log multiple events in one atomic write</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>read_feed()</code></td>
+<td style="text-align: left;">Return current feed contents (empty list on error)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>clear_feed()</code></td>
+<td style="text-align: left;">Atomic write of an empty list to reset the feed</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="8-exporting-reporting-subpackage">8. Exporting &amp; Reporting Subpackage<a class="headerlink" href="#8-exporting-reporting-subpackage" title="Permanent link">#</a></h2>
+<p>Vulnerability reports must be exported to professional, client-ready formats. ASCENSION houses these modules under the <code>modules/reporting/</code> subdirectory.</p>
+<h3 id="1-microsoft-word-export-word_exportpy">1. Microsoft Word Export (<code>word_export.py</code>)<a class="headerlink" href="#1-microsoft-word-export-word_exportpy" title="Permanent link">#</a></h3>
+<p>Uses the <code>python-docx</code> library to generate custom styled <code>.docx</code> reports.
+*   <strong>Design Typography:</strong> Uses a clean sans-serif layout (Arial/Calibri), structured table borders, and standard heading hierarchies.
+*   <strong>Color Accents:</strong> Employs severity-based highlight styles (Critical: Dark Red, High: Red, Medium: Orange, Low: Green, Info: Gray) for quick scanning.
+*   <strong>Content Sections:</strong> Auto-generates sections including the Title Page, Executive Summary, Finding Descriptions, Compliance Matrices (NIST, MITRE), and remediation step-by-step instructions.</p>
+<h3 id="2-immutable-pdf-export-pdf_exportpy">2. Immutable PDF Export (<code>pdf_export.py</code>)<a class="headerlink" href="#2-immutable-pdf-export-pdf_exportpy" title="Permanent link">#</a></h3>
+<p>Generates high-fidelity, client-ready <code>.pdf</code> files utilizing the <code>ReportLab</code> publishing engine.
+*   <strong>Layout Flow:</strong> Uses dynamic Flowable elements (<code>SimpleDocTemplate</code>) with page numbers, document headers, page buffers, and tables.
+*   <strong>XSS Sanitization:</strong> Integrates strict entity escaping to ensure no embedded HTML characters from raw scan logs break the PDF styling.</p>
+<h3 id="3-sanitized-html-export-html_exportpy-dashboardpy">3. Sanitized HTML Export (<code>html_export.py</code> &amp; <code>dashboard.py</code>)<a class="headerlink" href="#3-sanitized-html-export-html_exportpy-dashboardpy" title="Permanent link">#</a></h3>
+<p>Translates reports into web-ready HTML formats.
+*   <strong>XSS Protection:</strong> The HTML template engine wraps all inputs with escaping filters.
+*   <strong>Pre-Built Dashboard Templates:</strong> Located in the <code>templates/</code> folder, these support the generation of full static interactive dashboards:
+    *   <code>pentest-cycle-dashboard.html</code>
+    *   <code>director-dashboard.html</code>
+    *   <code>warroom-dashboard.html</code></p>
+<hr />
+<h2 id="9-database-concurrency">9. Database Concurrency<a class="headerlink" href="#9-database-concurrency" title="Permanent link">#</a></h2>
+<p>Data persistence and resilience are critical when managing operational penetration testing records.</p>
+<h3 id="sqlite-wal-mode-concurrency">SQLite WAL Mode Concurrency<a class="headerlink" href="#sqlite-wal-mode-concurrency" title="Permanent link">#</a></h3>
+<p>The SQLite database (<code>data/pentest.db</code>) is managed via <code>modules/reporting/database.py</code>. To ensure the application remains thread-safe during simultaneous web requests and background <code>watchfiles</code>-based parsing events, the SQLite connections are configured with:
+*   <strong>Write-Ahead Logging (WAL):</strong> Allows simultaneous readers and writers to operate without blocking.
+*   <strong>WAL Connection Setup:</strong>
+    <code>python
+    conn = sqlite3.connect(db_path, check_same_thread=False)
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")</code>
+*   <strong>Retry Decorator (<code>@retry_db_op</code>):</strong> Wraps database write actions to catch any temporary <code>sqlite3.OperationalError</code> exceptions, automatically retrying the write transaction up to five times with brief exponential backoffs.</p>
+<hr />
+<h2 id="10-integration-dispatcher-external-platforms">10. Integration Dispatcher &amp; External Platforms<a class="headerlink" href="#10-integration-dispatcher-external-platforms" title="Permanent link">#</a></h2>
+<blockquote>
+<p><strong>Active vs. archived in this section:</strong> <code>CLIO_ENABLED</code> / <code>CLIOClient</code> (<code>modules/clio_client.py</code>)
+is active and used directly by <code>modules/bridge.py</code> today. The <code>IntegrationDispatcher</code> class
+itself, and the Ghostwriter/VECTR/RedEye/ActionLogger clients it would route to, currently live
+only in <code>_archive/modules/</code> and are <strong>not imported anywhere in the active application</strong> — see
+the "Reserved / Not Yet Active" note in <code>CLAUDE.md</code>. <code>Config</code> still defines their <code>*_ENABLED</code>
+flags (default <code>False</code>) for forward compatibility, but setting them to <code>True</code> today has no
+effect. The rest of §10 is kept as accurate reference documentation for the archived
+implementation, for whoever restores it to <code>modules/</code> in the future.</p>
+</blockquote>
+<p>The Integration Dispatcher (<code>IntegrationDispatcher</code> in <code>integration_dispatcher.py</code>) serves as the central hub through which every outbound event in ASCENSION would reach external platforms. Rather than requiring individual modules to know about each integration, all dispatch logic is funneled through a single class that lazily initializes only the clients whose <code>Config</code> flags are enabled, protected by a <code>threading.RLock</code> for thread safety.</p>
+<h3 id="101-architecture-overview">10.1 Architecture Overview<a class="headerlink" href="#101-architecture-overview" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code>+-----------------------------------------------------------+
+|                    ASCENSION  Core                         |
+|  (Scan Engine · Report Generator · Dashboard · AI Agent)  |
++----+------------------+-------------------+---------------+
+     |                  |                   |
+     | dispatch_finding | dispatch_scan_event| dispatch_export_event
+     v                  v                   v
++-----------------------------------------------------------+
+|               IntegrationDispatcher                       |
+|                (integration_dispatcher.py)                |
+|                                                           |
+|  _clients dict  ──►  lazy-loaded via _lazy_init()         |
+|  _lock (RLock)        double-checked locking              |
+|  Singleton: get_dispatcher()                              |
++---+--------+--------+--------+--------+------------------+
+    |        |        |        |        |
+    v        v        v        v        v
++------+ +------+ +------+ +------+ +----------+
+| GW   | | VECTR| |RedEye| | CLIO | | Action   |
+|Client| |Client| |Export | |Client| | Logger   |
++------+ +------+ +------+ +------+ +----------+
+    |        |        |        |        |
+    v        v        v        v        v
+ Hasura   GraphQL   .redeye  REST    JSON file
+ GraphQL  API       + ZIP    Stream  persistence
+</code></pre></div>
+
+<p>The three dispatch entry points and their routing targets are:</p>
+<table>
+<thead>
+<tr>
+<th>Dispatch Method</th>
+<th style="text-align: center;">Ghostwriter</th>
+<th style="text-align: center;">VECTR</th>
+<th style="text-align: center;">RedEye</th>
+<th style="text-align: center;">CLIO</th>
+<th style="text-align: center;">ActionLogger</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dispatch_finding()</code></td>
+<td style="text-align: center;">x</td>
+<td style="text-align: center;">x</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">x</td>
+</tr>
+<tr>
+<td><code>dispatch_scan_event()</code></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">x</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>dispatch_export_event()</code></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">x</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">x</td>
+</tr>
+</tbody>
+</table>
+<p>Each method returns a <code>List[DispatchResult]</code> dataclass containing <code>integration</code>, <code>success</code>, <code>message</code>, and optional <code>data</code> fields. Failed dispatches are caught per-integration so that one broken client never blocks delivery to the others.</p>
+<h3 id="102-configuration-flags">10.2 Configuration Flags<a class="headerlink" href="#102-configuration-flags" title="Permanent link">#</a></h3>
+<p>All integrations are opt-in. The dispatcher reads the following <code>Config</code> attributes during <code>_lazy_init()</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Config Flag</th>
+<th>Type</th>
+<th>Controls</th>
+<th>Client Loaded When True</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GHOSTWRITER_ENABLED</code></td>
+<td><code>bool</code></td>
+<td>Ghostwriter finding sync</td>
+<td><code>GhostwriterClient</code></td>
+</tr>
+<tr>
+<td><code>VECTR_ENABLED</code></td>
+<td><code>bool</code></td>
+<td>VECTR outcome tracking</td>
+<td><code>VECTRClient</code></td>
+</tr>
+<tr>
+<td><code>REDEYE_ENABLED</code></td>
+<td><code>bool</code></td>
+<td>RedEye campaign export</td>
+<td><code>RedEyeExporter</code></td>
+</tr>
+<tr>
+<td><code>CLIO_ENABLED</code></td>
+<td><code>bool</code></td>
+<td>CLIO real-time event streaming</td>
+<td><code>CLIOClient</code></td>
+</tr>
+<tr>
+<td><code>ACTION_LOGGING_ENABLED</code></td>
+<td><code>bool</code></td>
+<td>Local action audit trail</td>
+<td><code>ActionLogger</code></td>
+</tr>
+</tbody>
+</table>
+<p>Additional per-client settings (URLs, API keys, project IDs, timeouts) are documented within each subsection below. The dispatcher imports client factory functions (<code>get_ghostwriter_client</code>, <code>get_vectr_client</code>, etc.) only when the corresponding flag is <code>True</code>, so disabled integrations incur zero import overhead.</p>
+<h3 id="103-ghostwriter-finding-sync-report-trigger">10.3 Ghostwriter — Finding Sync &amp; Report Trigger<a class="headerlink" href="#103-ghostwriter-finding-sync-report-trigger" title="Permanent link">#</a></h3>
+<p><strong>Source:</strong> <code>ghostwriter_client.py</code>, class <code>GhostwriterClient</code></p>
+<p>Ghostwriter integration pushes findings into a Ghostwriter project via its Hasura-backed GraphQL API and can trigger server-side report generation.</p>
+<p><strong>Authentication.</strong> A <code>requests.Session</code> carries a <code>Bearer</code> token in the <code>Authorization</code> header, providing connection pooling across all requests.</p>
+<p><strong>Retry logic.</strong> <code>_execute_query()</code> retries up to 3 times with exponential backoff (1 s, 2 s, 4 s) on HTTP 5xx responses. HTTP 401/403 and GraphQL-level <code>Unauthorized</code>/<code>Forbidden</code> errors abort immediately without retry.</p>
+<p><strong>Severity mapping.</strong> <code>push_finding()</code> converts ASCENSION severity strings to Ghostwriter integer IDs before issuing an <code>InsertFinding</code> mutation:</p>
+<table>
+<thead>
+<tr>
+<th>ASCENSION Severity</th>
+<th style="text-align: center;">Ghostwriter ID</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Critical</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr>
+<td>High</td>
+<td style="text-align: center;">2</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr>
+<td>Low</td>
+<td style="text-align: center;">4</td>
+</tr>
+<tr>
+<td>Info</td>
+<td style="text-align: center;">5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key methods:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>push_finding()</code></td>
+<td><code>InsertFinding</code> mutation with full field set</td>
+</tr>
+<tr>
+<td><code>push_findings_batch()</code></td>
+<td>Iterates <code>push_finding()</code> over a list</td>
+</tr>
+<tr>
+<td><code>get_project_findings()</code></td>
+<td><code>GetFindings</code> query by <code>projectId</code></td>
+</tr>
+<tr>
+<td><code>trigger_report_generation()</code></td>
+<td><code>GenerateReport</code> mutation (docx/xlsx/pptx/json)</td>
+</tr>
+<tr>
+<td><code>health_check()</code></td>
+<td>Introspection query (<code>__typename</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tracked statistics:</strong> <code>connected</code>, <code>total_synced</code>, <code>total_failed</code>, <code>last_success</code>, <code>last_error</code> — surfaced via <code>get_stats()</code>.</p>
+<h3 id="104-vectr-purple-team-outcome-tracking">10.4 VECTR — Purple-Team Outcome Tracking<a class="headerlink" href="#104-vectr-purple-team-outcome-tracking" title="Permanent link">#</a></h3>
+<p><strong>Source:</strong> <code>vectr_client.py</code>, class <code>VECTRClient</code></p>
+<p>VECTR integration records test-case outcomes for purple-team assessments, mapping each ASCENSION finding status to one of five VECTR outcome constants defined as class-level attributes:</p>
+<div class="codehilite"><pre><span></span><code>OUTCOME_NOT_TESTED = "NOT_TESTED"
+OUTCOME_DETECTED   = "DETECTED"
+OUTCOME_BLOCKED    = "BLOCKED"
+OUTCOME_BYPASSED   = "BYPASSED"
+OUTCOME_ALERTED    = "ALERTED"
+</code></pre></div>
+
+<p><strong>Authentication.</strong> Uses <code>X-API-Key</code> header via <code>requests.Session</code>.</p>
+<p><strong>Status mapping.</strong> <code>map_ascension_status_to_vectr()</code> converts ASCENSION statuses:</p>
+<table>
+<thead>
+<tr>
+<th>ASCENSION Status</th>
+<th style="text-align: center;">VECTR Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tested</td>
+<td style="text-align: center;">DETECTED</td>
+</tr>
+<tr>
+<td>Exploited</td>
+<td style="text-align: center;">BYPASSED</td>
+</tr>
+<tr>
+<td>Blocked</td>
+<td style="text-align: center;">BLOCKED</td>
+</tr>
+<tr>
+<td>Remediated</td>
+<td style="text-align: center;">BLOCKED</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key methods:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>track_test_outcome()</code></td>
+<td><code>createTestCaseOutcome</code> mutation</td>
+</tr>
+<tr>
+<td><code>track_finding_outcome()</code></td>
+<td>Convenience wrapper — maps status, builds notes</td>
+</tr>
+<tr>
+<td><code>get_campaign_summary()</code></td>
+<td><code>GetCampaignSummary</code> query with outcome counts</td>
+</tr>
+<tr>
+<td><code>health_check()</code></td>
+<td>Introspection query (<code>__typename</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="105-redeye-campaign-export-distribution">10.5 RedEye — Campaign Export &amp; Distribution<a class="headerlink" href="#105-redeye-campaign-export-distribution" title="Permanent link">#</a></h3>
+<p><strong>Source:</strong> <code>redeye_exporter.py</code>, class <code>RedEyeExporter</code></p>
+<p>RedEye integration produces <code>.redeye</code> JSON files and optional ZIP distribution packages for blue-team campaign review. This is a local file exporter, not a network client.</p>
+<p><strong>Campaign log structure</strong> (<code>create_campaign_log()</code>):</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"meta"</span><span class="p">:</span><span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="s2">"name"</span><span class="p">,</span><span class="w"> </span><span class="s2">"exportedAt"</span><span class="p">,</span><span class="w"> </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ASCENSION"</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"operators"</span><span class="p">:</span><span class="w">   </span><span class="p">[</span><span class="w"> </span><span class="s2">"ASCENSION_Auto"</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"servers"</span><span class="p">:</span><span class="w">     </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">"beacons"</span><span class="p">:</span><span class="w">     </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">"commands"</span><span class="p">:</span><span class="w">    </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="s2">"timestamp"</span><span class="p">,</span><span class="w"> </span><span class="s2">"operator"</span><span class="p">,</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="s2">"output"</span><span class="p">,</span><span class="w"> </span><span class="s2">"status"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"annotations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"commandId"</span><span class="p">,</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="s2">"user"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>Status mapping</strong> (<code>_map_status()</code>):</p>
+<table>
+<thead>
+<tr>
+<th>ASCENSION Status</th>
+<th style="text-align: center;">RedEye Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DETECTED</td>
+<td style="text-align: center;">success</td>
+</tr>
+<tr>
+<td>ALERT</td>
+<td style="text-align: center;">alert</td>
+</tr>
+<tr>
+<td>BYPASSED</td>
+<td style="text-align: center;">success</td>
+</tr>
+<tr>
+<td>BLOCKED</td>
+<td style="text-align: center;">failed</td>
+</tr>
+<tr>
+<td>PENDING</td>
+<td style="text-align: center;">pending</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Filename sanitization.</strong> <code>export_campaign()</code> strips unsafe characters from filenames with the regex pattern <code>[^a-zA-Z0-9_\-\.]</code>, replacing matches with underscores after extracting the basename via <code>os.path.basename()</code>.</p>
+<p><strong>Distribution packages.</strong> <code>export_for_distribution()</code> creates a ZIP archive containing <code>campaign.json</code>, <code>findings.json</code> (from a pandas DataFrame), and a <code>README.md</code>.</p>
+<h3 id="106-clio-real-time-event-streaming">10.6 CLIO — Real-Time Event Streaming<a class="headerlink" href="#106-clio-real-time-event-streaming" title="Permanent link">#</a></h3>
+<p><strong>Source:</strong> <code>clio_client.py</code>, class <code>CLIOClient</code></p>
+<p>CLIO (Central Logging and Intelligence Operations) provides real-time event streaming with batch buffering, a dead-letter queue for failed deliveries, and a background flush thread.</p>
+<p><strong>Event lifecycle:</strong></p>
+<ol>
+<li><code>send_event()</code> validates that the event contains required fields (<code>timestamp</code>, <code>event</code>, <code>detail</code>, <code>status</code>), enriches it with <code>_clio_timestamp</code> and <code>_source</code>, then either sends immediately (<code>immediate=True</code>) or appends to the buffer.</li>
+<li>The buffer (<code>deque(maxlen=CLIO_BUFFER_SIZE)</code>) auto-flushes when it reaches <code>batch_size</code> events.</li>
+<li>A daemon thread (<code>_flush_worker()</code>) periodically flushes using <code>Event.wait(timeout=flush_interval)</code> for responsive shutdown — when <code>stop_flush</code> is set, the thread exits on the next iteration without waiting for the full interval.</li>
+<li>Failed events are moved to a dead-letter queue (<code>deque(maxlen=CLIO_DLQ_SIZE)</code>).</li>
+<li><code>retry_dlq()</code> re-sends all DLQ events in a single batch.</li>
+</ol>
+<p><strong>Authentication.</strong> <code>Bearer</code> token via <code>requests.Session</code>.</p>
+<p><strong>Health check.</strong> Issues <code>GET /health</code> against the configured endpoint.</p>
+<p><strong>Context manager.</strong> <code>CLIOClient</code> implements <code>__enter__</code>/<code>__exit__</code>, calling <code>close()</code> on exit which signals the flush thread, performs a final buffer flush, and closes the HTTP session.</p>
+<h3 id="107-action-logger-local-audit-trail">10.7 Action Logger — Local Audit Trail<a class="headerlink" href="#107-action-logger-local-audit-trail" title="Permanent link">#</a></h3>
+<p><strong>Source:</strong> <code>action_logger.py</code>, class <code>ActionLogger</code></p>
+<p>The Action Logger maintains a local, JSON-persisted audit trail of all significant operations. It is accessed as a singleton via <code>get_action_logger()</code>.</p>
+<p><strong>ActionType enum</strong> — 24 values across 8 categories:</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scan</code></td>
+<td><code>uploaded</code>, <code>parsed</code>, <code>validated</code></td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td><code>generated</code>, <code>refined</code>, <code>exported</code></td>
+</tr>
+<tr>
+<td><code>ai</code></td>
+<td><code>query</code>, <code>rag_search</code>, <code>document_ingested</code></td>
+</tr>
+<tr>
+<td><code>finding</code></td>
+<td><code>selected</code>, <code>tested</code>, <code>exploited</code>, <code>remediated</code></td>
+</tr>
+<tr>
+<td><code>export</code></td>
+<td><code>word</code>, <code>pdf</code>, <code>html</code>, <code>dashboard</code></td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td><code>started</code>, <code>saved</code>, <code>loaded</code></td>
+</tr>
+<tr>
+<td><code>integration</code></td>
+<td><code>ghostwriter.sync</code>, <code>vectr.track</code>, <code>redeye.export</code>, <code>clio.event</code></td>
+</tr>
+<tr>
+<td><code>system</code></td>
+<td><code>error</code>, <code>config_change</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Storage.</strong> An in-memory buffer of 100 entries provides fast reads; <code>_persist_log()</code> performs atomic writes via a <code>.tmp</code> file and <code>os.replace()</code>. The on-disk log is capped at <code>ACTION_LOG_MAX_ENTRIES</code>.</p>
+<p><strong>Category filters.</strong> Three <code>Config</code> flags suppress logging of high-volume categories when not needed:</p>
+<table>
+<thead>
+<tr>
+<th>Config Flag</th>
+<th>Suppresses Actions Starting With</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ACTION_LOG_INCLUDE_AI</code></td>
+<td><code>ai.*</code></td>
+</tr>
+<tr>
+<td><code>ACTION_LOG_INCLUDE_EXPORTS</code></td>
+<td><code>export.*</code></td>
+</tr>
+<tr>
+<td><code>ACTION_LOG_INCLUDE_SCANS</code></td>
+<td><code>scan.*</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dispatch hooks.</strong> <code>register_dispatch_hook(hook)</code> allows external modules to subscribe to action events. Hooks are invoked synchronously within <code>log_action()</code> inside the <code>_lock</code> context.</p>
+<p><strong>Convenience methods:</strong> <code>log_scan_upload()</code>, <code>log_report_generated()</code>, <code>log_export()</code>, <code>log_integration_event()</code>.</p>
+<p><strong>Session summary.</strong> <code>get_session_summary()</code> aggregates action counts by category (the portion of the action type string before the first <code>.</code>) for the current session ID.</p>
+<h3 id="108-health-checks-diagnostics">10.8 Health Checks &amp; Diagnostics<a class="headerlink" href="#108-health-checks-diagnostics" title="Permanent link">#</a></h3>
+<p><code>IntegrationDispatcher.health_check_all()</code> iterates every loaded client and calls its <code>health_check()</code> method, returning a <code>Dict[str, bool]</code> keyed by integration name. Clients that lack a <code>health_check()</code> method default to <code>True</code>.</p>
+<p><code>get_integration_status()</code> calls <code>get_stats()</code> on each client, aggregating connection state, sync counts, error messages, and buffer depths into a single dictionary suitable for display on the ASCENSION dashboard.</p>
+<p><code>close_all()</code> performs graceful shutdown: it iterates clients, calls <code>close()</code> on each (flushing CLIO buffers, closing HTTP sessions), clears the <code>_clients</code> dict, and resets <code>_initialized</code> to <code>False</code>.</p>
+<hr />
+<h2 id="11-session-manager-state-persistence">11. Session Manager &amp; State Persistence<a class="headerlink" href="#11-session-manager-state-persistence" title="Permanent link">#</a></h2>
+<p>The <code>SessionManager</code> class in <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/session_manager.py">session_manager.py</a> handles serialization of Streamlit session state to disk using <strong>JSON</strong> (not Pickle). All persistence operations employ atomic writes, input validation, and corrupted-file recovery to guarantee session integrity across application restarts.</p>
+<h3 id="111-core-constants-and-supported-types">11.1 Core Constants and Supported Types<a class="headerlink" href="#111-core-constants-and-supported-types" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Constant / Set</th>
+<th>Value / Contents</th>
+<th>Source Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SESSION_VERSION</code></td>
+<td><code>"1.0"</code></td>
+<td>Line 36</td>
+</tr>
+<tr>
+<td><code>STRING_KEYS</code></td>
+<td><code>program_name</code>, <code>contract_id</code>, <code>current_finding</code>, <code>current_sev</code>, <code>current_notes</code>, <code>current_report</code>, <code>theme</code></td>
+<td>Line 25</td>
+</tr>
+<tr>
+<td><code>LIST_KEYS</code></td>
+<td><code>report_history</code></td>
+<td>Line 28</td>
+</tr>
+<tr>
+<td><code>EXPECTED_SCAN_COLUMNS</code></td>
+<td><code>Finding</code>, <code>Severity</code>, <code>Host</code></td>
+<td>Line 31</td>
+</tr>
+<tr>
+<td><code>MAX_SESSION_FILE_SIZE</code></td>
+<td>10 MB (<code>Config</code>, line 175)</td>
+<td><code>config.py</code></td>
+</tr>
+<tr>
+<td><code>MAX_SESSION_ITEM_SIZE</code></td>
+<td>5 MB (<code>Config</code>, line 176)</td>
+<td><code>config.py</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Serializable types:</strong> <code>str</code>, <code>int</code>, <code>float</code>, <code>bool</code>, <code>None</code>, <code>list</code>, <code>dict</code>, and <code>pandas.DataFrame</code>. Lists and dicts undergo a trial <code>json.dumps()</code> call; non-serializable containers are silently skipped. DataFrames are stored as a dict with a <code>"__type__": "DataFrame"</code> marker and the row data produced by <code>DataFrame.to_dict(orient='records')</code>.</p>
+<h3 id="112-atomic-write-pipeline-save_session">11.2 Atomic Write Pipeline — <code>save_session()</code><a class="headerlink" href="#112-atomic-write-pipeline-save_session" title="Permanent link">#</a></h3>
+<p>The <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/session_manager.py#L63-L147">save_session</a> method writes session state through a crash-safe pipeline that prevents partial writes from corrupting the session file.</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A[(st.session_state)] --&gt; B[1. Filter Serializable &amp; Check Sizes]
+    B --&gt; C[2. json.dump to Temp File&lt;br/&gt;session.json.PID.TID.tmp]
+    C --&gt; D[3. Platform-aware Locking&lt;br/&gt;fcntl.flock on POSIX]
+    D --&gt; E[4. Flush + fsync]
+    E --&gt; F[5. Atomic Rename&lt;br/&gt;os.replace]
+    classDef session fill:#4c1d95,stroke:#8b5cf6,stroke-width:2px,color:#fff;
+    class A,B,C,D,E,F session;</pre></div>
+<p>The combination of a unique temporary filename (PID + thread ID), fsync to flush kernel buffers, and <code>os.replace()</code> for atomic rename ensures that readers never observe a half-written session file.</p>
+<h3 id="113-validation-pipeline-load_session">11.3 Validation Pipeline — <code>load_session()</code><a class="headerlink" href="#113-validation-pipeline-load_session" title="Permanent link">#</a></h3>
+<p>The <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/session_manager.py#L149-L212">load_session</a> method applies a layered validation pipeline before restoring any value into <code>st.session_state</code>.</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A[session_state.json on disk] --&gt; B{File size guard&lt;br/&gt;MAX_SESSION_FILE_SIZE}
+    B -- size &gt; 10 MB --&gt; C([REJECT])
+    B -- valid --&gt; D{json.load&lt;br/&gt;Structure check dict}
+    D -- invalid JSON --&gt; E([REJECT + backup .corrupted])
+    D -- valid --&gt; F{Version check&lt;br/&gt;__version__ field}
+    F -- mismatch --&gt; G([Log migration])
+    F -- match --&gt; H[Per-key _validate_and_restore]
+    H --&gt; I[STRING_KEYS: coerce to str]
+    H --&gt; J[LIST_KEYS: coerce to list]
+    H --&gt; K[ai_temp: clamp 0.0-1.0]
+    H --&gt; L[DataFrame: _validate_dataframe]
+    classDef validate fill:#b45309,stroke:#f59e0b,stroke-width:2px,color:#fff;
+    class A,B,C,D,E,F,G,H,I,J,K,L validate;</pre></div>
+<h3 id="114-corrupted-session-recovery">11.4 Corrupted Session Recovery<a class="headerlink" href="#114-corrupted-session-recovery" title="Permanent link">#</a></h3>
+<p>When <code>load_session()</code> encounters invalid JSON or a non-dict top-level structure, it calls <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/session_manager.py#L299-L311">_backup_corrupted_session</a>, which renames the file with a <code>.corrupted</code> extension via <code>os.rename()</code>. This preserves the original data for debugging while allowing the application to start with a fresh session.</p>
+<h3 id="115-utility-methods">11.5 Utility Methods<a class="headerlink" href="#115-utility-methods" title="Permanent link">#</a></h3>
+<ul>
+<li><a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/session_manager.py#L329-L351">get_session_info</a> — Returns a dict with keys <code>exists</code> (bool), <code>path</code> (str), <code>size</code> (int, bytes), and <code>modified</code> (float, mtime). Wraps <code>os.stat()</code> with error handling.</li>
+<li><a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/session_manager.py#L313-L327">clear_session</a> — Deletes the session file via <code>os.remove()</code> with existence check and <code>OSError</code> handling. Returns <code>True</code> on success.</li>
+</ul>
+<hr />
+<h2 id="12-compliance-engine-framework-mapping">12. Compliance Engine &amp; Framework Mapping<a class="headerlink" href="#12-compliance-engine-framework-mapping" title="Permanent link">#</a></h2>
+<p>The <code>ComplianceEngine</code> class in <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py">compliance.py</a> maps penetration-testing findings to industry compliance frameworks using both keyword scoring and semantic vector search. It loads four framework datasets from <code>data/compliance/</code>, validates each against a per-framework JSON schema, and provides two search modes with an embedding cache for performance.</p>
+<h3 id="121-supported-frameworks-and-schemas">12.1 Supported Frameworks and Schemas<a class="headerlink" href="#121-supported-frameworks-and-schemas" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Framework</th>
+<th>Data File</th>
+<th>Internal List</th>
+<th>Schema (Required / Optional)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NIST 800-53</td>
+<td><code>nist_800_53.json</code></td>
+<td><code>self.nist_controls</code></td>
+<td><strong>Required:</strong> <code>id</code>, <code>title</code> — Optional: <code>keywords</code>, <code>description</code></td>
+</tr>
+<tr>
+<td>MITRE ATT&amp;CK</td>
+<td><code>mitre_attack.json</code></td>
+<td><code>self.mitre_techniques</code></td>
+<td><strong>Required:</strong> <code>id</code>, <code>name</code> — Optional: <code>description</code>, <code>tactic</code></td>
+</tr>
+<tr>
+<td>CAPEC</td>
+<td><code>capec.json</code></td>
+<td><code>self.capec_patterns</code></td>
+<td><strong>Required:</strong> <code>id</code>, <code>name</code> — Optional: <code>description</code></td>
+</tr>
+<tr>
+<td>CWE</td>
+<td><code>cwe.json</code></td>
+<td><code>self.cwe_weaknesses</code></td>
+<td><strong>Required:</strong> <code>id</code>, <code>name</code> — Optional: <code>description</code></td>
+</tr>
+</tbody>
+</table>
+<p>Schema constants are defined at module level as <code>NIST_SCHEMA</code>, <code>MITRE_SCHEMA</code>, <code>CAPEC_SCHEMA</code>, and <code>CWE_SCHEMA</code> (lines 13–16). The standalone function <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L19-L65">validate_compliance_data</a> filters out records that fail required-field checks or contain empty-string values, logging each rejection.</p>
+<h3 id="122-initialization-and-data-loading">12.2 Initialization and Data Loading<a class="headerlink" href="#122-initialization-and-data-loading" title="Permanent link">#</a></h3>
+<p>The <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L72-L96"><strong>init</strong></a> constructor accepts an optional <code>data_dir</code> (defaults to <code>Config.COMPLIANCE_DIR</code>) and a <code>precompute_embeddings</code> flag. It initializes four empty lists, a <code>cache_stats</code> dictionary, loads all JSON files via <code>load_data()</code>, and conditionally calls <code>_precompute_all_embeddings()</code>.</p>
+<h3 id="123-search-mode-1-keyword-scoring-get_relevant_controls">12.3 Search Mode 1 — Keyword Scoring (<code>get_relevant_controls</code>)<a class="headerlink" href="#123-search-mode-1-keyword-scoring-get_relevant_controls" title="Permanent link">#</a></h3>
+<p>The <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L238-L338">get_relevant_controls</a> method applies a weighted scoring algorithm to every record in all four frameworks. The inner <code>score_item()</code> function (line 261) evaluates each control against the lowercased query text.</p>
+<p><strong>Keyword Scoring Table:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Match Type</th>
+<th>Points</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID match</td>
+<td>10</td>
+<td>Control ID found as substring in query text</td>
+</tr>
+<tr>
+<td>Exact name match</td>
+<td>10</td>
+<td>Control name equals query text exactly (case-insensitive)</td>
+</tr>
+<tr>
+<td>Containment (query→name)</td>
+<td>5</td>
+<td>Query text appears within control name (query length &gt; 2 chars)</td>
+</tr>
+<tr>
+<td>Containment (name→query)</td>
+<td>5</td>
+<td>Control name appears within query text</td>
+</tr>
+<tr>
+<td>Word match</td>
+<td>2</td>
+<td>A query word (length &gt; 3) matches a control-name word exactly</td>
+</tr>
+<tr>
+<td>Substring match</td>
+<td>1</td>
+<td>A query word (length &gt; 3) is a substring of a control-name word</td>
+</tr>
+</tbody>
+</table>
+<p>All controls with a score greater than zero are collected, sorted in descending order, and the <strong>top 5</strong> per framework are returned. NIST controls use <code>title</code> as the name key; the other three frameworks use <code>name</code>.</p>
+<p><strong>Return format:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+    <span class="s2">"nist"</span><span class="p">:</span>  <span class="p">[</span><span class="o">&lt;</span><span class="n">top</span> <span class="mi">5</span> <span class="n">NIST</span> <span class="n">dicts</span><span class="o">&gt;</span><span class="p">],</span>
+    <span class="s2">"mitre"</span><span class="p">:</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">top</span> <span class="mi">5</span> <span class="n">MITRE</span> <span class="n">dicts</span><span class="o">&gt;</span><span class="p">],</span>
+    <span class="s2">"capec"</span><span class="p">:</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">top</span> <span class="mi">5</span> <span class="n">CAPEC</span> <span class="n">dicts</span><span class="o">&gt;</span><span class="p">],</span>
+    <span class="s2">"cwe"</span><span class="p">:</span>   <span class="p">[</span><span class="o">&lt;</span><span class="n">top</span> <span class="mi">5</span> <span class="n">CWE</span> <span class="n">dicts</span><span class="o">&gt;</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="124-search-mode-2-semantic-vector-search-get_semantic_controls">12.4 Search Mode 2 — Semantic Vector Search (<code>get_semantic_controls</code>)<a class="headerlink" href="#124-search-mode-2-semantic-vector-search-get_semantic_controls" title="Permanent link">#</a></h3>
+<p>The <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L340-L458">get_semantic_controls</a> method uses vector embeddings to find conceptually similar controls even without keyword overlap. If no <code>embedding_func</code> is provided, it <strong>falls back</strong> to <code>get_relevant_controls()</code> (line 356).</p>
+<p>The embedding function must expose two methods: <code>embed_query(text)</code> for single queries and <code>embed_documents(texts)</code> for batch embedding of compliance record text. Cosine similarity (implemented inline, line 359) ranks all candidates per framework.</p>
+<h3 id="125-embedding-cache-and-version-validation">12.5 Embedding Cache and Version Validation<a class="headerlink" href="#125-embedding-cache-and-version-validation" title="Permanent link">#</a></h3>
+<p>The engine maintains a persistent embedding cache to avoid recomputing vectors on every query.</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    A[data/compliance/&lt;br/&gt;nist_800_53.json, mitre_attack.json&lt;br/&gt;capec.json, cwe.json] --&gt; B[_get_data_version&lt;br/&gt;Reads 4 files in binary mode&lt;br/&gt;Returns hex digest string]
+    B --&gt; C[(Cache at:&lt;br/&gt;compliance_embeddings.json&lt;br/&gt;cache_version.txt)]
+    C --&gt; D{On query:&lt;br/&gt;Version match?}
+    D -- YES --&gt; E[load cached embeddings&lt;br/&gt;hits++]
+    D -- NO --&gt; F[recompute embedding&lt;br/&gt;misses++ and update cache]
+    classDef cache fill:#3f6212,stroke:#84cc16,stroke-width:2px,color:#fff;
+    class A,B,C,D,E,F cache;</pre></div>
+<p><strong>Cache lifecycle:</strong></p>
+<ul>
+<li><a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L141-L154">_get_data_version</a> computes a SHA-256 digest across all four data files (read in binary mode). Any edit to a compliance JSON file changes the hash, automatically invalidating the cache.</li>
+<li><a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L156-L236">_precompute_all_embeddings</a> performs a one-time batch computation of embeddings for every record across all frameworks. Progress is logged every 50 items. The resulting vectors are written to <code>compliance_embeddings.json</code> and the version digest is written to <code>cache_version.txt</code>.</li>
+<li><a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L516-L533">get_cache_stats</a> returns a dictionary with <code>hits</code>, <code>misses</code>, <code>total_queries</code>, <code>hit_rate_percent</code>, <code>precomputed</code> (bool), and <code>cache_version</code>.</li>
+<li><a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L535-L542">reset_cache_stats</a> zeroes the <code>hits</code> and <code>misses</code> counters without affecting cached embeddings.</li>
+</ul>
+<h3 id="126-llm-prompt-formatting-format_compliance_context">12.6 LLM Prompt Formatting (<code>format_compliance_context</code>)<a class="headerlink" href="#126-llm-prompt-formatting-format_compliance_context" title="Permanent link">#</a></h3>
+<p>The <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L460-L492">format_compliance_context</a> method transforms the search results dictionary into a formatted string suitable for injection into an LLM prompt. Output is grouped by framework with headers:</p>
+<div class="codehilite"><pre><span></span><code>SUGGESTED NIST 800-53 CONTROLS:
+- AC-3: Access Enforcement
+
+SUGGESTED MITRE ATT&amp;CK TECHNIQUES:
+- T1190: Exploit Public-Facing Application
+
+SUGGESTED CAPEC PATTERNS:
+- CAPEC-66: SQL Injection
+
+SUGGESTED CWE WEAKNESSES:
+- CWE-89: Improper Neutralization of Special Elements used in an SQL Command
+</code></pre></div>
+
+<h3 id="127-code-validation-validate_code">12.7 Code Validation (<code>validate_code</code>)<a class="headerlink" href="#127-code-validation-validate_code" title="Permanent link">#</a></h3>
+<p>The <a href="file:///c:/Users/Madden/Desktop/Development/20250506/Prototype/modules/compliance.py#L494-L514">validate_code</a> method verifies that a given framework ID exists in the loaded dataset. The <code>code</code> argument is uppercased and stripped before comparison. Supported <code>framework</code> values are <code>'nist'</code>, <code>'mitre'</code>, <code>'capec'</code>, and <code>'cwe'</code>. Returns <code>False</code> for unrecognized framework identifiers.</p>
+<hr />
+<h2 id="13-remediation-times-database">13. Remediation Times Database<a class="headerlink" href="#13-remediation-times-database" title="Permanent link">#</a></h2>
+<p>ASCENSION ships with a curated vulnerability remediation knowledge base at <code>data/remediation_times.json</code> (version 1.0.0). This database catalogs <strong>62 vulnerability types</strong> with estimated remediation times, required skill levels, and detailed remediation action descriptions. The Director Dashboard consumes this data to calculate ROI projections and resource allocation estimates.</p>
+<h3 id="database-schema">Database Schema<a class="headerlink" href="#database-schema" title="Permanent link">#</a></h3>
+<p>Each entry in the <code>vulnerabilities</code> object follows this structure:</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"Vulnerability Name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4 hours"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"skill"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Senior Developer"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"details"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Detailed remediation action description..."</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="remediation-times-by-category">Remediation Times by Category<a class="headerlink" href="#remediation-times-by-category" title="Permanent link">#</a></h3>
+<h4 id="quick-fixes-05-1-hour">Quick Fixes (0.5 - 1 hour)<a class="headerlink" href="#quick-fixes-05-1-hour" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Vulnerability</th>
+<th style="text-align: left;">Time</th>
+<th style="text-align: left;">Required Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Directory Listing Enabled</td>
+<td style="text-align: left;">0.5 hours</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Backup Files Exposed</td>
+<td style="text-align: left;">0.5 hours</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Default Credentials</td>
+<td style="text-align: left;">0.5 hours</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Security Misconfiguration</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">XML External Entity (XXE)</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Weak Password</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Clickjacking</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">Frontend Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Information Disclosure</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">EternalBlue (MS17-010)</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">ShellShock</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">BlueKeep</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Missing HTTP Security Headers</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Weak SSL/TLS Configuration</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Subdomain Takeover</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">DevOps Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">CORS Misconfiguration</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Certificate Issues</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Source Code Disclosure</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Improper Error Handling</td>
+<td style="text-align: left;">1 hour</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+</tbody>
+</table>
+<h4 id="short-remediation-2-hours">Short Remediation (2 hours)<a class="headerlink" href="#short-remediation-2-hours" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Vulnerability</th>
+<th style="text-align: left;">Time</th>
+<th style="text-align: left;">Required Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Cross-site Scripting (XSS)</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Path Traversal</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vulnerable Components</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">DevOps Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Open Redirect</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cross-Site Request Forgery (CSRF)</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">SSL/TLS Vulnerabilities</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">SMB Vulnerabilities</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Heartbleed</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">SysAdmin</td>
+</tr>
+<tr>
+<td style="text-align: left;">Insufficient Logging</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Format String Vulnerability</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Reflected XSS</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Frontend Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hardcoded Secrets</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Mass Assignment</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Host Header Injection</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">SMTP Injection</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Insecure File Paths</td>
+<td style="text-align: left;">2 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+</tbody>
+</table>
+<h4 id="medium-remediation-3-4-hours">Medium Remediation (3 - 4 hours)<a class="headerlink" href="#medium-remediation-3-4-hours" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Vulnerability</th>
+<th style="text-align: left;">Time</th>
+<th style="text-align: left;">Required Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Cryptographic Failures</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Session Fixation</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">LDAP Injection</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Integer Overflow</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">JWT Weakness</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">XPath Injection</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Template Injection (SSTI)</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">DOM-based XSS</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Frontend Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Stored XSS</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Security Logging Failures</td>
+<td style="text-align: left;">3 hours</td>
+<td style="text-align: left;">DevOps Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">SQL Injection</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Command Injection</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Log4Shell (CVE-2021-44228)</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">DevOps Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Denial of Service (DoS)</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Memory Leak</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Unencrypted Sensitive Data</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">IDOR</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Prototype Pollution</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Software/Data Integrity Failures</td>
+<td style="text-align: left;">4 hours</td>
+<td style="text-align: left;">DevOps Engineer</td>
+</tr>
+</tbody>
+</table>
+<h4 id="long-remediation-5-8-hours">Long Remediation (5 - 8 hours)<a class="headerlink" href="#long-remediation-5-8-hours" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Vulnerability</th>
+<th style="text-align: left;">Time</th>
+<th style="text-align: left;">Required Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Server-Side Request Forgery (SSRF)</td>
+<td style="text-align: left;">5 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Insecure Deserialization</td>
+<td style="text-align: left;">6 hours</td>
+<td style="text-align: left;">Senior Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Privilege Escalation</td>
+<td style="text-align: left;">6 hours</td>
+<td style="text-align: left;">Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Identification/Auth Failures</td>
+<td style="text-align: left;">6 hours</td>
+<td style="text-align: left;">System Architect</td>
+</tr>
+<tr>
+<td style="text-align: left;">Remote Code Execution (RCE)</td>
+<td style="text-align: left;">8 hours</td>
+<td style="text-align: left;">Senior Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Broken Access Control</td>
+<td style="text-align: left;">8 hours</td>
+<td style="text-align: left;">System Architect</td>
+</tr>
+<tr>
+<td style="text-align: left;">Authentication Bypass</td>
+<td style="text-align: left;">8 hours</td>
+<td style="text-align: left;">Senior Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Race Condition</td>
+<td style="text-align: left;">8 hours</td>
+<td style="text-align: left;">Senior Developer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Use After Free</td>
+<td style="text-align: left;">8 hours</td>
+<td style="text-align: left;">Senior Security Engineer</td>
+</tr>
+</tbody>
+</table>
+<h4 id="complex-remediation-16-hours">Complex Remediation (16 hours)<a class="headerlink" href="#complex-remediation-16-hours" title="Permanent link">#</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Vulnerability</th>
+<th style="text-align: left;">Time</th>
+<th style="text-align: left;">Required Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Buffer Overflow</td>
+<td style="text-align: left;">16 hours</td>
+<td style="text-align: left;">Senior Security Engineer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Missing Multi-Factor Authentication</td>
+<td style="text-align: left;">16 hours</td>
+<td style="text-align: left;">System Architect</td>
+</tr>
+</tbody>
+</table>
+<h3 id="required-skill-levels">Required Skill Levels<a class="headerlink" href="#required-skill-levels" title="Permanent link">#</a></h3>
+<p>The database references nine distinct skill levels, reflecting the organizational expertise required for each remediation:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Skill Level</th>
+<th style="text-align: left;">Typical Responsibilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">SysAdmin</td>
+<td style="text-align: left;">Infrastructure patches, configuration hardening, service management</td>
+</tr>
+<tr>
+<td style="text-align: left;">Developer</td>
+<td style="text-align: left;">Application-level code fixes, input validation, output encoding</td>
+</tr>
+<tr>
+<td style="text-align: left;">Frontend Developer</td>
+<td style="text-align: left;">Client-side security (CSP, XSS prevention, clickjacking)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Senior Developer</td>
+<td style="text-align: left;">Complex code refactoring, architectural fixes, injection prevention</td>
+</tr>
+<tr>
+<td style="text-align: left;">DevOps Engineer</td>
+<td style="text-align: left;">Pipeline security, dependency management, deployment hardening</td>
+</tr>
+<tr>
+<td style="text-align: left;">Security Engineer</td>
+<td style="text-align: left;">Cryptographic implementation, protocol hardening, threat modeling</td>
+</tr>
+<tr>
+<td style="text-align: left;">Senior Security Engineer</td>
+<td style="text-align: left;">Exploit remediation, memory safety, deserialization fixes</td>
+</tr>
+<tr>
+<td style="text-align: left;">System Architect</td>
+<td style="text-align: left;">Access control redesign, authentication infrastructure, MFA rollout</td>
+</tr>
+<tr>
+<td style="text-align: left;">SOC Analyst</td>
+<td style="text-align: left;">Monitoring, logging, and detection rule development</td>
+</tr>
+</tbody>
+</table>
+<h3 id="integration-with-director-dashboard">Integration with Director Dashboard<a class="headerlink" href="#integration-with-director-dashboard" title="Permanent link">#</a></h3>
+<p>The remediation times database feeds directly into the Director Dashboard ROI calculations (Section 6). When a vulnerability finding is processed, the system:</p>
+<ol>
+<li>Matches the finding's title against the 62 known vulnerability types.</li>
+<li>Retrieves the estimated manual remediation time.</li>
+<li>Compares it against the AI-assisted report generation time.</li>
+<li>Calculates the time savings and financial ROI using the formula: <code>Savings = Remediation Time * Hourly Rate ($200/hour)</code>.</li>
+</ol>
+<p>This enables the Director Dashboard to present accurate, vulnerability-specific savings rather than relying solely on the generic severity-weighted model.</p>
+<hr />
+<hr />
+<h2 id="14-troubleshooting-testing-diagnostics">14. Troubleshooting, Testing &amp; Diagnostics<a class="headerlink" href="#14-troubleshooting-testing-diagnostics" title="Permanent link">#</a></h2>
+<p>A robust system is a testable system. ASCENSION includes comprehensive verification tools.</p>
+<p>The testing suite contains <strong>60+ test files</strong> covering unit, integration, and end-to-end workflows. Ensure your environment is active, then execute:</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Run all tests</span>
+pytest<span class="w"> </span>tests/
+
+<span class="c1"># Run parser tests only</span>
+pytest<span class="w"> </span>tests/test_parsers.py
+
+<span class="c1"># Run database concurrency checks</span>
+pytest<span class="w"> </span>tests/test_database_concurrency.py
+
+<span class="c1"># Run RAG integration checks</span>
+pytest<span class="w"> </span>tests/test_integration_rag_pipeline.py
+</code></pre></div>
+
+<h3 id="performance-benchmarking">Performance Benchmarking<a class="headerlink" href="#performance-benchmarking" title="Permanent link">#</a></h3>
+<p>To audit parser parsing speeds and memory footprints, run the benchmark module:</p>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>benchmarks.run_benchmarks
+</code></pre></div>
+
+<p>This processes large files to return parsing latencies, ensuring operations complete within acceptable limits.</p>
+<h3 id="diagnostics-common-fixes">Diagnostics &amp; Common Fixes<a class="headerlink" href="#diagnostics-common-fixes" title="Permanent link">#</a></h3>
+<h4 id="1-database-locked-error-sqlite3operationalerror-database-is-locked">1. Database Locked Error (<code>sqlite3.OperationalError: database is locked</code>)<a class="headerlink" href="#1-database-locked-error-sqlite3operationalerror-database-is-locked" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> Concurrent background processes are trying to write to <code>pentest.db</code> at the exact same millisecond.</li>
+<li><strong>Fix:</strong> Ensure WAL mode is active. Verify that write functions are decorated with <code>@retry_db_op</code> to allow automatic retry routines to resolve the lock.</li>
+</ul>
+<h4 id="2-ollama-connection-timeout">2. Ollama Connection Timeout<a class="headerlink" href="#2-ollama-connection-timeout" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The local Ollama server is offline or struggling to allocate system memory for the 27B parameter model.</li>
+<li><strong>Fix:</strong> Check that Ollama is active by executing <code>ollama list</code> in your shell. If the server is offline, start it or restart the service to free up system VRAM.</li>
+</ul>
+<h4 id="3-vector-db-rag-retrieval-latency">3. Vector DB / RAG Retrieval Latency<a class="headerlink" href="#3-vector-db-rag-retrieval-latency" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> Large PDFs have been ingested without proper chunk limits, causing search operations to slow.</li>
+<li><strong>Fix:</strong> Run <code>st.session_state.rag_engine.reset_knowledge_base()</code> via the sidebar to clear the Qdrant vector DB, and verify that the <code>NISTControlSplitter</code> is active.</li>
+</ul>
+<h4 id="4-re-lab-binary-upload-fails">4. RE Lab Binary Upload Fails<a class="headerlink" href="#4-re-lab-binary-upload-fails" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The uploaded file exceeds the <code>MAX_BINARY_ANALYSIS_SIZE</code> limit of <strong>100 MB</strong> enforced by <code>BinaryAnalyzer._load_file()</code>.</li>
+<li><strong>Fix:</strong> Reduce the file size before upload, or adjust the <code>MAX_BINARY_ANALYSIS_SIZE</code> constant in <code>modules/config.py</code> if the deployment hardware supports larger analysis workloads.</li>
+</ul>
+<h4 id="5-session-state-not-persisting-across-restarts">5. Session State Not Persisting Across Restarts<a class="headerlink" href="#5-session-state-not-persisting-across-restarts" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The session file exceeds <code>MAX_SESSION_FILE_SIZE</code> or individual items exceed <code>MAX_SESSION_ITEM_SIZE</code>, causing the <code>SessionManager</code> to reject the save operation. Alternatively, the <code>data/</code> directory lacks write permissions.</li>
+<li><strong>Fix:</strong> Check the <code>data/</code> directory permissions (<code>ls -la data/</code>). Review the session file size with <code>SessionManager.get_session_info()</code>. If the session contains large DataFrames, consider reducing the number of cached findings before saving.</li>
+</ul>
+<h4 id="6-integration-dispatcher-shows-not-connected">6. Integration Dispatcher Shows "Not Connected"<a class="headerlink" href="#6-integration-dispatcher-shows-not-connected" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The <code>.env</code> file is missing required integration variables (<code>GHOSTWRITER_URL</code>, <code>GHOSTWRITER_API_KEY</code>, <code>VECTR_URL</code>, <code>VECTR_API_KEY</code>, <code>CLIO_URL</code>, <code>CLIO_API_KEY</code>) or the remote services are unreachable.</li>
+<li><strong>Fix:</strong> Run <code>IntegrationDispatcher.health_check_all()</code> to get per-integration status. Verify each URL is reachable from the host. Check for HTTP 401/403 errors in the logs indicating invalid API keys.</li>
+</ul>
+<h4 id="7-clio-events-not-sending">7. CLIO Events Not Sending<a class="headerlink" href="#7-clio-events-not-sending" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> CLIO is disabled in configuration (<code>CLIO_ENABLED=false</code>), the endpoint URL is incorrect, or events have been routed to the dead letter queue (DLQ) after repeated failures.</li>
+<li><strong>Fix:</strong> Verify <code>CLIO_ENABLED=true</code> in the <code>.env</code> file. Check the DLQ with <code>clio_client.get_dlq_events()</code> to inspect failed events. Force a DLQ retry with <code>clio_client.retry_dlq()</code>. Verify the CLIO endpoint responds to <code>GET /health</code>.</li>
+</ul>
+<h4 id="8-exploit-auto-healing-loops-exhausted">8. Exploit Auto-Healing Loops Exhausted<a class="headerlink" href="#8-exploit-auto-healing-loops-exhausted" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The exploit script has failed all 3 healing attempts (<code>max_heal_attempts=3</code>). The AI engine may be unavailable or unable to correct the specific error type.</li>
+<li><strong>Fix:</strong> Query the <code>exploit_history</code> SQLite table for the error patterns: <code>SELECT error_type, output FROM exploit_history WHERE finding = '...' ORDER BY attempt_number</code>. Verify the AI engine is running (<code>ollama list</code>). For persistent <code>import</code> errors, manually install the missing package in the virtual environment.</li>
+</ul>
+<h4 id="9-compliance-search-returns-no-results">9. Compliance Search Returns No Results<a class="headerlink" href="#9-compliance-search-returns-no-results" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The compliance JSON files are missing from <code>data/compliance/</code>, fail schema validation, or the embedding cache is stale.</li>
+<li><strong>Fix:</strong> Verify all four framework files exist in <code>data/compliance/</code>. Run <code>ComplianceEngine._validate_schema()</code> to check for missing required fields. Delete <code>data/compliance/cache/compliance_embeddings.json</code> to force embedding recomputation on the next query.</li>
+</ul>
+<h4 id="10-bridge-events-appearing-duplicated">10. Bridge Events Appearing Duplicated<a class="headerlink" href="#10-bridge-events-appearing-duplicated" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> <code>modules/bridge.py</code> is a passive module (not a separate process) called from within the Streamlit app and the file-monitor thread; duplicates usually mean multiple Streamlit server processes are pointed at the same <code>data/live_feed.json</code>, or <code>LIVE_FEED_MAX_ENTRIES</code> is set too high, creating the appearance of duplicates in the scrolling feed.</li>
+<li><strong>Fix:</strong> Verify only one Streamlit server process is running against this <code>data/</code> directory (<code>ps aux | grep streamlit</code>). Check the <code>LIVE_FEED_MAX_ENTRIES</code> configuration value. If using batch operations, ensure <code>add_events_batch()</code> is called instead of repeated <code>add_event()</code> calls.</li>
+</ul>
+<h4 id="11-boot-script-fails-at-model-pull">11. Boot Script Fails at Model Pull<a class="headerlink" href="#11-boot-script-fails-at-model-pull" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The system lacks internet connectivity for the initial model download, the Ollama service is not running on port 11434, or there is insufficient disk space for the 27B parameter model (~20 GB).</li>
+<li><strong>Fix:</strong> For air-gapped deployments, pre-download the model on a connected machine (<code>ollama pull qwen3.6-27b</code>) and transfer the model files. Verify Ollama is listening: <code>curl http://localhost:11434/api/tags</code>. Check available disk space with <code>df -h</code> or <code>Get-PSDrive</code>.</li>
+</ul>
+<h4 id="12-remediation-times-not-appearing-in-director-dashboard">12. Remediation Times Not Appearing in Director Dashboard<a class="headerlink" href="#12-remediation-times-not-appearing-in-director-dashboard" title="Permanent link">#</a></h4>
+<ul>
+<li><strong>Cause:</strong> The file <code>data/remediation_times.json</code> is missing, contains invalid JSON, or has an incompatible <code>metadata.version</code> field.</li>
+<li><strong>Fix:</strong> Verify the file exists and is valid JSON (<code>python -c "import json; json.load(open('data/remediation_times.json'))"</code>). Check that the <code>metadata.version</code> field reads <code>"1.0.0"</code>. If the file is corrupted, restore from the repository.</li>
+</ul>
+<hr />
+<h2 id="15-system-security-threat-model">15. System Security &amp; Threat Model<a class="headerlink" href="#15-system-security-threat-model" title="Permanent link">#</a></h2>
+<p>Project ASCENSION is designed for deployment in highly sensitive, air-gapped environments. Understanding its threat model and security boundaries is crucial.</p>
+<h3 id="151-trust-boundaries">15.1 Trust Boundaries<a class="headerlink" href="#151-trust-boundaries" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Local Network Isolation:</strong> ASCENSION makes zero external network calls. All inference is handled by the local Ollama daemon.</li>
+<li><strong>Data Persistence:</strong> All engagement data is written to a local SQLite database (<code>data/pentest.db</code>) using WAL mode, protected by host OS file permissions.</li>
+<li><strong>Temporary Files:</strong> The archived Exploit Runner (<code>_archive/modules/exploit_runner.py</code>, not active in this build) writes scripts to disk using strict owner-only permissions (<code>chmod 600</code>) and securely deletes them via null-byte overwrites to prevent forensic recovery. The active app's own temp-file handling (<code>modules/staging.py</code>) follows the same owner-only-permission pattern for uploaded documents.</li>
+</ul>
+<h3 id="152-input-sanitization-xss-prevention">15.2 Input Sanitization &amp; XSS Prevention<a class="headerlink" href="#152-input-sanitization-xss-prevention" title="Permanent link">#</a></h3>
+<ul>
+<li>All user-supplied inputs and parsed scan artifacts undergo strict sanitization before being rendered in the Streamlit UI or exported.</li>
+<li>The <code>Bridge</code> module actively strips HTML tags and control characters from the live feed.</li>
+<li>The PDF Export engine relies on ReportLab's built-in entity escaping, ensuring no injected payloads disrupt the rendering engine.</li>
+</ul>
+<hr />
+<h2 id="16-software-development-contribution-standards">16. Software Development &amp; Contribution Standards<a class="headerlink" href="#16-software-development-contribution-standards" title="Permanent link">#</a></h2>
+<p>To maintain ASCENSION as a model of software engineering excellence, all contributors must adhere to strict developmental guidelines.</p>
+<h3 id="161-code-documentation-requirements">16.1 Code Documentation Requirements<a class="headerlink" href="#161-code-documentation-requirements" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Module Docstrings:</strong> Every Python file must begin with a comprehensive module-level docstring detailing its architectural role.</li>
+<li><strong>Function/Class Annotations:</strong> All functions and methods must use Google-style docstrings with explicit <code>Args:</code>, <code>Returns:</code>, and <code>Raises:</code> sections. Type hints are mandatory.</li>
+<li><strong>Inline Comments:</strong> Complex logic, especially within parsers and the auto-healing loop, must include explanatory comments focused on the <em>why</em>, not just the <em>what</em>.</li>
+</ul>
+<h3 id="162-testing-quality-assurance">16.2 Testing &amp; Quality Assurance<a class="headerlink" href="#162-testing-quality-assurance" title="Permanent link">#</a></h3>
+<ul>
+<li>ASCENSION enforces a minimum of 85% unit test coverage.</li>
+<li>PRs must pass the fully automated <code>pytest tests/</code> suite.</li>
+<li>Linter checks (<code>flake8</code>, <code>mypy</code>) must pass with zero warnings before merging to the <code>main</code> branch.</li>
+</ul>
+<p>For detailed developer setup, please refer to the <code>CONTRIBUTING.md</code> file in the project root.</p>
+<hr />
+<p><em>This document serves as the technical and operational manual for Project ASCENSION.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/user_manual.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

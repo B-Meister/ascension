@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION | RAG Pipeline Architecture | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/architecture/rag_pipeline.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-rag-pipeline-architecture">Project ASCENSION | RAG Pipeline Architecture<a class="headerlink" href="#project-ascension-rag-pipeline-architecture" title="Permanent link">#</a></h1>
+<p>This document details the Retrieval-Augmented Generation (RAG) pipeline used to enhance AI responses with compliance framework knowledge.</p>
+<h2 id="rag-pipeline-overview">RAG Pipeline Overview<a class="headerlink" href="#rag-pipeline-overview" title="Permanent link">#</a></h2>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">graph LR
+    subgraph &quot;Document Ingestion&quot;
+        INPUT[Policy Documents&lt;br/&gt;PDF, DOCX, TXT, CSV, HTML, Markdown]
+        LOADER[Direct Loaders&lt;br/&gt;pypdf, python-docx, lxml]
+        SPLITTER[NIST Control Splitter&lt;br/&gt;Semantic Chunking]
+    end
+    
+    subgraph &quot;Embedding Generation&quot;
+        EMBEDDER[HuggingFace&lt;br/&gt;BAAI/bge-m3]
+        VECTORS[1024-dim Dense&lt;br/&gt;Embeddings]
+    end
+    
+    subgraph &quot;Vector Storage&quot;
+        QDRANT[(Qdrant&lt;br/&gt;Embedded Mode, Rust)]
+        INDEX[Vector Index&lt;br/&gt;Hybrid Search]
+    end
+    
+    subgraph &quot;Query Processing&quot;
+        QUERY[User Query or&lt;br/&gt;Finding Description]
+        QEMBED[Query Embedding&lt;br/&gt;BAAI/bge-m3]
+        SEARCH[Dense Vector Search&lt;br/&gt;Top-K Retrieval]
+        RERANK[Reranker&lt;br/&gt;BAAI/bge-reranker-v2-m3]
+    end
+    
+    subgraph &quot;Context Integration&quot;
+        CONTEXT[Retrieved Context&lt;br/&gt;NIST Controls + Metadata]
+        PROMPT[Enhanced Prompt&lt;br/&gt;Context + Query]
+        LLM[Ollama / pluggable backend&lt;br/&gt;configured LLM]
+    end
+    
+    subgraph &quot;Response&quot;
+        ANSWER[AI Response&lt;br/&gt;w/ Citations]
+    end
+    
+    %% Ingestion Flow
+    INPUT --&gt; LOADER
+    LOADER --&gt; SPLITTER
+    SPLITTER --&gt; EMBEDDER
+    EMBEDDER --&gt; VECTORS
+    VECTORS --&gt; QDRANT
+    QDRANT --&gt; INDEX
+    
+    %% Query Flow
+    QUERY --&gt; QEMBED
+    QEMBED --&gt; SEARCH
+    INDEX --&gt; SEARCH
+    SEARCH --&gt; RERANK
+    RERANK --&gt; CONTEXT
+    CONTEXT --&gt; PROMPT
+    PROMPT --&gt; LLM
+    LLM --&gt; ANSWER
+    
+    style QDRANT fill:#51cf66,stroke:#2f9e44,color:#fff
+    style RERANK fill:#fcc419,stroke:#e67700,color:#000
+    style EMBEDDER fill:#4c6ef5,stroke:#364fc7,color:#fff
+    style LLM fill:#ff6b6b,stroke:#c92a2a,color:#fff</pre></div>
+<h2 id="pipeline-components">Pipeline Components<a class="headerlink" href="#pipeline-components" title="Permanent link">#</a></h2>
+<h3 id="1-document-ingestion">1. Document Ingestion<a class="headerlink" href="#1-document-ingestion" title="Permanent link">#</a></h3>
+<p><strong>Purpose</strong>: Load compliance documents and policy files into the system.</p>
+<p><strong>Supported Formats</strong>:
+- <strong>PDF</strong>: NIST 800-53, organizational policies (via pypdf)
+- <strong>DOCX</strong>: Microsoft Word documents (via python-docx)
+- <strong>TXT</strong>: Plain text compliance documents
+- <strong>HTML</strong>: Web-based documentation (via lxml)
+- <strong>CSV</strong>: Structured control mappings
+- <strong>Markdown</strong>: Documentation and guides</p>
+<p><strong>Implementation</strong>: <code>modules/rag_engine.py:ingest_document()</code></p>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">ingest_document</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Process various file formats and add to Qdrant."""</span>
+    <span class="c1"># Uses direct loaders: pypdf, python-docx, lxml (no LangChain loaders)</span>
+</code></pre></div>
+
+<h3 id="2-semantic-chunking">2. Semantic Chunking<a class="headerlink" href="#2-semantic-chunking" title="Permanent link">#</a></h3>
+<p><strong>Purpose</strong>: Split documents while preserving semantic boundaries.</p>
+<p><strong>NIST Control Splitter</strong> (<code>NISTControlSplitter</code>):
+- Detects NIST control headers (e.g., <code>AC-1</code>, <code>AC-2 (1)</code>)
+- Ensures controls are not split mid-description
+- Configurable chunk size (default: 1000 chars) and overlap (default: 200 chars)</p>
+<p><strong>Implementation</strong>: <code>modules/rag_engine.py:NISTControlSplitter</code></p>
+<div class="codehilite"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">NISTControlSplitter</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Splits text while respecting NIST Control boundaries."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">chunk_overlap</span><span class="o">=</span><span class="mi">200</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">control_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'^\s*([A-Z]</span><span class="si">{2}</span><span class="s1">-\d+(\s*\(\d+\))?)\s+'</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Example</strong>:</p>
+<div class="codehilite"><pre><span></span><code>Input:  "AC-1 ACCESS CONTROL POLICY ... AC-2 ACCOUNT MANAGEMENT ..."
+Output: Chunk 1: "AC-1 ACCESS CONTROL POLICY [complete description]"
+        Chunk 2: "AC-2 ACCOUNT MANAGEMENT [complete description]"
+</code></pre></div>
+
+<h3 id="3-embedding-generation">3. Embedding Generation<a class="headerlink" href="#3-embedding-generation" title="Permanent link">#</a></h3>
+<p><strong>Model</strong>: <code>BAAI/bge-m3</code> from HuggingFace
+- <strong>Dimensions</strong>: 1024 (dense)
+- <strong>Max Context</strong>: 8192 tokens (16x improvement over bge-large-en-v1.5's 512 tokens)
+- <strong>Multilingual</strong>: Supports 100+ languages
+- <strong>Speed</strong>: ~14ms per document on CPU
+- <strong>Optimized for</strong>: Dense retrieval + semantic similarity search
+- <strong>Offline</strong>: Runs locally, no API calls</p>
+<p><strong>Why This Model</strong>:
+- 8192-token context handles full compliance control descriptions without truncation
+- Multilingual capability for international security standards
+- Dense+sparse hybrid capability (sparse handled natively by Qdrant)
+- Production-proven for compliance document retrieval</p>
+<h3 id="4-vector-storage">4. Vector Storage<a class="headerlink" href="#4-vector-storage" title="Permanent link">#</a></h3>
+<p><strong>Qdrant Configuration</strong> (Embedded Mode, Rust-based):
+- <strong>Path</strong>: <code>data/qdrant_db/</code> (configurable via <code>Config.VECTOR_DB_PATH</code>)
+- <strong>Mode</strong>: Embedded (in-process, no separate server needed)
+- <strong>Persistence</strong>: Automatic persistence to disk
+- <strong>Collection</strong>: Single collection named <code>pentest_docs</code>
+- <strong>Hybrid Search</strong>: Native support for dense vector search (BM25 index eliminated)</p>
+<p><strong>Metadata Stored</strong>:
+- <code>source</code>: Original file path
+- <code>chunk_id</code>: Sequential identifier
+- <code>total_chunks</code>: Total number of chunks from source document</p>
+<p><strong>Storage Implementation</strong>: <code>modules/rag_engine.py</code> (Qdrant integration)</p>
+<h3 id="4a-reranking">4a. Reranking<a class="headerlink" href="#4a-reranking" title="Permanent link">#</a></h3>
+<p><strong>Model</strong>: <code>BAAI/bge-reranker-v2-m3</code>
+- <strong>Max Context</strong>: 8192 tokens (matches embedding model context)
+- <strong>Purpose</strong>: Re-scores top-K candidate chunks for improved relevance
+- <strong>Pipeline</strong>: Qdrant returns initial candidates → reranker refines ranking → top results passed to LLM</p>
+<h3 id="5-query-processing">5. Query Processing<a class="headerlink" href="#5-query-processing" title="Permanent link">#</a></h3>
+<p><strong>Similarity Search</strong>:
+- <strong>Algorithm</strong>: Cosine similarity on vector embeddings
+- <strong>Default K</strong>: 6 most relevant chunks (as per CLAUDE.md)
+- <strong>Supported Formats</strong>: PDF, TXT, CSV (verified)
+- <strong>Score Range</strong>: 0.0 (no match) to 1.0 (perfect match)</p>
+<p><strong>Search Implementation</strong>: <code>modules/rag_engine.py:search_knowledge_base()</code></p>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">search_knowledge_base</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query_text</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Searches the knowledge base and returns structured results."""</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vectorstore</span><span class="o">.</span><span class="n">similarity_search_with_relevance_scores</span><span class="p">(</span><span class="n">query_text</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[{</span>
+        <span class="s1">'content'</span><span class="p">:</span> <span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="p">,</span>
+        <span class="s1">'source'</span><span class="p">:</span> <span class="n">doc</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'source'</span><span class="p">,</span> <span class="s1">'Unknown'</span><span class="p">),</span>
+        <span class="s1">'score'</span><span class="p">:</span> <span class="n">score</span>
+    <span class="p">}</span> <span class="k">for</span> <span class="n">doc</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span>
+</code></pre></div>
+
+<h3 id="6-context-integration">6. Context Integration<a class="headerlink" href="#6-context-integration" title="Permanent link">#</a></h3>
+<p><strong>Prompt Enhancement</strong>:
+1. Retrieve top-K relevant chunks from vector DB
+2. Format context with source attribution
+3. Inject context into system prompt
+4. Emphasize control IDs for citation</p>
+<p><strong>Enhanced Prompt Template</strong>:</p>
+<div class="codehilite"><pre><span></span><code>RELEVANT COMPLIANCE CONTEXT:
+---
+{chunk 1 content}
+Source: {source 1}
+---
+{chunk 2 content}
+Source: {source 2}
+---
+
+USER QUERY: {original query}
+
+Based on the above compliance context, provide...
+</code></pre></div>
+
+<h2 id="rag-query-flow">RAG Query Flow<a class="headerlink" href="#rag-query-flow" title="Permanent link">#</a></h2>
+<h3 id="example-finding-nist-control-for-sql-injection">Example: Finding NIST Control for SQL Injection<a class="headerlink" href="#example-finding-nist-control-for-sql-injection" title="Permanent link">#</a></h3>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">sequenceDiagram
+    participant User
+    participant UI as Analyst Workbench
+    participant RAG as RAG Engine
+    participant Embed as BAAI/bge-m3
+    participant DB as Qdrant
+    participant Rerank as bge-reranker-v2-m3
+    participant LLM as Ollama (27B)
+    
+    User-&gt;&gt;UI: Query: &quot;SQL injection controls&quot;
+    UI-&gt;&gt;RAG: search_knowledge_base(&quot;SQL injection&quot;)
+    RAG-&gt;&gt;Embed: Generate query embedding
+    Embed--&gt;&gt;RAG: 1024-dim dense vector
+    RAG-&gt;&gt;DB: Dense vector search (k=10)
+    DB--&gt;&gt;RAG: Top-10 candidate chunks
+    RAG-&gt;&gt;Rerank: Rerank candidates
+    Rerank--&gt;&gt;RAG: [SI-10, SI-4, AC-3, SC-7] (reranked top-4)
+    RAG-&gt;&gt;RAG: Format context
+    RAG-&gt;&gt;LLM: Enhanced prompt + context
+    LLM--&gt;&gt;RAG: &quot;Based on NIST 800-53, SI-10...&quot;
+    RAG--&gt;&gt;UI: Response with citations
+    UI--&gt;&gt;User: Display answer</pre></div>
+<h2 id="performance-characteristics">Performance Characteristics<a class="headerlink" href="#performance-characteristics" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PDF Ingestion (100 pages)</td>
+<td>~8s</td>
+<td>Including embedding generation</td>
+</tr>
+<tr>
+<td>Query Embedding</td>
+<td>~14ms</td>
+<td>CPU-based (M-series optimized)</td>
+</tr>
+<tr>
+<td>Similarity Search (k=4)</td>
+<td>~50ms</td>
+<td>From 500-chunk corpus</td>
+</tr>
+<tr>
+<td>End-to-End RAG Query</td>
+<td>~3-5s</td>
+<td>Including LLM response time</td>
+</tr>
+</tbody>
+</table>
+<h2 id="cache-and-optimization">Cache and Optimization<a class="headerlink" href="#cache-and-optimization" title="Permanent link">#</a></h2>
+<h3 id="embedding-cache">Embedding Cache<a class="headerlink" href="#embedding-cache" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Location</strong>: <code>modules/compliance.py</code> implements optional caching</li>
+<li><strong>Purpose</strong>: Avoid re-computing embeddings for frequently queried controls</li>
+<li><strong>Invalidation</strong>: Manual reset via <code>reset_knowledge_base()</code></li>
+</ul>
+<p><strong>Implementation</strong>: <code>modules/compliance.py</code></p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Compliance engine caches NIST embeddings on first load</span>
+<span class="c1"># ~2s cache warmup, then &lt;100ms lookups</span>
+</code></pre></div>
+
+<h3 id="knowledge-base-reset">Knowledge Base Reset<a class="headerlink" href="#knowledge-base-reset" title="Permanent link">#</a></h3>
+<p><strong>When to Reset</strong>:
+- Switching between client engagements (data isolation)
+- Updating compliance framework versions
+- Detecting corrupted vector DB</p>
+<p><strong>Command</strong>:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">ai_engine</span><span class="o">.</span><span class="n">reset_knowledge_base</span><span class="p">()</span>  <span class="c1"># Wipes Qdrant collection completely</span>
+</code></pre></div>
+
+<h2 id="rag-quality-assurance">RAG Quality Assurance<a class="headerlink" href="#rag-quality-assurance" title="Permanent link">#</a></h2>
+<h3 id="testing-retrieved-context">Testing Retrieved Context<a class="headerlink" href="#testing-retrieved-context" title="Permanent link">#</a></h3>
+<p>Test the RAG pipeline without involving the LLM:</p>
+<div class="codehilite"><pre><span></span><code><span class="n">results</span> <span class="o">=</span> <span class="n">ai_engine</span><span class="o">.</span><span class="n">search_knowledge_base</span><span class="p">(</span><span class="s2">"privilege escalation"</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Score: </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'score'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> | Source: </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'source'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Content: </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'content'</span><span class="p">][:</span><span class="mi">200</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="expected-results">Expected Results<a class="headerlink" href="#expected-results" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>High relevance (&gt;0.7)</strong>: Exact control matches (e.g., "AC-6" for privilege escalation)</li>
+<li><strong>Medium relevance (0.4-0.7)</strong>: Related controls</li>
+<li><strong>Low relevance (&lt;0.4)</strong>: Noisy results, consider increasing chunk overlap</li>
+</ul>
+<h2 id="integration-points">Integration Points<a class="headerlink" href="#integration-points" title="Permanent link">#</a></h2>
+<h3 id="ui-integration">UI Integration<a class="headerlink" href="#ui-integration" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Tab 2 (Analyst)</strong>: "RAG Query Interface" expander</li>
+<li>Direct search without LLM generation</li>
+<li>Displays retrieved chunks with scores</li>
+<li>Useful for validating compliance mappings</li>
+</ul>
+<h3 id="report-generation">Report Generation<a class="headerlink" href="#report-generation" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Automatic</strong>: Every <code>generate_report()</code> call includes RAG context</li>
+<li><strong>Override</strong>: <code>temperature=0</code> for deterministic compliance citations</li>
+</ul>
+<hr />
+<p><em>For overall system architecture, see <a href="system_overview.html">System Overview</a>.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/architecture/rag_pipeline.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

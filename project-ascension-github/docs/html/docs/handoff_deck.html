@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCENSION v2.4: Architectural Handoff &amp; Deep Dive | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/handoff_deck.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="ascension-v24-architectural-handoff-deep-dive">ASCENSION v2.4: Architectural Handoff &amp; Deep Dive<a class="headerlink" href="#ascension-v24-architectural-handoff-deep-dive" title="Permanent link">#</a></h1>
+<h2 id="slide-1-system-overview-paradigm">Slide 1: System Overview &amp; Paradigm<a class="headerlink" href="#slide-1-system-overview-paradigm" title="Permanent link">#</a></h2>
+<p><strong>Project ASCENSION</strong> is an air-gapped, automated penetration test reporting and engagement orchestration platform.
+*   <strong>Core Goal:</strong> Reduce the manual reporting burden (typically 4.0 hours per finding) down to minutes, enabling real-time operation visualization and value delivery tracking.
+*   <strong>Architecture:</strong> Streamlit frontend, SQLite (WAL) backend, pluggable local-AI intelligence engine (<code>llama-server</code> by default; Ollama/vLLM/SGLang/Atlas also supported).
+*   <strong>Current State (v2.5 Production):</strong> Fully concurrent, thread-safe, 27B-class capable at a ~7.2GB footprint via ternary quantization. Modernized RAG pipeline with Qdrant + bge-m3.</p>
+<hr />
+<h2 id="slide-2-the-intelligence-engine-llama-server-integration">Slide 2: The Intelligence Engine (llama-server Integration)<a class="headerlink" href="#slide-2-the-intelligence-engine-llama-server-integration" title="Permanent link">#</a></h2>
+<p>Our AI operations are strictly local to comply with air-gapped constraints.
+*   <strong>Model:</strong> Ternary Bonsai 27B (PrismML), a ~27B-class model in a ~7.2GB ternary GGUF — fits on a single laptop or GPU. Dual-model support: <code>MODEL_NAME_HEAVY</code> for Critical/High findings.
+*   <strong>Interaction Layer:</strong> <code>modules/ai_engine.py</code> orchestrates calls through <code>modules/inference_provider.py</code>, which by default talks HTTP to an externally-run <code>llama-server</code> process (<code>LlamaCppServerProvider</code>). Ollama/vLLM/SGLang/Atlas are also supported via the same provider abstraction.
+*   <strong>Compatibility Note:</strong> Ternary Bonsai's vendor-specific GGUF architecture/quantization requires the <a href="https://github.com/PrismML-Eng/llama.cpp">PrismML llama.cpp fork</a> — it will not load under Ollama or stock <code>llama-cpp-python</code>.
+*   <strong>Prompting Strategy:</strong> Hardened JSON templates (<code>data/prompts.json</code>) enforce the "Senior Penetration Tester" persona, aggressively suppressing conversational filler and mandating CVSS/MITRE outputs.
+*   <strong>Streaming Execution:</strong> AI inference uses Server-Sent Events (SSE) to prevent Streamlit UI freezes during generation.</p>
+<hr />
+<h2 id="slide-3-local-rag-pipeline-retrieval-augmented-generation">Slide 3: Local RAG Pipeline (Retrieval-Augmented Generation)<a class="headerlink" href="#slide-3-local-rag-pipeline-retrieval-augmented-generation" title="Permanent link">#</a></h2>
+<p>We rely on a robust RAG implementation to ground the 27B model against authoritative standards. RAG logic lives in <code>modules/rag_engine.py</code> (~400 lines extracted from ai_engine.py).
+*   <strong>Vector Database:</strong> Qdrant (embedded mode, Rust-based) — chosen for native hybrid search and high performance. Replaced ChromaDB in v2.4.
+*   <strong>Embeddings:</strong> <code>BAAI/bge-m3</code> — 1024-dim dense, 8192 token context, multilingual. Upgraded from <code>bge-large-en-v1.5</code>.
+*   <strong>Reranker:</strong> <code>BAAI/bge-reranker-v2-m3</code> — 8192 token limit, reranks top-K candidates for improved relevance.
+*   <strong>Document Loaders:</strong> Direct (pypdf, python-docx, lxml) — LangChain loader dependencies removed.
+*   <strong>Corpus:</strong> NIST 800-53, MITRE ATT&amp;CK, and CAPEC documentation stored natively inside the container.
+*   <strong>Retrieval:</strong> Dense vector search via Qdrant → reranking → top-K chunks injected into the prompt context for the LLM.
+*   <strong>BM25 Index:</strong> Eliminated — hybrid search handled natively by Qdrant + dense vectors.
+*   <strong>Configuration:</strong> Pydantic Settings (type-safe, validated) replaces plain <code>os.getenv()</code> class attributes.</p>
+<hr />
+<h2 id="slide-4-smart-chunking-logic-nistcontrolsplitter">Slide 4: Smart Chunking Logic (<code>NISTControlSplitter</code>)<a class="headerlink" href="#slide-4-smart-chunking-logic-nistcontrolsplitter" title="Permanent link">#</a></h2>
+<p>Standard recursive character splitting breaks the rigid structure of NIST controls. We implemented semantic chunking.
+*   <strong>Regex Anchoring:</strong> The chunker keys on standard compliance designations (e.g., <code>(?i)^([A-Z]{2}-\d+)\s+</code>).
+*   <strong>Integrity:</strong> When the AI needs context for <code>AC-3</code>, the chunker ensures the control definition and its enhancements are delivered as a single coherent block, preventing hallucinated compliance mappings.</p>
+<hr />
+<h2 id="slide-5-live-engagement-orchestration-clio">Slide 5: Live Engagement Orchestration (CLIO)<a class="headerlink" href="#slide-5-live-engagement-orchestration-clio" title="Permanent link">#</a></h2>
+<p>ASCENSION is no longer just post-engagement. It is real-time.
+*   <strong>Ingestion:</strong> <code>clio_client.py</code> provides resilient API connections with dead-letter queueing and exponential backoff.
+*   <strong>Concurrency:</strong> <code>session_manager.py</code> utilizes atomic file swapping (<code>os.replace</code>) to ensure the Live Ops dashboard receives JSON updates without throwing Windows <code>[WinError 32]</code> lock contention faults.</p>
+<hr />
+<h2 id="slide-6-the-ai-team-transition">Slide 6: The AI Team Transition<a class="headerlink" href="#slide-6-the-ai-team-transition" title="Permanent link">#</a></h2>
+<p>As primary development ceases, your team is receiving a highly mature, heavily tested framework.
+*   <strong>Testing:</strong> 341 automated tests verifying the pipeline.
+*   <strong>Scalability:</strong> Ready to be adapted for other network architectures.
+*   <strong>Success Metrics:</strong> ASCENSION provides a Director Dashboard that translates operational speed directly into ROI and Cost Savings.</p>
+<p><strong>End of Deck.</strong></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/handoff_deck.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

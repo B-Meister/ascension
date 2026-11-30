@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION | Data Flow Architecture | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/architecture/data_flow.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-data-flow-architecture">Project ASCENSION | Data Flow Architecture<a class="headerlink" href="#project-ascension-data-flow-architecture" title="Permanent link">#</a></h1>
+<p>This document illustrates how data flows through Project ASCENSION from ingestion to report generation.</p>
+<h2 id="complete-data-flow">Complete Data Flow<a class="headerlink" href="#complete-data-flow" title="Permanent link">#</a></h2>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">flowchart TD
+    subgraph &quot;External Inputs&quot;
+        NMAP[Nmap XML]
+        NESSUS[Nessus XML]
+        BURP[Burp Suite XML]
+        ZAP[ZAP JSON]
+        ZAP[ZAP JSON]
+        POLICY[Policy PDFs&lt;br/&gt;NIST 800-53]
+    end
+    
+    subgraph &quot;File Monitoring&quot;
+        UPLOAD[Manual Upload&lt;br/&gt;via Sidebar]
+        MONITOR[watchfiles Monitor&lt;br/&gt;monitored/ directory]
+        TRIGGER[File Event Trigger]
+    end
+    
+    subgraph &quot;Parsing Layer&quot;
+        DISPATCH[Parser Dispatch&lt;br/&gt;Based on Format]
+        P_NMAP[parse_nmap_xml]
+        P_NESSUS[parse_nessus_xml]        
+        P_BURP[parse_burp_xml]
+        P_ZAP[parse_zap_json]
+        P_ZAP[parse_zap_json]
+        
+        NORMALIZE[DataFrame Normalization&lt;br/&gt;Columns: Host, Port, Service,&lt;br/&gt;Finding, Severity, CVSS]
+    end
+    
+    subgraph &quot;Enrichment&quot;
+        CVSS_CALC[CVSS Calculator&lt;br/&gt;v3.1 &amp; v4.0]
+        SCHEMA_VAL[Schema Validation&lt;br/&gt;Bounds Check]
+    end
+    
+    subgraph &quot;Storage&quot;
+        DATAFRAME[(In-Memory DataFrame&lt;br/&gt;Session State)]
+        DB[(SQLite: pentest.db&lt;br/&gt;Persistent Storage)]
+    end
+    
+    subgraph &quot;AI Processing&quot;
+        RAG[Qdrant RAG&lt;br/&gt;Hybrid Context Retrieval]
+        AI_GEN[AI Report Generation&lt;br/&gt;Ollama / pluggable backend]
+        COMPLIANCE[Compliance Mapping&lt;br/&gt;NIST/MITRE/CWE]
+    end
+    
+    subgraph &quot;Report Generation&quot;
+        WORD_OUT[DOCX Report]
+        PDF_OUT[PDF Report]
+        HTML_OUT[HTML Report]
+    end
+    
+    subgraph &quot;Dashboards&quot;
+        OPS_DASH[Ops Dashboard&lt;br/&gt;Real-time Feed]
+        ANALYST_DASH[Analyst Workbench&lt;br/&gt;Interactive Chat]
+        DIRECTOR_DASH[Director Dashboard&lt;br/&gt;ROI Metrics]
+    end
+    
+    %% Upload Paths
+    NMAP --&gt; UPLOAD
+    NESSUS --&gt; UPLOAD
+    BURP --&gt; UPLOAD
+    ZAP --&gt; UPLOAD
+    ZAP --&gt; UPLOAD
+    
+    %% Monitoring Path
+    NMAP -.-&gt; MONITOR
+    NESSUS -.-&gt; MONITOR
+    MONITOR --&gt; TRIGGER
+    TRIGGER --&gt; DISPATCH
+    
+    %% Manual Upload Path
+    UPLOAD --&gt; DISPATCH
+    
+    %% Policy Documents
+    POLICY --&gt; RAG
+    
+    %% Parser Dispatch
+    DISPATCH --&gt; P_NMAP
+    DISPATCH --&gt; P_NESSUS
+    DISPATCH --&gt; P_BURP
+    DISPATCH --&gt; P_ZAP
+    DISPATCH --&gt; P_ZAP
+    
+    %% Normalization
+    P_NMAP --&gt; NORMALIZE
+    P_NESSUS --&gt; NORMALIZE
+    P_BURP --&gt; NORMALIZE
+    P_ZAP --&gt; NORMALIZE
+    P_ZAP --&gt; NORMALIZE
+    
+    %% Enrichment
+    NORMALIZE --&gt; CVSS_CALC
+    CVSS_CALC --&gt; SCHEMA_VAL
+    
+    %% Storage
+    SCHEMA_VAL --&gt; DATAFRAME
+    DATAFRAME --&gt; DB
+    
+    %% AI Flow
+    DATAFRAME --&gt; AI_GEN
+    RAG --&gt; AI_GEN
+    AI_GEN --&gt; COMPLIANCE
+    COMPLIANCE --&gt; DB
+    
+    %% Report Generation
+    DB --&gt; WORD_OUT
+    DB --&gt; PDF_OUT
+    DB --&gt; HTML_OUT
+    
+   %% Dashboard Flows
+    DATAFRAME --&gt; OPS_DASH
+    DATAFRAME --&gt; ANALYST_DASH
+    DATAFRAME --&gt; DIRECTOR_DASH
+    DB --&gt; DIRECTOR_DASH
+    AI_GEN --&gt; ANALYST_DASH
+    RAG --&gt; ANALYST_DASH
+    
+    style DATAFRAME fill:#51cf66,stroke:#2f9e44,color:#fff
+    style DB fill:#51cf66,stroke:#2f9e44,color:#fff
+    style AI_GEN fill:#ff6b6b,stroke:#c92a2a,color:#fff
+    style RAG fill:#4c6ef5,stroke:#364fc7,color:#fff</pre></div>
+<h2 id="data-flow-stages">Data Flow Stages<a class="headerlink" href="#data-flow-stages" title="Permanent link">#</a></h2>
+<h3 id="stage-1-ingestion">Stage 1: Ingestion<a class="headerlink" href="#stage-1-ingestion" title="Permanent link">#</a></h3>
+<p><strong>Entry Points</strong>:
+1. <strong>Manual Upload</strong> (Sidebar): User selects file via Streamlit file uploader
+2. <strong>Monitored Directory</strong>: <code>watchfiles</code>-based monitor detects new files in <code>data/monitored/</code></p>
+<p><strong>File Detection Logic</strong> (<code>modules/file_monitor.py</code>):</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># watchfiles.watch() monitors data/monitored/ for:</span>
+<span class="c1"># - .xml files -&gt; Triggers XML parser</span>
+<span class="c1"># - .json files -&gt; Triggers JSON parser</span>
+<span class="c1"># - A stabilization delay (Config.FILE_MONITOR_STABILIZATION_DELAY) avoids</span>
+<span class="c1">#   reading files that are still being written</span>
+</code></pre></div>
+
+<h3 id="stage-2-format-detection-and-parsing">Stage 2: Format Detection and Parsing<a class="headerlink" href="#stage-2-format-detection-and-parsing" title="Permanent link">#</a></h3>
+<p><strong>Parser Dispatch</strong> (<code>modules/parsers.py</code>):</p>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">detect_and_parse</span><span class="p">(</span><span class="n">file_content</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
+    <span class="k">if</span> <span class="s1">'.xml'</span> <span class="ow">in</span> <span class="n">filename</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+        <span class="c1"># XML detection: Check root element</span>
+        <span class="k">if</span> <span class="s1">'&lt;NmapRun'</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">parse_nmap_xml</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="s1">'&lt;NessusClientData'</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">parse_nessus_xml</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="s1">'&lt;issues'</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">parse_burp_xml</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+
+    <span class="k">elif</span> <span class="s1">'.json'</span> <span class="ow">in</span> <span class="n">filename</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+        <span class="c1"># JSON detection: Check structure</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s1">'site'</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>  <span class="c1"># ZAP format</span>
+            <span class="k">return</span> <span class="n">parse_zap_json</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Parser Output Schema</strong>:
+Each parser normalizes findings to a consistent DataFrame schema:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>host</code></td>
+<td>str</td>
+<td>Target IP or hostname</td>
+</tr>
+<tr>
+<td><code>port</code></td>
+<td>int</td>
+<td>Service port</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>str</td>
+<td>Service name (e.g., "http", "ssh")</td>
+</tr>
+<tr>
+<td><code>finding</code></td>
+<td>str</td>
+<td>Vulnerability title</td>
+</tr>
+<tr>
+<td><code>details</code></td>
+<td>str</td>
+<td>Technical description</td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td>str</td>
+<td>Critical/High/Medium/Low/Info</td>
+</tr>
+<tr>
+<td><code>cvss_vector</code></td>
+<td>str</td>
+<td>CVSS vector string (optional)</td>
+</tr>
+<tr>
+<td><code>cvss_score</code></td>
+<td>float</td>
+<td>CVSS base score (optional)</td>
+</tr>
+<tr>
+<td><code>source_system</code></td>
+<td>str</td>
+<td>Parser name (e.g., "Nmap")</td>
+</tr>
+</tbody>
+</table>
+<h3 id="stage-3-enrichment">Stage 3: Enrichment<a class="headerlink" href="#stage-3-enrichment" title="Permanent link">#</a></h3>
+<p><strong>CVSS Calculation</strong> (<code>modules/cvss_calculator.py</code>):
+- <strong>Extracts</strong>: Existing CVSS vectors from scan data
+- <strong>Calculates</strong>: CVSS v3.1 and v4.0 scores if missing
+- <strong>Validates</strong>: Score ranges (0.0-10.0)</p>
+<p><strong>Schema Validation</strong> (<code>modules/schema.py</code>):
+- <strong>Bounds Check</strong>: Ensures DataFrame indices are within valid ranges
+- <strong>Type Validation</strong>: Verifies column data types
+- <strong>Warning Generation</strong>: Logs schema anomalies without blocking</p>
+<h3 id="stage-4-storage">Stage 4: Storage<a class="headerlink" href="#stage-4-storage" title="Permanent link">#</a></h3>
+<p><strong>Dual Storage Strategy</strong>:</p>
+<ol>
+<li>
+<p><strong>In-Memory DataFrame</strong> (Session State):
+   - <strong>Purpose</strong>: Interactive filtering and display
+   - <strong>Persistence</strong>: Cleared on browser refresh (unless session manager active)
+   - <strong>Access</strong>: Direct from UI tabs</p>
+</li>
+<li>
+<p><strong>SQLite Database</strong> (<code>data/pentest.db</code>):
+   - <strong>Purpose</strong>: Historical tracking and ROI calculations
+   - <strong>Schema</strong>: <code>modules/reporting/database.py</code>
+   - <strong>Concurrency</strong>: WAL mode for thread-safe access</p>
+</li>
+</ol>
+<p><strong>Database Schema</strong>:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="n">AUTOINCREMENT</span><span class="p">,</span>
+<span class="w">    </span><span class="k">timestamp</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">finding</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">severity</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ai_content</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">cvss_vector</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">cvss_score</span><span class="w"> </span><span class="nb">REAL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">program_name</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">contract_id</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">saved_hours</span><span class="w"> </span><span class="nb">REAL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">4</span><span class="p">.</span><span class="mi">0</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h3 id="stage-5-ai-processing">Stage 5: AI Processing<a class="headerlink" href="#stage-5-ai-processing" title="Permanent link">#</a></h3>
+<p><strong>RAG Context Retrieval</strong>:</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">sequenceDiagram
+    User-&gt;&gt;AI Engine: Select Finding
+    AI Engine-&gt;&gt;Qdrant: Query: &quot;SQL injection controls&quot;
+    Qdrant--&gt;&gt;AI Engine: NIST SI-10, SI-4 context
+    AI Engine-&gt;&gt;Ollama: Enhanced Prompt + Context
+    Ollama--&gt;&gt;AI Engine: Generated Report
+    AI Engine-&gt;&gt;Compliance: Extract MITRE T-Codes
+    Compliance--&gt;&gt;AI Engine: T1190, T1059
+    AI Engine-&gt;&gt;Database: Save Report</pre></div>
+<p><strong>LLM Prompt Flow</strong> (<code>modules/ai_engine.py</code>):
+1. Retrieve relevant NIST controls from Qdrant
+2. Format system prompt with compliance context
+3. Include finding details and severity
+4. Request structured output (MITRE, CAPEC, CWE, CVSS, Remediation)
+5. Apply rate limiting (10 req/min)</p>
+<p><strong>Compliance Mapping</strong> (<code>modules/compliance.py</code>):
+- <strong>MITRE ATT&amp;CK</strong>: Technique IDs (e.g., T1190, T1059)
+- <strong>CAPEC</strong>: Attack pattern IDs
+- <strong>CWE</strong>: Weakness IDs
+- <strong>NIST 800-53</strong>: Control families (AC, SI, SC, etc.)</p>
+<h3 id="stage-6-report-generation">Stage 6: Report Generation<a class="headerlink" href="#stage-6-report-generation" title="Permanent link">#</a></h3>
+<p><strong>Export Workflows</strong>:</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">stateDiagram-v2
+    [*] --&gt; SelectFindings
+    SelectFindings --&gt; GenerateReport: AI Button Clicked
+    GenerateReport --&gt; AIProcessing
+    AIProcessing --&gt; ReportInDB
+    ReportInDB --&gt; ExportChoice
+    
+    ExportChoice --&gt; DOCX: Export Word
+    ExportChoice --&gt; PDF: Export PDF
+    ExportChoice --&gt; HTML: Export HTML
+    
+    DOCX --&gt; [*]
+    PDF --&gt; [*]
+    HTML --&gt; [*]</pre></div>
+<p><strong>Export Implementations</strong>:
+- <strong>DOCX</strong> (<code>modules/reporting/word_export.py</code>): Uses <code>python-docx</code> with severity-based styling
+- <strong>PDF</strong> (<code>modules/reporting/pdf_export.py</code>): Uses <code>reportlab</code> with professional templates
+- <strong>HTML</strong> (<code>modules/reporting/html_export.py</code>): Jinja2 templates with XSS sanitization</p>
+<h3 id="stage-7-dashboard-visualization">Stage 7: Dashboard Visualization<a class="headerlink" href="#stage-7-dashboard-visualization" title="Permanent link">#</a></h3>
+<p><strong>Tab 1 - Ops Dashboard</strong> (<code>ui/tabs/ops.py</code>):
+- <strong>Input</strong>: <code>live_feed.json</code> from Bridge service
+- <strong>Display</strong>: Real-time scrolling feed, gauges, pie charts
+- <strong>Refresh</strong>: Every 2 seconds</p>
+<p><strong>Tab 2 - Analyst Workbench</strong> (<code>ui/tabs/analyst.py</code>):
+- <strong>Input</strong>: DataFrame + AI Engine + RAG
+- <strong>Features</strong>: Interactive chat, report refinement, RAG search
+- <strong>Output</strong>: Generated reports stored in database</p>
+<p><strong>Tab 3 - Director Dashboard</strong> (<code>ui/tabs/director.py</code>):
+- <strong>Input</strong>: Historical reports from SQLite
+- <strong>Calculations</strong>: ROI, time saved, cost savings
+- <strong>Visualization</strong>: Plotly line charts, bar charts</p>
+<h2 id="data-lifecycle-example">Data Lifecycle Example<a class="headerlink" href="#data-lifecycle-example" title="Permanent link">#</a></h2>
+<h3 id="end-to-end-processing-a-nmap-scan">End-to-End: Processing a Nmap Scan<a class="headerlink" href="#end-to-end-processing-a-nmap-scan" title="Permanent link">#</a></h3>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">sequenceDiagram
+    participant User
+    participant UI
+    participant Parser
+    participant CVSS
+    participant DB
+    participant AI
+    participant Export
+    
+    User-&gt;&gt;UI: Upload nmap.xml
+    UI-&gt;&gt;Parser: parse_nmap_xml()
+    Parser-&gt;&gt;Parser: Extract hosts, ports, vulns
+    Parser-&gt;&gt;CVSS: Calculate missing scores
+    CVSS--&gt;&gt;Parser: CVSS v3.1 scores
+    Parser--&gt;&gt;UI: DataFrame (10 findings)
+    UI-&gt;&gt;DB: Save raw findings
+    
+    User-&gt;&gt;UI: Select SQL Injection finding
+    UI-&gt;&gt;AI: generate_report(finding, severity)
+    AI-&gt;&gt;AI: Query Qdrant for SI-10 context
+    AI-&gt;&gt;AI: Call Ollama with enhanced prompt
+    AI--&gt;&gt;UI: Generated report text
+    UI-&gt;&gt;DB: Save AI report
+    
+    User-&gt;&gt;UI: Export as PDF
+    UI-&gt;&gt;Export: generate_pdf_doc(content)
+    Export--&gt;&gt;User: Download report.pdf</pre></div>
+<p><strong>Metrics</strong>:
+- <strong>Parsing</strong>: ~500ms for 100 findings
+- <strong>CVSS Calculation</strong>: ~50ms per finding
+- <strong>AI Generation</strong>: ~10-30s (depends on 27B model speed)
+- <strong>PDF Export</strong>: ~2s for 10-page report</p>
+<h2 id="data-security-and-isolation">Data Security and Isolation<a class="headerlink" href="#data-security-and-isolation" title="Permanent link">#</a></h2>
+<h3 id="client-separation">Client Separation<a class="headerlink" href="#client-separation" title="Permanent link">#</a></h3>
+<p>When switching clients:</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 1. Reset knowledge base (prevent data leakage)</span>
+<span class="n">ai_engine</span><span class="o">.</span><span class="n">reset_knowledge_base</span><span class="p">()</span>
+
+<span class="c1"># 2. Clear session state</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+
+<span class="c1"># 3. Archive database (optional)</span>
+<span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="s1">'data/pentest.db'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'archive/</span><span class="si">{</span><span class="n">client_name</span><span class="si">}</span><span class="s1">.db'</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="sensitive-data-handling">Sensitive Data Handling<a class="headerlink" href="#sensitive-data-handling" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>No Cloud APIs</strong>: All processing is local</li>
+<li><strong>XSS Prevention</strong>: HTML exports use <code>html.escape()</code></li>
+<li><strong>Input Validation</strong>: File size limits (100MB scans, 50MB policies)</li>
+</ul>
+<hr />
+<p><em>For component-level architecture, see <a href="system_overview.html">System Overview</a>. For RAG details, see <a href="rag_pipeline.html">RAG Pipeline</a>.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/architecture/data_flow.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "web_app": {
+    "name": "Web Application Assessment",
+    "description": "OWASP Top 10 focused report template",
+    "required_fields": ["URL", "Parameters", "OWASP_Category"],
+    "tone": "Technical and Remediation-focused",
+    "frameworks": ["OWASP Top 10", "NIST 800-53"]
+  },
+  "infra": {
+    "name": "Infrastructure Pentest",
+    "description": "Network and service focused report",
+    "required_fields": ["IP", "Port", "Service"],
+    "tone": "Risk-oriented",
+    "frameworks": ["NIST 800-53"]
+  },
+  "ad": {
+    "name": "Active Directory Assessment",
+    "description": "BloodHound and Lateral Movement focused",
+    "required_fields": ["Domain", "User", "Host"],
+    "tone": "Executive and Risk-focused",
+    "frameworks": ["MITRE ATT&CK"]
+  },
+  "quick": {
+    "name": "Quick Finding Note",
+    "description": "Abbreviated format for rapid documentation",
+    "required_fields": ["Description"],
+    "tone": "Concise",
+    "frameworks": []
+  }
+}

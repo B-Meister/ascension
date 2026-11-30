@@ -1,0 +1,482 @@
+[
+  {
+    "id": "CAPEC-1",
+    "name": "Accessing Functionality Not Properly Constrained by ACLs"
+  },
+  {
+    "id": "CAPEC-3",
+    "name": "Choosing Message Identifier"
+  },
+  {
+    "id": "CAPEC-7",
+    "name": "Blind SQL Injection"
+  },
+  {
+    "id": "CAPEC-13",
+    "name": "Subverting Environment Variable Values"
+  },
+  {
+    "id": "CAPEC-14",
+    "name": "Client-side Injection-induced Buffer Overflow"
+  },
+  {
+    "id": "CAPEC-15",
+    "name": "Command Delimiters"
+  },
+  {
+    "id": "CAPEC-16",
+    "name": "Dictionary-based Password Attack"
+  },
+  {
+    "id": "CAPEC-17",
+    "name": "Accessing, Modifying or Executing Executable Files"
+  },
+  {
+    "id": "CAPEC-21",
+    "name": "Exploitation of Trusted Identifiers"
+  },
+  {
+    "id": "CAPEC-22",
+    "name": "Exploiting Trust in Client"
+  },
+  {
+    "id": "CAPEC-24",
+    "name": "Filter Failure through Buffer Overflow"
+  },
+  {
+    "id": "CAPEC-28",
+    "name": "Fuzzing"
+  },
+  {
+    "id": "CAPEC-33",
+    "name": "HTTP Request Smuggling"
+  },
+  {
+    "id": "CAPEC-34",
+    "name": "HTTP Response Splitting"
+  },
+  {
+    "id": "CAPEC-43",
+    "name": "Exploiting Multiple Input Interpretation Layers"
+  },
+  {
+    "id": "CAPEC-45",
+    "name": "Buffer Overflow via Symbolic Links"
+  },
+  {
+    "id": "CAPEC-46",
+    "name": "Overflow Variables and Tags"
+  },
+  {
+    "id": "CAPEC-47",
+    "name": "Buffer Overflow via Parameter Expansion"
+  },
+  {
+    "id": "CAPEC-48",
+    "name": "Passing Local Filenames to Functions that Expect a URL"
+  },
+  {
+    "id": "CAPEC-49",
+    "name": "Password Brute Forcing"
+  },
+  {
+    "id": "CAPEC-52",
+    "name": "Embedding NULL Bytes"
+  },
+  {
+    "id": "CAPEC-53",
+    "name": "Postfix, Null Terminate, and Backslash"
+  },
+  {
+    "id": "CAPEC-54",
+    "name": "Query System for Information"
+  },
+  {
+    "id": "CAPEC-55",
+    "name": "Rainbow Table Password Attack"
+  },
+  {
+    "id": "CAPEC-57",
+    "name": "Utilizing REST's Trust in the System Resource to Obtain Sensitive Data"
+  },
+  {
+    "id": "CAPEC-58",
+    "name": "Restful Privilege Elevation"
+  },
+  {
+    "id": "CAPEC-59",
+    "name": "Session Credential Falsification through Prediction"
+  },
+  {
+    "id": "CAPEC-60",
+    "name": "Reusing Session IDs (Session Replay)"
+  },
+  {
+    "id": "CAPEC-61",
+    "name": "Session Fixation"
+  },
+  {
+    "id": "CAPEC-62",
+    "name": "Cross Site Request Forgery (CSRF)"
+  },
+  {
+    "id": "CAPEC-63",
+    "name": "Cross-Site Scripting (XSS)"
+  },
+  {
+    "id": "CAPEC-64",
+    "name": "Using Slashes and URL Encoding to Bypass Filters"
+  },
+  {
+    "id": "CAPEC-65",
+    "name": "Sniffing Traffic"
+  },
+  {
+    "id": "CAPEC-66",
+    "name": "SQL Injection"
+  },
+  {
+    "id": "CAPEC-69",
+    "name": "Target Programs with Elevated Privileges"
+  },
+  {
+    "id": "CAPEC-70",
+    "name": "Time-of-Check-Time-of-Use (TOCTOU) Race Condition"
+  },
+  {
+    "id": "CAPEC-71",
+    "name": "Using Unicode Encoding to Bypass Filters"
+  },
+  {
+    "id": "CAPEC-72",
+    "name": "URL Encoding"
+  },
+  {
+    "id": "CAPEC-73",
+    "name": "User-Controlled Filename"
+  },
+  {
+    "id": "CAPEC-76",
+    "name": "Manipulating Web Input to Alter Execution Flow"
+  },
+  {
+    "id": "CAPEC-77",
+    "name": "Manipulating User-Controlled Variables"
+  },
+  {
+    "id": "CAPEC-78",
+    "name": "Using Web-Based Flaws to Deface Web Sites"
+  },
+  {
+    "id": "CAPEC-79",
+    "name": "Using Slashes in Alternate Encoding"
+  },
+  {
+    "id": "CAPEC-80",
+    "name": "Using UTF-8 Encoding to Bypass Filters"
+  },
+  {
+    "id": "CAPEC-81",
+    "name": "Web Server Misconfiguration"
+  },
+  {
+    "id": "CAPEC-85",
+    "name": "AJAX Footprinting"
+  },
+  {
+    "id": "CAPEC-86",
+    "name": "Embedding Script (XSS) in HTTP Headers"
+  },
+  {
+    "id": "CAPEC-88",
+    "name": "OS Command Injection"
+  },
+  {
+    "id": "CAPEC-98",
+    "name": "Phishing"
+  },
+  {
+    "id": "CAPEC-100",
+    "name": "Overflow Buffers"
+  },
+  {
+    "id": "CAPEC-104",
+    "name": "Clickjacking"
+  },
+  {
+    "id": "CAPEC-108",
+    "name": "Command Line Execution through SQL Injection"
+  },
+  {
+    "id": "CAPEC-109",
+    "name": "Object Relational Mapping Injection"
+  },
+  {
+    "id": "CAPEC-110",
+    "name": "SQL Injection through SOAP Parameter Tampering"
+  },
+  {
+    "id": "CAPEC-111",
+    "name": "JSON Hijacking"
+  },
+  {
+    "id": "CAPEC-112",
+    "name": "Brute Force"
+  },
+  {
+    "id": "CAPEC-113",
+    "name": "API Manipulation"
+  },
+  {
+    "id": "CAPEC-115",
+    "name": "Authentication Bypass"
+  },
+  {
+    "id": "CAPEC-118",
+    "name": "Data Scavenging"
+  },
+  {
+    "id": "CAPEC-120",
+    "name": "Double Encoding"
+  },
+  {
+    "id": "CAPEC-122",
+    "name": "Privilege Abuse"
+  },
+  {
+    "id": "CAPEC-125",
+    "name": "Flooding"
+  },
+  {
+    "id": "CAPEC-126",
+    "name": "Path Traversal"
+  },
+  {
+    "id": "CAPEC-135",
+    "name": "Format String Injection"
+  },
+  {
+    "id": "CAPEC-139",
+    "name": "Relative Path Traversal"
+  },
+  {
+    "id": "CAPEC-148",
+    "name": "Content Spoofing"
+  },
+  {
+    "id": "CAPEC-150",
+    "name": "Collect Data from Common Resource Locations"
+  },
+  {
+    "id": "CAPEC-151",
+    "name": "Identity Spoofing"
+  },
+  {
+    "id": "CAPEC-153",
+    "name": "Input Data Manipulation"
+  },
+  {
+    "id": "CAPEC-163",
+    "name": "Spear Phishing"
+  },
+  {
+    "id": "CAPEC-169",
+    "name": "Footprinting"
+  },
+  {
+    "id": "CAPEC-180",
+    "name": "Exploiting Incorrectly Configured Access Control Security Levels"
+  },
+  {
+    "id": "CAPEC-194",
+    "name": "Fake the Source of Data"
+  },
+  {
+    "id": "CAPEC-209",
+    "name": "Single Sign-on Compromise"
+  },
+  {
+    "id": "CAPEC-212",
+    "name": "Functionality Misuse"
+  },
+  {
+    "id": "CAPEC-218",
+    "name": "Spoofing of Authorized Code"
+  },
+  {
+    "id": "CAPEC-221",
+    "name": "Information Gathering"
+  },
+  {
+    "id": "CAPEC-228",
+    "name": "DTD Injection"
+  },
+  {
+    "id": "CAPEC-230",
+    "name": "XML Iteration"
+  },
+  {
+    "id": "CAPEC-231",
+    "name": "XML Attribute Blowup"
+  },
+  {
+    "id": "CAPEC-234",
+    "name": "Hijacking a Privileged Process"
+  },
+  {
+    "id": "CAPEC-242",
+    "name": "Code Injection"
+  },
+  {
+    "id": "CAPEC-248",
+    "name": "Command Injection"
+  },
+  {
+    "id": "CAPEC-250",
+    "name": "XML Injection"
+  },
+  {
+    "id": "CAPEC-261",
+    "name": "Fuzzing for vulnerabilities"
+  },
+  {
+    "id": "CAPEC-263",
+    "name": "Force Use of Corrupted Files"
+  },
+  {
+    "id": "CAPEC-266",
+    "name": "Manipulate Hidden Fields"
+  },
+  {
+    "id": "CAPEC-267",
+    "name": "Leverage Alternate Encoding"
+  },
+  {
+    "id": "CAPEC-268",
+    "name": "Audit Log Manipulation"
+  },
+  {
+    "id": "CAPEC-272",
+    "name": "Protocol Manipulation"
+  },
+  {
+    "id": "CAPEC-383",
+    "name": "Harvesting Information via API"
+  },
+  {
+    "id": "CAPEC-460",
+    "name": "HTTP Parameter Pollution (HPP)"
+  },
+  {
+    "id": "CAPEC-462",
+    "name": "Cross-Domain Search Timing"
+  },
+  {
+    "id": "CAPEC-463",
+    "name": "Padding Oracle Crypto Attack"
+  },
+  {
+    "id": "CAPEC-467",
+    "name": "Cross Site Request Forgery (CSRF)"
+  },
+  {
+    "id": "CAPEC-472",
+    "name": "Browser Fingerprinting"
+  },
+  {
+    "id": "CAPEC-473",
+    "name": "Signature Spoofing"
+  },
+  {
+    "id": "CAPEC-474",
+    "name": "Signature Forgery"
+  },
+  {
+    "id": "CAPEC-478",
+    "name": "Modification of Windows Service Configuration"
+  },
+  {
+    "id": "CAPEC-479",
+    "name": "Malicious Root Certificate"
+  },
+  {
+    "id": "CAPEC-488",
+    "name": "HTTP Flood"
+  },
+  {
+    "id": "CAPEC-491",
+    "name": "XML Quadratic Blowup"
+  },
+  {
+    "id": "CAPEC-498",
+    "name": "Probe iOS Screenshots"
+  },
+  {
+    "id": "CAPEC-508",
+    "name": "DNS Magnification"
+  },
+  {
+    "id": "CAPEC-549",
+    "name": "Local Code Inclusion"
+  },
+  {
+    "id": "CAPEC-550",
+    "name": "Install New Service"
+  },
+  {
+    "id": "CAPEC-551",
+    "name": "Modify Existing Service"
+  },
+  {
+    "id": "CAPEC-552",
+    "name": "Install Rootkit"
+  },
+  {
+    "id": "CAPEC-560",
+    "name": "Use of Known Domain Credentials"
+  },
+  {
+    "id": "CAPEC-561",
+    "name": "Use of Known Kerberos Credentials"
+  },
+  {
+    "id": "CAPEC-569",
+    "name": "Collect Data from Local System"
+  },
+  {
+    "id": "CAPEC-570",
+    "name": "Signature-Based Evasion"
+  },
+  {
+    "id": "CAPEC-571",
+    "name": "Block-Based Evasion"
+  },
+  {
+    "id": "CAPEC-572",
+    "name": "Artificially Inflate File Sizes"
+  },
+  {
+    "id": "CAPEC-578",
+    "name": "Disable Security Software"
+  },
+  {
+    "id": "CAPEC-586",
+    "name": "Object Injection"
+  },
+  {
+    "id": "CAPEC-588",
+    "name": "DOM-Based XSS"
+  },
+  {
+    "id": "CAPEC-591",
+    "name": "Reflected XSS"
+  },
+  {
+    "id": "CAPEC-592",
+    "name": "Stored XSS"
+  },
+  {
+    "id": "CAPEC-636",
+    "name": "Hiding Malicious Data or Code within Files"
+  }
+]

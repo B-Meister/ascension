@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION | File Summary and Purpose | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/file_summary.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-file-summary-and-purpose">Project ASCENSION | File Summary and Purpose<a class="headerlink" href="#project-ascension-file-summary-and-purpose" title="Permanent link">#</a></h1>
+<p>This document provides a comprehensive summary of each file in the codebase and its architectural purpose.</p>
+<h2 id="directory-modules">Directory: <code>modules/</code><a class="headerlink" href="#directory-modules" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>modules/ai_engine.py</code></td>
+<td>AI Engine Module for ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/bridge.py</code></td>
+<td>Provide a bridge mechanism for ASCENSION live event feeds.</td>
+</tr>
+<tr>
+<td><code>modules/clio_client.py</code></td>
+<td>Provide the Clio Client for central logging and intelligence.</td>
+</tr>
+<tr>
+<td><code>modules/compliance.py</code></td>
+<td>Project ASCENSION - Compliance Engine Module.</td>
+</tr>
+<tr>
+<td><code>modules/config.py</code></td>
+<td>Config Module — Pydantic Settings-based Configuration for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/cvss_calculator.py</code></td>
+<td>CVSS Calculator Module for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/embedding_cache.py</code></td>
+<td>Embedding Cache Module.</td>
+</tr>
+<tr>
+<td><code>modules/error_handling.py</code></td>
+<td>Error Handling Module.</td>
+</tr>
+<tr>
+<td><code>modules/file_monitor.py</code></td>
+<td>File Monitor Module.</td>
+</tr>
+<tr>
+<td><code>modules/inference_provider.py</code></td>
+<td>Unified Inference Provider Architecture.</td>
+</tr>
+<tr>
+<td><code>modules/kb_manager.py</code></td>
+<td>Knowledge Base Manager Module for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/logger.py</code></td>
+<td>ASCENSION Centralized Logging Module.</td>
+</tr>
+<tr>
+<td><code>modules/offline_ingestor.py</code></td>
+<td>Offline Data Ingestor Module.</td>
+</tr>
+<tr>
+<td><code>modules/parsers.py</code></td>
+<td>Core Parsers Module for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/rag_engine.py</code></td>
+<td>RAG Engine Module for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/schema.py</code></td>
+<td>Provides schema validation and definition for scan data DataFrames in ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/schemas.py</code></td>
+<td>Project ASCENSION - Pydantic Schemas Module.</td>
+</tr>
+<tr>
+<td><code>modules/semantic_cache.py</code></td>
+<td>Project ASCENSION - Semantic Caching Layer.</td>
+</tr>
+<tr>
+<td><code>modules/session_manager.py</code></td>
+<td>Project ASCENSION - Session Management System.</td>
+</tr>
+<tr>
+<td><code>modules/staging.py</code></td>
+<td>Secure File Staging Module for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/utils.py</code></td>
+<td>Provides core utility functions for the ASCENSION system.</td>
+</tr>
+<tr>
+<td><code>modules/__init__.py</code></td>
+<td>Initialization module for the ASCENSION project modules package.</td>
+</tr>
+<tr>
+<td><code>modules/reporting/analytics.py</code></td>
+<td>Analytics module for centralized metric calculations within ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/reporting/dashboard.py</code></td>
+<td>Dashboard generation and reporting logic module for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>modules/reporting/database.py</code></td>
+<td>Database Operations and Persistence Module.</td>
+</tr>
+<tr>
+<td><code>modules/reporting/html_export.py</code></td>
+<td>HTML Export Engine Module.</td>
+</tr>
+<tr>
+<td><code>modules/reporting/pdf_export.py</code></td>
+<td>Portable Document Format (PDF) Generation Engine.</td>
+</tr>
+<tr>
+<td><code>modules/reporting/word_export.py</code></td>
+<td>Microsoft Office Open XML (.docx) Export Engine.</td>
+</tr>
+<tr>
+<td><code>modules/reporting/__init__.py</code></td>
+<td>Reporting Package Initialization.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="directory-ui">Directory: <code>ui/</code><a class="headerlink" href="#directory-ui" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ui/app.py</code></td>
+<td>Project ASCENSION - Main UI Application.</td>
+</tr>
+<tr>
+<td><code>ui/sidebar.py</code></td>
+<td>Project ASCENSION - UI Sidebar Component.</td>
+</tr>
+<tr>
+<td><code>ui/styles.py</code></td>
+<td>Project ASCENSION - UI Styles Component.</td>
+</tr>
+<tr>
+<td><code>ui/__init__.py</code></td>
+<td>Project ASCENSION - UI Package.</td>
+</tr>
+<tr>
+<td><code>ui/tabs/analyst.py</code></td>
+<td>Project ASCENSION - Analyst Remediation Workbench Tab.</td>
+</tr>
+<tr>
+<td><code>ui/tabs/director.py</code></td>
+<td>Project ASCENSION - Director Review Tab.</td>
+</tr>
+<tr>
+<td><code>ui/tabs/knowledge_base.py</code></td>
+<td>Project ASCENSION - Knowledge Base UI Dashboard.</td>
+</tr>
+<tr>
+<td><code>ui/tabs/ops.py</code></td>
+<td>Project ASCENSION - Live Operations (Swarm) Dashboard Tab.</td>
+</tr>
+<tr>
+<td><code>ui/tabs/__init__.py</code></td>
+<td>No docstring available.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="directory-tests">Directory: <code>tests/</code><a class="headerlink" href="#directory-tests" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tests/conftest.py</code></td>
+<td>Pytest configuration file for the Ascension test suite.</td>
+</tr>
+<tr>
+<td><code>tests/manual_verify_dashboard.py</code></td>
+<td>Manual Dashboard Verification Script.</td>
+</tr>
+<tr>
+<td><code>tests/test_ai_connection.py</code></td>
+<td>Tests for the AI connection functionalities.</td>
+</tr>
+<tr>
+<td><code>tests/test_ai_engine.py</code></td>
+<td>Tests for the AI engine components.</td>
+</tr>
+<tr>
+<td><code>tests/test_ai_stats.py</code></td>
+<td>AI Statistics Unit Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_analytics.py</code></td>
+<td>Analytics Reporting Unit Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_bridge.py</code></td>
+<td>Telemetry and Bridge Systems Unit Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_chunking.py</code></td>
+<td>RAG Ingestion Chunking Unit Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_clio_integration.py</code></td>
+<td>Unit tests for the CLIO integration.</td>
+</tr>
+<tr>
+<td><code>tests/test_compliance.py</code></td>
+<td>Unit tests for the <code>ComplianceEngine</code> module.</td>
+</tr>
+<tr>
+<td><code>tests/test_compliance_evidence.py</code></td>
+<td>Evidence-based compliance tests for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>tests/test_cvss_calculator_comprehensive.py</code></td>
+<td>Comprehensive unit tests for modules/cvss_calculator.py.</td>
+</tr>
+<tr>
+<td><code>tests/test_cvss_canonical.py</code></td>
+<td>Canonical tests for CVSS v3.1 and CVSS v4.0 calculators.</td>
+</tr>
+<tr>
+<td><code>tests/test_cvss_integration.py</code></td>
+<td>Unit tests for the general CVSS integration API.</td>
+</tr>
+<tr>
+<td><code>tests/test_cvss_v4.py</code></td>
+<td>Unit tests for the CVSSv4.0 calculator.</td>
+</tr>
+<tr>
+<td><code>tests/test_cvss_validation.py</code></td>
+<td>Unit tests for CVSS validation module.</td>
+</tr>
+<tr>
+<td><code>tests/test_dashboard_compliance_accuracy.py</code></td>
+<td>Test module for dashboard compliance accuracy.</td>
+</tr>
+<tr>
+<td><code>tests/test_dashboard_content.py</code></td>
+<td>Test module for dashboard content generation.</td>
+</tr>
+<tr>
+<td><code>tests/test_dashboard_dynamic.py</code></td>
+<td>Test module for dynamic dashboard generation.</td>
+</tr>
+<tr>
+<td><code>tests/test_database_concurrency.py</code></td>
+<td>Test module for database concurrency operations.</td>
+</tr>
+<tr>
+<td><code>tests/test_db.py</code></td>
+<td>Database Operations Test Module.</td>
+</tr>
+<tr>
+<td><code>tests/test_db_migrations_concurrency.py</code></td>
+<td>Database migration, foreign keys, and concurrency tests for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>tests/test_e2e_workflow.py</code></td>
+<td>End-to-End AI Engine Workflow Integration Tests.</td>
+</tr>
+<tr>
+<td><code>tests/test_embedding_cache.py</code></td>
+<td>Semantic Embedding Cache Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_error_handling.py</code></td>
+<td>Robust Error Handling and Context Management Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_file_monitor.py</code></td>
+<td>Unit tests for the FileMonitorHandler.</td>
+</tr>
+<tr>
+<td><code>tests/test_fixes.py</code></td>
+<td>Unit tests for system bug fixes and architectural robustness improvements.</td>
+</tr>
+<tr>
+<td><code>tests/test_integration_rag_pipeline.py</code></td>
+<td>Integration tests for the RAG pipeline.</td>
+</tr>
+<tr>
+<td><code>tests/test_integration_scan_workflow.py</code></td>
+<td>Integration tests for the scan processing workflow.</td>
+</tr>
+<tr>
+<td><code>tests/test_integration_workflow.py</code></td>
+<td>Integration test suite for the Ascension system workflow.</td>
+</tr>
+<tr>
+<td><code>tests/test_load.py</code></td>
+<td>Concurrency and load testing module for system bottlenecks.</td>
+</tr>
+<tr>
+<td><code>tests/test_logger.py</code></td>
+<td>Comprehensive test suite for the Ascension logging infrastructure.</td>
+</tr>
+<tr>
+<td><code>tests/test_monitor.py</code></td>
+<td>Test suite for the asynchronous file monitoring subsystem.</td>
+</tr>
+<tr>
+<td><code>tests/test_offline_ingestor.py</code></td>
+<td>Test suite for the Offline Ingestion Subsystem.</td>
+</tr>
+<tr>
+<td><code>tests/test_parsers.py</code></td>
+<td>Test Parsers Module.</td>
+</tr>
+<tr>
+<td><code>tests/test_parsers_extended_coverage.py</code></td>
+<td>Comprehensive unit tests for modules/parsers.py.</td>
+</tr>
+<tr>
+<td><code>tests/test_parsers_integration.py</code></td>
+<td>Test Integration Module for Extended Parsers.</td>
+</tr>
+<tr>
+<td><code>tests/test_pdf_export.py</code></td>
+<td>Test module for PDF generation functionality.</td>
+</tr>
+<tr>
+<td><code>tests/test_pipeline_stabilization.py</code></td>
+<td>Comprehensive test suite verifying Project ASCENSION AI/RAG pipeline stabilization.</td>
+</tr>
+<tr>
+<td><code>tests/test_rag_ingestion.py</code></td>
+<td>Test module for RAG document ingestion capabilities.</td>
+</tr>
+<tr>
+<td><code>tests/test_rag_parent_child.py</code></td>
+<td>Unit tests for Parent-Child Hierarchical RAG chunking and retrieval strategies.</td>
+</tr>
+<tr>
+<td><code>tests/test_remediation_logic.py</code></td>
+<td>Test module for remediation logic injection and fallback handling.</td>
+</tr>
+<tr>
+<td><code>tests/test_reporting_trends.py</code></td>
+<td>Test module for reporting trend calculations and dashboard generation.</td>
+</tr>
+<tr>
+<td><code>tests/test_reporting_xss.py</code></td>
+<td>Module: test_reporting_xss</td>
+</tr>
+<tr>
+<td><code>tests/test_report_verification_labels.py</code></td>
+<td>Verification label propagation and governance tests for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>tests/test_roi_measured.py</code></td>
+<td>ROI Accounting and Executive Metrics Tests for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>tests/test_schema.py</code></td>
+<td>Module: test_schema</td>
+</tr>
+<tr>
+<td><code>tests/test_schema_warning.py</code></td>
+<td>Module: test_schema_warning</td>
+</tr>
+<tr>
+<td><code>tests/test_security_fixes.py</code></td>
+<td>Module: test_security_fixes</td>
+</tr>
+<tr>
+<td><code>tests/test_semantic_compliance.py</code></td>
+<td>Semantic Compliance Engine Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_session_manager.py</code></td>
+<td>Session Manager Test Suite.</td>
+</tr>
+<tr>
+<td><code>tests/test_smart_chunking.py</code></td>
+<td>Test module for smart chunking functionality.</td>
+</tr>
+<tr>
+<td><code>tests/test_streaming_errors.py</code></td>
+<td>Test module for AI engine streaming error handling.</td>
+</tr>
+<tr>
+<td><code>tests/test_ui_flow.py</code></td>
+<td>Tests for UI Flow and Streamlit integration.</td>
+</tr>
+<tr>
+<td><code>tests/test_ui_refactor.py</code></td>
+<td>Test module for the UI refactoring structural validation.</td>
+</tr>
+<tr>
+<td><code>tests/test_utils.py</code></td>
+<td>Test module for core utility functions.</td>
+</tr>
+<tr>
+<td><code>tests/test_word_export.py</code></td>
+<td>Test module for Word document export functionality.</td>
+</tr>
+<tr>
+<td><code>tests/verify_dashboards.py</code></td>
+<td>Test module for HTML dashboard generation verification.</td>
+</tr>
+<tr>
+<td><code>tests/verify_dashboard_population.py</code></td>
+<td>Dashboard Population Verification Script.</td>
+</tr>
+<tr>
+<td><code>tests/verify_monitor.py</code></td>
+<td>Test module for file monitor verification.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="directory-scripts">Directory: <code>scripts/</code><a class="headerlink" href="#directory-scripts" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripts/fix_all_flake8.py</code></td>
+<td>Flake8 Automatic Fix Utility.</td>
+</tr>
+<tr>
+<td><code>scripts/fix_flake8.py</code></td>
+<td>Flake8 Automated Remediation Utility for 'F' Series Violations.</td>
+</tr>
+<tr>
+<td><code>scripts/fix_messages.py</code></td>
+<td>Test Suite Update Utility for Message Mocking API Alignment.</td>
+</tr>
+<tr>
+<td><code>scripts/fix_optional.py</code></td>
+<td>Implicit Optional Type Hint Remediation Utility.</td>
+</tr>
+<tr>
+<td><code>scripts/fix_syntax.py</code></td>
+<td>Project ASCENSION - Syntax Fixer.</td>
+</tr>
+<tr>
+<td><code>scripts/fix_tests.py</code></td>
+<td>Project ASCENSION - Automated Test Fixer.</td>
+</tr>
+<tr>
+<td><code>scripts/generate_docs.py</code></td>
+<td>Project ASCENSION - API Documentation Generator.</td>
+</tr>
+<tr>
+<td><code>scripts/generate_extended_test_data.py</code></td>
+<td>Project ASCENSION - Extended Test Data Generator.</td>
+</tr>
+<tr>
+<td><code>scripts/generate_extended_test_data_v2.py</code></td>
+<td>Project ASCENSION - Extended Test Data Generator V2.</td>
+</tr>
+<tr>
+<td><code>scripts/generate_file_summary.py</code></td>
+<td>No docstring available.</td>
+</tr>
+<tr>
+<td><code>scripts/generate_test_data.py</code></td>
+<td>Test Data Generator for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>scripts/parse_yaml_script.py</code></td>
+<td>Utility Script for YAML Parsing and Validation.</td>
+</tr>
+<tr>
+<td><code>scripts/preflight_check.py</code></td>
+<td>Project ASCENSION - Preflight Readiness &amp; Offline Setup Validator</td>
+</tr>
+<tr>
+<td><code>scripts/seed_dashboard_data.py</code></td>
+<td>Dashboard Data Seeding Utility for Project ASCENSION.</td>
+</tr>
+<tr>
+<td><code>scripts/update_mocks.py</code></td>
+<td>Utility script to update mock paths in test files.</td>
+</tr>
+<tr>
+<td><code>scripts/dev_utils/apply_ignores.py</code></td>
+<td>No docstring available.</td>
+</tr>
+<tr>
+<td><code>scripts/dev_utils/fix_optionals.py</code></td>
+<td>No docstring available.</td>
+</tr>
+<tr>
+<td><code>scripts/dev_utils/fix_types.py</code></td>
+<td>No docstring available.</td>
+</tr>
+<tr>
+<td><code>scripts/dev_utils/upgrade_markdown.py</code></td>
+<td>No docstring available.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="directory-benchmarks">Directory: <code>benchmarks/</code><a class="headerlink" href="#directory-benchmarks" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benchmarks/benchmark_compliance.py</code></td>
+<td>Compliance Performance Benchmarks.</td>
+</tr>
+<tr>
+<td><code>benchmarks/benchmark_db.py</code></td>
+<td>Database Performance Benchmarks.</td>
+</tr>
+<tr>
+<td><code>benchmarks/benchmark_deterministic.py</code></td>
+<td>Deterministic performance benchmarks for Project ASCENSION Agent 3 scope.</td>
+</tr>
+<tr>
+<td><code>benchmarks/benchmark_parsers.py</code></td>
+<td>Parser Performance Benchmarks.</td>
+</tr>
+<tr>
+<td><code>benchmarks/benchmark_rag.py</code></td>
+<td>Benchmark RAG Module.</td>
+</tr>
+<tr>
+<td><code>benchmarks/run_benchmarks.py</code></td>
+<td>Main Benchmark Runner.</td>
+</tr>
+<tr>
+<td><code>benchmarks/__init__.py</code></td>
+<td>Performance Benchmark Suite for Project ASCENSION.</td>
+</tr>
+</tbody>
+</table>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/file_summary.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT ASCENSION | 15-Minute Short Demo | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/DEMO_15MIN_PLAYBOOK.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-15-minute-short-demo">PROJECT ASCENSION | 15-Minute Short Demo<a class="headerlink" href="#project-ascension-15-minute-short-demo" title="Permanent link">#</a></h1>
+<p><strong>Audience:</strong> Executive Stakeholders, Time-Constrained Prospects
+<strong>Goal:</strong> Deliver the absolute highest impact in the shortest possible time, highlighting the "Automated Report Writing," "Compliance Mapping," and "Live CLIO Integration" features.</p>
+<hr />
+<h2 id="the-one-click-setup-do-this-right-before-the-demo">The "One-Click" Setup (Do this right before the demo)<a class="headerlink" href="#the-one-click-setup-do-this-right-before-the-demo" title="Permanent link">#</a></h2>
+<p>Instead of the manual 5-minute setup, we have consolidated everything into a single script.</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Open terminal</span>
+<span class="nb">cd</span><span class="w"> </span>/path/to/Prototype
+chmod<span class="w"> </span>+x<span class="w"> </span>run_short_demo.sh
+./run_short_demo.sh
+</code></pre></div>
+
+<p><em>This script will automatically:</em>
+1. <em>Activate the environment.</em>
+2. <em>Seed 100 historical reports for the ROI dashboard.</em>
+3. <em>Start the simulated CLIO live feed.</em>
+4. <em>Launch the UI.</em></p>
+<hr />
+<h2 id="minute-0-2-the-hook-live-clio-feed">🎬 Minute 0-2: The Hook &amp; Live CLIO Feed<a class="headerlink" href="#minute-0-2-the-hook-live-clio-feed" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Open the Browser</strong> to <code>http://localhost:8501</code>.</li>
+<li><strong>Context Setting:</strong> Point out the Sidebar. Set the Program to "Cyber Shield" and Contract to "CYB-2026-X". </li>
+<li><strong>Tab 1: Live Ops:</strong> Draw attention to the right side of the screen.<blockquote>
+<p><em>"What you're seeing here is the live CLIO integration. ASCENSION is passively monitoring the network and ingesting red team events in real-time. Notice the 'Blocked' vs 'Bypassed' statuses updating live."</em></p>
+</blockquote>
+</li>
+</ol>
+<h2 id="minute-2-5-the-ingestion-engine">🎬 Minute 2-5: The Ingestion Engine<a class="headerlink" href="#minute-2-5-the-ingestion-engine" title="Permanent link">#</a></h2>
+<ol>
+<li>Tell the audience you're now going to drop in the results of a Nessus scan.</li>
+<li>In the <strong>Vulnerability &amp; Log Ingestion</strong> box on Tab 1, upload <code>demo_nessus.xml</code> (located in the <code>demo_data</code> folder).</li>
+<li><strong>The Wow Factor:</strong> Show how the universal parser instantly normalizes the XML into the structured Data Grid. Highlight that it calculated CVSS v3.1 AND estimated v4.0 automatically.<blockquote>
+<p><em>"It took the raw XML, structured it, and enriched it with CVSS v4.0 estimates. We now have our findings ready."</em></p>
+</blockquote>
+</li>
+</ol>
+<h2 id="minute-5-8-ai-report-generation">🎬 Minute 5-8: AI Report Generation<a class="headerlink" href="#minute-5-8-ai-report-generation" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Switch to Tab 2 (Analyst).</strong></li>
+<li>In the <strong>Target Selector</strong> dropdown, pick a Critical finding (e.g., <em>Log4Shell (CVE-2021-44228)</em>).</li>
+<li>Click <strong>Generate Report</strong>.</li>
+<li><strong>The Wow Factor:</strong> Let the audience watch the model stream the report in real-time. Call out the compliance mappings.<blockquote>
+<p><em>"This isn't a template. The AI is actively writing the Executive Summary, mapping it to NIST 800-53 controls (SI-4, AC-6), adding MITRE ATT&amp;CK codes, and providing CLI commands for remediation. All running entirely locally, air-gapped, on this machine."</em></p>
+</blockquote>
+</li>
+<li>Click <strong>Save to Vault</strong>.</li>
+</ol>
+<h2 id="minute-8-11-swarm-mode">🎬 Minute 8-11: Swarm Mode<a class="headerlink" href="#minute-8-11-swarm-mode" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Switch back to Tab 1 (Live Ops).</strong></li>
+<li>In the <strong>Swarm Mode</strong> section, multi-select 3 high-severity findings.</li>
+<li>Click <strong>Engage Swarm</strong>.</li>
+<li><strong>The Wow Factor:</strong> As the progress bars fill, explain the scale.<blockquote>
+<p><em>"If an analyst takes 4 hours per critical finding, we just handed them 12 hours of work. The Swarm is tackling all three in parallel. This is where the ROI explodes."</em></p>
+</blockquote>
+</li>
+</ol>
+<h2 id="minute-11-14-the-roi-dashboard">🎬 Minute 11-14: The ROI Dashboard<a class="headerlink" href="#minute-11-14-the-roi-dashboard" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Switch to Tab 3 (Director).</strong></li>
+<li>Point out the top metrics cards: <strong>Total Hours Returned</strong> and <strong>Cumulative Savings</strong>.</li>
+<li><strong>The Wow Factor:</strong> Show the "Cumulative Findings Processed" and "Cumulative Cost Savings" charts.<blockquote>
+<p><em>"Because we seeded 100 historical reports, you can see the trendline. This is what you hand to the board. We can definitively say that on Contract CYB-2026-X, we have returned 78 hours to the schedule and saved $15,600 in labor costs."</em></p>
+</blockquote>
+</li>
+</ol>
+<h2 id="minute-14-15-closing-export">🎬 Minute 14-15: Closing &amp; Export<a class="headerlink" href="#minute-14-15-closing-export" title="Permanent link">#</a></h2>
+<ol>
+<li>Briefly switch to <strong>Tab 2 (Analyst)</strong> or <strong>Tab 3 (Director)</strong> and point out the <code>Download DOCX</code> or <code>Download SIEM JSON</code> buttons.</li>
+<li>Provide your closing statement.<blockquote>
+<p><em>"ASCENSION takes us from a raw XML scan to a fully compliant, SIEM-ready, executive-polished report in minutes, all while giving leadership the financial metrics to prove its worth."</em></p>
+</blockquote>
+</li>
+</ol>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/DEMO_15MIN_PLAYBOOK.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

@@ -1,0 +1,244 @@
+/**
+ * ASCENSION Local Font Stack & Executive Deliverable Design Tokens
+ * Air-gapped compatible system font fallbacks & executive styling
+ * Replaces external web font dependencies
+ */
+
+:root {
+    /* Typography Font Stacks */
+    --font-display: 'Segoe UI', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    --font-body: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Cascadia Code', 'SF Mono', 'Consolas', 'Liberation Mono', 'Menlo', 'Courier New', monospace;
+
+    /* Executive Color Palette */
+    --color-primary: #1e293b;
+    --color-primary-dark: #0f172a;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #f8fafc;
+    --color-surface-muted: #f1f5f9;
+    --color-border: #e2e8f0;
+    --color-border-subtle: #cbd5e1;
+    --color-text-main: #1e293b;
+    --color-text-muted: #64748b;
+
+    /* Severity System Colors */
+    --sev-critical: #dc2626;
+    --sev-critical-bg: #fef2f2;
+    --sev-critical-border: #fecaca;
+
+    --sev-high: #ea580c;
+    --sev-high-bg: #fff7ed;
+    --sev-high-border: #fed7aa;
+
+    --sev-medium: #ca8a04;
+    --sev-medium-bg: #fefce8;
+    --sev-medium-border: #fef08a;
+
+    --sev-low: #16a34a;
+    --sev-low-bg: #f0fdf4;
+    --sev-low-border: #bbf7d0;
+
+    --sev-info: #0284c7;
+    --sev-info-bg: #f0f9ff;
+    --sev-info-border: #bae6fd;
+}
+
+/* Display Font Stack */
+.font-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+}
+
+/* Body Font Stack */
+.font-body {
+    font-family: var(--font-body);
+}
+
+/* Monospace Font Stack */
+.font-mono {
+    font-family: var(--font-mono);
+}
+
+/* Colored Severity Badges */
+.severity-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid transparent;
+}
+
+.severity-badge.badge-critical {
+    background-color: var(--sev-critical-bg);
+    color: var(--sev-critical);
+    border-color: var(--sev-critical-border);
+}
+
+.severity-badge.badge-high {
+    background-color: var(--sev-high-bg);
+    color: var(--sev-high);
+    border-color: var(--sev-high-border);
+}
+
+.severity-badge.badge-medium {
+    background-color: var(--sev-medium-bg);
+    color: var(--sev-medium);
+    border-color: var(--sev-medium-border);
+}
+
+.severity-badge.badge-low {
+    background-color: var(--sev-low-bg);
+    color: var(--sev-low);
+    border-color: var(--sev-low-border);
+}
+
+.severity-badge.badge-info {
+    background-color: var(--sev-info-bg);
+    color: var(--sev-info);
+    border-color: var(--sev-info-border);
+}
+
+/* Solid Badges for Executive Cover Headers */
+.severity-badge-solid {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #ffffff !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.severity-badge-solid.badge-critical { background-color: var(--sev-critical); }
+.severity-badge-solid.badge-high { background-color: var(--sev-high); }
+.severity-badge-solid.badge-medium { background-color: var(--sev-medium); }
+.severity-badge-solid.badge-low { background-color: var(--sev-low); }
+.severity-badge-solid.badge-info { background-color: var(--sev-info); }
+
+/* Formal Executive Tables */
+.formal-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.formal-table th {
+    background-color: var(--color-primary);
+    color: #ffffff;
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 14px;
+    border: 1px solid var(--color-primary-dark);
+    letter-spacing: 0.02em;
+}
+
+.formal-table td {
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-main);
+    vertical-align: top;
+}
+
+.formal-table tbody tr:nth-child(even) {
+    background-color: var(--color-surface-subtle);
+}
+
+.formal-table tbody tr:hover {
+    background-color: var(--color-surface-muted);
+}
+
+/* Key-Value Metadata Grid Table */
+.metadata-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.9rem;
+}
+
+.metadata-table td.meta-key {
+    width: 25%;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    padding: 8px 12px;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+}
+
+.metadata-table td.meta-val {
+    width: 25%;
+    color: var(--color-text-main);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    padding: 8px 12px;
+}
+
+/* Callout Blocks for Remediation Commands */
+.remediation-callout {
+    margin: 18px 0;
+    padding: 16px 20px;
+    border-left: 4px solid var(--sev-info);
+    background-color: var(--color-surface-muted);
+    border-radius: 0 6px 6px 0;
+    border-top: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.remediation-callout .callout-header {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-primary);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.remediation-callout.callout-powershell {
+    border-left-color: #0284c7;
+}
+
+.remediation-callout.callout-bash {
+    border-left-color: #10b981;
+}
+
+.remediation-callout.callout-python {
+    border-left-color: #f59e0b;
+}
+
+.remediation-callout.callout-critical {
+    border-left-color: var(--sev-critical);
+    background-color: var(--sev-critical-bg);
+}
+
+.remediation-callout pre,
+.remediation-callout code,
+.remediation-command {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    background-color: #0f172a;
+    color: #e2e8f0;
+    padding: 12px 16px;
+    border-radius: 4px;
+    overflow-x: auto;
+    display: block;
+    margin-top: 8px;
+    line-height: 1.45;
+}

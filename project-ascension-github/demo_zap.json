@@ -1,0 +1,17 @@
+{
+    "site": [
+        {
+            "@host": "192.168.1.10",
+            "@port": "8080",
+            "alerts": [
+                { "alert": "A1", "riskcode": "3", "desc": "High Risk", "solution": "S1", "other": "O1" },
+                { "alert": "A2", "riskcode": "1", "desc": "Low Risk", "solution": "S2", "other": "O2" },
+                { "alert": "A3", "riskcode": "1", "desc": "Low Risk", "solution": "S3", "other": "O3" },
+                { "alert": "A4", "riskcode": "1", "desc": "Low Risk", "solution": "S4", "other": "O4" },
+                { "alert": "A5", "riskcode": "1", "desc": "Low Risk", "solution": "S5", "other": "O5" },
+                { "alert": "A6", "riskcode": "1", "desc": "Low Risk", "solution": "S6", "other": "O6" },
+                { "alert": "A7", "riskcode": "1", "desc": "Low Risk", "solution": "S7", "other": "O7" }
+            ]
+        }
+    ]
+}

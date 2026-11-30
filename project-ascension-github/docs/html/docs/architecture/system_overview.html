@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION | System Architecture | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/architecture/system_overview.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-system-architecture">Project ASCENSION | System Architecture<a class="headerlink" href="#project-ascension-system-architecture" title="Permanent link">#</a></h1>
+<p>This document provides a high-level overview of the Project ASCENSION architecture, illustrating how components interact and data flows through the system.</p>
+<h2 id="system-overview">System Overview<a class="headerlink" href="#system-overview" title="Permanent link">#</a></h2>
+<p>Project ASCENSION is an air-gapped, AI-driven penetration testing report automation platform. The system integrates multiple scanning tools, an AI engine powered by Ollama, and three distinct dashboard views for different stakeholders.</p>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">graph TB
+    subgraph &quot;External Sources&quot;
+        SCANS[Scan Files&lt;br/&gt;Nmap, Nessus, Burp, ZAP]
+        DOCS[Policy Documents&lt;br/&gt;NIST 800-53, PDFs&lt;br/&gt;Compliance Docs]
+        CLIO[CLIO Logs&lt;br/&gt;Real-time Events]
+    end
+    
+    subgraph &quot;Data Ingestion Layer&quot;
+        PARSERS[Parsers Module&lt;br/&gt;XML/JSON Processing]
+        MONITOR[File Monitor&lt;br/&gt;watchfiles-based]
+        BRIDGE[Bridge Service&lt;br/&gt;Log Aggregation]
+    end
+    
+    subgraph &quot;Core Processing&quot;
+        AI[AI Engine&lt;br/&gt;Pluggable LLM via Ollama/vLLM/SGLang/llama.cpp]
+        RAG[RAG System&lt;br/&gt;Qdrant + BGE-M3 hybrid search]
+        COMPLIANCE[Compliance Engine&lt;br/&gt;NIST/MITRE Mapping]
+        CVSS[CVSS Calculator&lt;br/&gt;v3.1 &amp; v4.0]
+    end
+    
+    subgraph &quot;Data Storage&quot;
+        DB[(SQLite Database&lt;br/&gt;pentest.db)]
+        VECTOR[(Vector DB&lt;br/&gt;Qdrant embedded)]
+        FILES[(File Storage&lt;br/&gt;Reports &amp; Logs)]
+    end
+    
+    subgraph &quot;User Interface - Streamlit&quot;
+        TAB1[Tab 1: Live Ops&lt;br/&gt;Real-time Logging]
+        TAB2[Tab 2: Analyst Workbench&lt;br/&gt;AI Chat &amp; RAG Query]
+        TAB3[Tab 3: Director Dashboard&lt;br/&gt;ROI &amp; Metrics]
+        TAB4[Tab 4: Knowledge Base&lt;br/&gt;Document Ingestion &amp; RAG Search]
+        SIDEBAR[Sidebar&lt;br/&gt;Configuration &amp; Ingestion]
+    end
+    
+    subgraph &quot;Output Generation&quot;
+        WORD[Word Export&lt;br/&gt;.docx Reports]
+        PDF[PDF Export&lt;br/&gt;.pdf Reports]
+        HTML[HTML Export&lt;br/&gt;Sanitized Reports]
+    end
+    
+    %% Data Flow
+    SCANS --&gt; PARSERS
+    DOCS --&gt; RAG
+    CLIO --&gt; BRIDGE
+    
+    MONITOR --&gt; PARSERS
+    PARSERS --&gt; DB
+    BRIDGE --&gt; FILES
+    
+    FILES --&gt; TAB1
+    DB --&gt; AI
+    DB --&gt; TAB3
+    
+    RAG --&gt; AI
+    AI --&gt; COMPLIANCE
+    AI --&gt; CVSS
+    
+    COMPLIANCE --&gt; DB
+    CVSS --&gt; DB
+    
+    DB --&gt; TAB2
+    RAG --&gt; TAB2
+    RAG --&gt; TAB4
+    
+    TAB2 --&gt; WORD
+    TAB2 --&gt; PDF
+    TAB2 --&gt; HTML
+    
+    SIDEBAR -.-&gt; PARSERS
+    SIDEBAR -.-&gt; RAG
+    
+    style AI fill:#ff6b6b,stroke:#c92a2a,color:#fff
+    style RAG fill:#4c6ef5,stroke:#364fc7,color:#fff
+    style DB fill:#51cf66,stroke:#2f9e44,color:#fff
+    style VECTOR fill:#51cf66,stroke:#2f9e44,color:#fff</pre></div>
+<blockquote>
+<p><strong>Note on scope:</strong> Live exploit execution (<code>exploit_runner.py</code>), simulated war-room events
+(<code>sim_war_room.py</code>), and the Ghostwriter/VECTR/RedEye/action-logging integration clients are
+intentionally excluded from the active application (see <code>Purpose.md</code> § Implementation Notes)
+and currently live only in <code>_archive/modules/</code>. They are omitted from the diagram above.</p>
+</blockquote>
+<h2 id="component-descriptions">Component Descriptions<a class="headerlink" href="#component-descriptions" title="Permanent link">#</a></h2>
+<h3 id="external-sources">External Sources<a class="headerlink" href="#external-sources" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Scan Files</strong>: Multiple security scanning tool outputs (Nmap XML, Nessus XML, Burp XML, ZAP JSON)</li>
+<li><strong>Policy Documents</strong>: Compliance frameworks and organizational policies for RAG ingestion</li>
+<li><strong>CLIO Logs</strong>: Real-time operational logs for live dashboard updates (optional; disabled by default, see <code>Config.CLIO_ENABLED</code>)</li>
+</ul>
+<h3 id="data-ingestion-layer">Data Ingestion Layer<a class="headerlink" href="#data-ingestion-layer" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Parsers Module</strong> (<code>modules/parsers.py</code>): Handles all file format parsing and normalization</li>
+<li><strong>File Monitor</strong> (<code>modules/file_monitor.py</code>): Watchdog-based service for automatic scan detection</li>
+<li><strong>Bridge Service</strong> (<code>modules/bridge.py</code>): Aggregates live operational logs into <code>data/live_feed.json</code> via atomic writes, with optional CLIO dispatch</li>
+</ul>
+<h3 id="core-processing">Core Processing<a class="headerlink" href="#core-processing" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>AI Engine</strong> (<code>modules/ai_engine.py</code>): Manages inference-provider calls (Ollama by default; vLLM/SGLang/llama.cpp/Atlas also supported via <code>modules/inference_provider.py</code>), prompt engineering, severity/content-based model routing, and streaming responses</li>
+<li><strong>RAG System</strong> (<code>modules/rag_engine.py</code>): Qdrant vector store (embedded mode) with BGE-M3 dense+sparse embeddings, hybrid search (RRF), and cross-encoder reranking for compliance document retrieval</li>
+<li><strong>Compliance Engine</strong> (<code>modules/compliance.py</code>): Maps findings to NIST, MITRE ATT&amp;CK, CAPEC, and CWE</li>
+<li><strong>CVSS Calculator</strong> (<code>modules/cvss_calculator.py</code>): Computes CVSS v3.1 and v4.0 scores</li>
+</ul>
+<h3 id="data-storage">Data Storage<a class="headerlink" href="#data-storage" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>SQLite Database</strong> (<code>data/pentest.db</code>): Stores findings, reports, metrics, and ROI calculations</li>
+<li><strong>Vector DB</strong> (<code>data/qdrant_db</code>): Qdrant embedded-mode store for document embeddings</li>
+<li><strong>File Storage</strong>: Generated reports, live logs, and session data</li>
+</ul>
+<h3 id="user-interface">User Interface<a class="headerlink" href="#user-interface" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Tab 1 - Live Ops</strong>: Real-time pentest cycle visibility (ingestion, Swarm batch processing, live feed)</li>
+<li><strong>Tab 2 - Analyst Workbench</strong>: Interactive AI chat for report generation and refinement</li>
+<li><strong>Tab 3 - Director Dashboard</strong>: Program-level efficiency and ROI metrics</li>
+<li><strong>Tab 4 - Knowledge Base</strong>: General-purpose document ingestion and hybrid RAG search</li>
+<li><strong>Sidebar</strong>: System configuration, file upload, and RAG document ingestion</li>
+</ul>
+<h3 id="output-generation">Output Generation<a class="headerlink" href="#output-generation" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Word Export</strong> (<code>modules/reporting/word_export.py</code>): Professional <code>.docx</code> reports</li>
+<li><strong>PDF Export</strong> (<code>modules/reporting/pdf_export.py</code>): Immutable <code>.pdf</code> deliverables</li>
+<li><strong>HTML Export</strong> (<code>modules/reporting/html_export.py</code>): XSS-sanitized HTML reports</li>
+</ul>
+<h2 id="key-design-principles">Key Design Principles<a class="headerlink" href="#key-design-principles" title="Permanent link">#</a></h2>
+<h3 id="air-gapped-operation">Air-Gapped Operation<a class="headerlink" href="#air-gapped-operation" title="Permanent link">#</a></h3>
+<ul>
+<li>No cloud APIs - all processing happens locally</li>
+<li>Ollama for local LLM inference</li>
+<li>Offline ExploitDB integration capability</li>
+</ul>
+<h3 id="thread-safety">Thread Safety<a class="headerlink" href="#thread-safety" title="Permanent link">#</a></h3>
+<ul>
+<li>SQLite configured with WAL mode for concurrent access</li>
+<li>Rate limiting on AI API calls</li>
+<li>Atomic file operations for live feed updates</li>
+</ul>
+<h3 id="modularity">Modularity<a class="headerlink" href="#modularity" title="Permanent link">#</a></h3>
+<ul>
+<li>Clear separation of concerns across modules</li>
+<li>Pluggable parser architecture for new scan formats</li>
+<li>Separate reporting submodules for different output formats</li>
+</ul>
+<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">#</a></h3>
+<ul>
+<li>Input sanitization for XSS prevention</li>
+<li>No emoji characters (professional constraint)</li>
+<li>Secure file handling with size limits</li>
+</ul>
+<h2 id="technology-stack">Technology Stack<a class="headerlink" href="#technology-stack" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Frontend</strong></td>
+<td>Streamlit</td>
+</tr>
+<tr>
+<td><strong>AI/LLM</strong></td>
+<td>Ternary Bonsai 27B via <code>llama-server</code> (PrismML fork) by default; pluggable Ollama/vLLM/SGLang/Atlas</td>
+</tr>
+<tr>
+<td><strong>Vector DB</strong></td>
+<td>Qdrant (embedded mode)</td>
+</tr>
+<tr>
+<td><strong>Embeddings</strong></td>
+<td><code>sentence-transformers</code> (BAAI/bge-m3, dense + sparse)</td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td>SQLite with WAL mode</td>
+</tr>
+<tr>
+<td><strong>File Monitoring</strong></td>
+<td><code>watchfiles</code>/<code>watchdog</code></td>
+</tr>
+<tr>
+<td><strong>Document Generation</strong></td>
+<td>python-docx, ReportLab, Jinja2</td>
+</tr>
+<tr>
+<td><strong>Visualization</strong></td>
+<td>Plotly</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deployment-architecture">Deployment Architecture<a class="headerlink" href="#deployment-architecture" title="Permanent link">#</a></h2>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">graph LR
+    subgraph &quot;Single Air-Gapped Workstation (e.g. ASUS Ascent GX10, 128GB RAM)&quot;
+        OLLAMA[Ollama Service&lt;br/&gt;Port 11434]
+        APP[Streamlit App&lt;br/&gt;127.0.0.1:8501 only]
+        MONITOR_SVC[File Monitor&lt;br/&gt;Background Watchdog Thread]
+        
+        OLLAMA &lt;--&gt; APP
+        MONITOR_SVC --&gt; APP
+    end
+    
+    OPERATOR[Local Operator&lt;br/&gt;same machine / localhost] --&gt; APP
+    
+    style OLLAMA fill:#ff6b6b,stroke:#c92a2a,color:#fff
+    style APP fill:#4c6ef5,stroke:#364fc7,color:#fff</pre></div>
+<p><code>boot_ascension.sh</code>/<code>.ps1</code>/<code>.bat</code> bind Streamlit explicitly to <code>127.0.0.1</code> — this is a
+<strong>single-user, single-workstation</strong> deployment model, not a shared multi-user server. The
+Director/Customer-facing dashboards are views within the same app rendered for whoever is sitting
+at that workstation (or VPN/RDP'd into it), not separate network clients. See the "Enterprise
+productionization" discussion in project chat history for what would be required to support
+multiple concurrent remote users (reverse-proxy auth, a shared database backend, etc.).</p>
+<p>The reference hardware target is a single workstation with substantial unified memory (e.g. the
+ASUS Ascent GX10, 128GB) to support local large-language-model inference without a discrete GPU
+server; the application itself has no hard dependency on that specific hardware.</p>
+<hr />
+<p><em>For more details on specific components, see the <a href="module_dependencies.html">Module Dependencies</a> and <a href="data_flow.html">Data Flow</a> diagrams.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/architecture/system_overview.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

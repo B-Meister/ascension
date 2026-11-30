@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION - Development Backlog | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="index.html">&larr; Documentation Index</a>
+  <span class="source-path">TODO.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-development-backlog">Project ASCENSION - Development Backlog<a class="headerlink" href="#project-ascension-development-backlog" title="Permanent link">#</a></h1>
+<p><strong>Status:</strong> All tasks completed (v2.3 Production)</p>
+<hr />
+<h2 id="stream-a-frontend-ux">Stream A: Frontend &amp; UX<a class="headerlink" href="#stream-a-frontend-ux" title="Permanent link">#</a></h2>
+<h3 id="1-implement-token-streaming-for-ai-responses-completed">1. Implement Token Streaming for AI Responses [COMPLETED]<a class="headerlink" href="#1-implement-token-streaming-for-ai-responses-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Eliminate the "frozen UI" state while the 27B model thinks.
+<strong>Implementation:</strong> <code>modules/ai_engine.py:generate_report_stream()</code> yields generator objects from Ollama, consumed by <code>ui/tabs/analyst.py</code> using st.write_stream.</p>
+<h3 id="2-session-state-persistence-anti-f5-logic-completed">2. Session State Persistence (Anti-F5 Logic) [COMPLETED]<a class="headerlink" href="#2-session-state-persistence-anti-f5-logic-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Prevent data loss if the browser refreshes.
+<strong>Implementation:</strong> <code>modules/session_manager.py</code> handles JSON-based persistence of scan_data DataFrame and report_history to local files, with auto-reload on boot.</p>
+<h3 id="3-customizable-prompt-library-ui-completed">3. Customizable Prompt Library UI [COMPLETED]<a class="headerlink" href="#3-customizable-prompt-library-ui-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Allow operators to change the "System Persona" without editing code.
+<strong>Implementation:</strong> <code>ui/sidebar.py</code> includes "Prompt Engineering" expander. Prompts stored in <code>data/prompts.json</code> with presets like "Strict NIST Auditor" and "Red Team Storyteller".</p>
+<hr />
+<h2 id="stream-b-data-ingestion">Stream B: Data Ingestion<a class="headerlink" href="#stream-b-data-ingestion" title="Permanent link">#</a></h2>
+<h3 id="4-burp-suite-xml-parser-completed">4. Burp Suite XML Parser [COMPLETED]<a class="headerlink" href="#4-burp-suite-xml-parser-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Support web application security findings.
+<strong>Implementation:</strong> <code>modules/parsers.py:parse_burp()</code> maps Burp's issueDetail to Details column. Output normalized to standard DataFrame schema.</p>
+<h3 id="5-zap-zed-attack-proxy-json-parser-completed">5. ZAP (Zed Attack Proxy) JSON Parser [COMPLETED]<a class="headerlink" href="#5-zap-zed-attack-proxy-json-parser-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Support open-source web scanning tools.
+<strong>Implementation:</strong> <code>modules/parsers.py:parse_zap()</code> handles OWASP ZAP JSON alert structure, mapping to ASCENSION schema with CVSS estimation.</p>
+<hr />
+<h2 id="stream-c-backend-logic">Stream C: Backend &amp; Logic<a class="headerlink" href="#stream-c-backend-logic" title="Permanent link">#</a></h2>
+<h3 id="6-watchdog-file-monitor-real-time-bridge-completed">6. Watchdog File Monitor (Real-time Bridge) [COMPLETED]<a class="headerlink" href="#6-watchdog-file-monitor-real-time-bridge-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Replace the random simulation with real file monitoring.
+<strong>Implementation:</strong> <code>modules/file_monitor.py</code> uses watchdog library to monitor <code>data/monitored/</code> directory. Triggers appropriate parser on file creation and updates <code>live_feed.json</code>.</p>
+<h3 id="7-semantic-rag-chunking-completed">7. Semantic RAG Chunking [COMPLETED]<a class="headerlink" href="#7-semantic-rag-chunking-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Stop cutting NIST controls in half.
+<strong>Implementation:</strong> <code>modules/ai_engine.py:NISTControlSplitter</code> class uses regex <code>^[A-Z]{2}-\d+</code> to split text on control boundaries, ensuring full control descriptions remain in single chunks.</p>
+<h3 id="8-pdf-export-engine-completed">8. PDF Export Engine [COMPLETED]<a class="headerlink" href="#8-pdf-export-engine-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Professional, immutable deliverables.
+<strong>Implementation:</strong> <code>modules/reporting/pdf_export.py:generate_pdf_doc()</code> uses ReportLab with title page, severity color-coding, and professional formatting matching DOCX output.</p>
+<hr />
+<h2 id="stream-d-analytics-qa">Stream D: Analytics &amp; QA<a class="headerlink" href="#stream-d-analytics-qa" title="Permanent link">#</a></h2>
+<h3 id="9-timeline-analytics-director-dashboard-completed">9. Timeline Analytics (Director Dashboard) [COMPLETED]<a class="headerlink" href="#9-timeline-analytics-director-dashboard-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Visualizing the campaign over time.
+<strong>Implementation:</strong> <code>ui/tabs/director.py</code> includes Plotly line charts showing cumulative findings over time with VECTR detection status color-coding.</p>
+<h3 id="10-unit-test-suite-sanity-check-completed">10. Unit Test Suite (Sanity Check) [COMPLETED]<a class="headerlink" href="#10-unit-test-suite-sanity-check-completed" title="Permanent link">#</a></h3>
+<p><strong>Objective:</strong> Prevent regression during the "Gold Master" freeze.
+<strong>Implementation:</strong> <code>tests/</code> directory contains 60+ test files including <code>test_parsers.py</code>, <code>test_db.py</code>, and comprehensive coverage of all modules with mocked Ollama responses.</p>
+<hr />
+<p><em>All development tasks from the original backlog have been implemented and verified.</em>
+<em>See CLAUDE.md for complete implementation details and code references.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>TODO.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

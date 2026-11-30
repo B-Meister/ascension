@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project ASCENSION | Module Dependencies | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/architecture/module_dependencies.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="project-ascension-module-dependencies">Project ASCENSION | Module Dependencies<a class="headerlink" href="#project-ascension-module-dependencies" title="Permanent link">#</a></h1>
+<p>This document illustrates the dependency relationships between all modules in Project ASCENSION.</p>
+<h2 id="module-dependency-graph">Module Dependency Graph<a class="headerlink" href="#module-dependency-graph" title="Permanent link">#</a></h2>
+<div class="mermaid-block"><div class="mermaid-label">Diagram source (Mermaid) &mdash; rendered as text here; paste into a Mermaid live editor (e.g. mermaid.live) to visualize.</div><pre class="mermaid-source">graph TD
+    %% Core Configuration
+    CONFIG[config.py&lt;br/&gt;Central Configuration]
+    LOGGER[logger.py&lt;br/&gt;Logging System]
+    ERROR[error_handling.py&lt;br/&gt;Error Recovery]
+    UTILS[utils.py&lt;br/&gt;Utility Functions]
+    
+    %% Data Layer
+    SCHEMA[schema.py&lt;br/&gt;Data Validation]
+    PARSERS[parsers.py&lt;br/&gt;Scan File Parsers]
+    
+    %% AI &amp; RAG
+    AI[ai_engine.py&lt;br/&gt;AI/LLM Interface]
+    COMPLIANCE[compliance.py&lt;br/&gt;Framework Mapping]
+    CVSS[cvss_calculator.py&lt;br/&gt;Risk Scoring]
+    
+    %% Processing
+    OFFLINE[offline_ingestor.py&lt;br/&gt;ExploitDB Integration]
+    
+    %% Infrastructure
+    BRIDGE[bridge.py&lt;br/&gt;Live Feed Aggregation]
+    MONITOR[file_monitor.py&lt;br/&gt;File Monitor - watchfiles]
+    SESSION[session_manager.py&lt;br/&gt;State Persistence]
+    
+    %% Reporting Submodules
+    subgraph &quot;modules.reporting&quot;
+        REPORTING[__init__.py]
+        DB[database.py]
+        WORD[word_export.py]
+        PDF[pdf_export.py]
+        HTML[html_export.py]
+        DASH[dashboard.py]
+    end
+    
+    %% UI Layer
+    subgraph &quot;ui&quot;
+        APP[app.py&lt;br/&gt;Main Application]
+        SIDEBAR_UI[sidebar.py]
+        TABS[tabs/&lt;br/&gt;analyst, ops, director]
+    end
+    
+    %% Dependencies - Config is foundational
+    CONFIG --&gt; LOGGER
+    CONFIG --&gt; AI
+    CONFIG --&gt; PARSERS
+    CONFIG --&gt; BRIDGE
+    CONFIG --&gt; DB
+    CONFIG --&gt; MONITOR
+    CONFIG --&gt; OFFLINE
+    
+    %% Logger used everywhere
+    LOGGER --&gt; CONFIG
+    LOGGER --&gt; AI
+    LOGGER --&gt; PARSERS
+    LOGGER --&gt; BRIDGE
+    LOGGER --&gt; DB
+    LOGGER --&gt; WORD
+    LOGGER --&gt; PDF
+    LOGGER --&gt; HTML
+    
+    %% Error handling
+    ERROR --&gt; AI
+    ERROR --&gt; PARSERS
+    
+    %% Schema validation
+    SCHEMA --&gt; PARSERS
+    SCHEMA --&gt; DB
+    
+    %% AI Engine dependencies
+    COMPLIANCE --&gt; AI
+    AI --&gt; CVSS
+    
+    %% Parser dependencies
+    PARSERS --&gt; CVSS
+    PARSERS --&gt; DB
+    
+    %% Reporting dependencies
+    DB --&gt; REPORTING
+    REPORTING --&gt; WORD
+    REPORTING --&gt; PDF
+    REPORTING --&gt; HTML
+    REPORTING --&gt; DASH
+    
+    %% Bridge and Monitor
+    MONITOR --&gt; PARSERS
+    BRIDGE --&gt; MONITOR
+    
+    %% Session management
+    SESSION --&gt; DB
+    SESSION --&gt; AI
+    OFFLINE --&gt; DB
+    
+    %% UI dependencies
+    APP --&gt; SIDEBAR_UI
+    APP --&gt; TABS
+    TABS --&gt; AI
+    TABS --&gt; PARSERS
+    TABS --&gt; REPORTING
+    TABS --&gt; SESSION
+    TABS --&gt; MONITOR
+    SIDEBAR_UI --&gt; AI
+    SIDEBAR_UI --&gt; SESSION
+    
+    %% Styling
+    style CONFIG fill:#ff6b6b,stroke:#c92a2a,color:#fff
+    style LOGGER fill:#4c6ef5,stroke:#364fc7,color:#fff
+    style AI fill:#fab005,stroke:#f76707,color:#fff
+    style DB fill:#51cf66,stroke:#2f9e44,color:#fff
+    style APP fill:#9775fa,stroke:#7950f2,color:#fff</pre></div>
+<h2 id="dependency-layers">Dependency Layers<a class="headerlink" href="#dependency-layers" title="Permanent link">#</a></h2>
+<h3 id="layer-1-foundation">Layer 1: Foundation<a class="headerlink" href="#layer-1-foundation" title="Permanent link">#</a></h3>
+<p>Core infrastructure modules that all other components depend on:
+- <code>modules/config.py</code> - Centralized configuration management
+- <code>modules/logger.py</code> - Standardized logging across all modules</p>
+<h3 id="layer-2-utilities">Layer 2: Utilities<a class="headerlink" href="#layer-2-utilities" title="Permanent link">#</a></h3>
+<p>Supporting modules that provide common functionality:
+- <code>modules/error_handling.py</code> - Exception handling and recovery
+- <code>modules/utils.py</code> - Common utility functions
+- <code>modules/schema.py</code> - Data validation schemas</p>
+<h3 id="layer-3-data-processing">Layer 3: Data Processing<a class="headerlink" href="#layer-3-data-processing" title="Permanent link">#</a></h3>
+<p>Modules responsible for ingesting and processing external data:
+- <code>modules/parsers.py</code> - Multi-format scan file parsing (Nmap, Nessus, Burp, ZAP)
+- <code>modules/cvss_calculator.py</code> - CVSS v3.1 and v4.0 scoring engine
+- <code>modules/reporting/database.py</code> - SQLite persistence layer with WAL mode</p>
+<h3 id="layer-4-intelligence">Layer 4: Intelligence<a class="headerlink" href="#layer-4-intelligence" title="Permanent link">#</a></h3>
+<p>AI and knowledge management:
+- <code>modules/ai_engine.py</code> - Ollama integration, RAG, and prompt management
+- <code>modules/compliance.py</code> - NIST/MITRE/CWE/CAPEC mapping</p>
+<h3 id="layer-5-offline-data-sources">Layer 5: Offline Data Sources<a class="headerlink" href="#layer-5-offline-data-sources" title="Permanent link">#</a></h3>
+<ul>
+<li><code>modules/offline_ingestor.py</code> - ExploitDB offline integration</li>
+</ul>
+<p><em>(Note: <code>_archive/modules/exploit_runner.py</code> - auto-healing live exploit execution - is
+intentionally excluded from the active application; see <code>Purpose.md</code> § Implementation Notes.)</em></p>
+<h3 id="layer-6-infrastructure-services">Layer 6: Infrastructure Services<a class="headerlink" href="#layer-6-infrastructure-services" title="Permanent link">#</a></h3>
+<p>Background services and monitoring:
+- <code>modules/bridge.py</code> - Live feed aggregation (atomic JSON writes) + optional CLIO dispatch
+- <code>modules/clio_client.py</code> - CLIO API integration client
+- <code>modules/file_monitor.py</code> - watchfiles-based file monitoring
+- <code>modules/session_manager.py</code> - State persistence (anti-F5 logic)</p>
+<p><em>(Note: <code>_archive/modules/sim_war_room.py</code> - demo/simulated event generation - is archived and
+not exposed in the active UI; live events now come from real CLIO/bridge ingestion.)</em></p>
+<h3 id="layer-7-output-generation">Layer 7: Output Generation<a class="headerlink" href="#layer-7-output-generation" title="Permanent link">#</a></h3>
+<p>Report and dashboard generation:
+- <code>modules/reporting/word_export.py</code> - DOCX generation
+- <code>modules/reporting/pdf_export.py</code> - PDF generation via ReportLab
+- <code>modules/reporting/html_export.py</code> - HTML generation (XSS-safe)
+- <code>modules/reporting/dashboard.py</code> - Dashboard HTML generation</p>
+<h3 id="layer-8-user-interface">Layer 8: User Interface<a class="headerlink" href="#layer-8-user-interface" title="Permanent link">#</a></h3>
+<p>Streamlit application and UI components:
+- <code>ui/app.py</code> - Main application entry point with session state initialization
+- <code>ui/sidebar.py</code> - Sidebar configuration and theme engine
+- <code>ui/tabs/ops.py</code> - Tab 1: Live Ops dashboard
+- <code>ui/tabs/analyst.py</code> - Tab 2: Analyst Workbench
+- <code>ui/tabs/director.py</code> - Tab 3: Director Dashboard
+- <code>ui/tabs/knowledge_base.py</code> - Tab 4: Knowledge Base</p>
+<h2 id="import-patterns">Import Patterns<a class="headerlink" href="#import-patterns" title="Permanent link">#</a></h2>
+<h3 id="circular-dependency-prevention">Circular Dependency Prevention<a class="headerlink" href="#circular-dependency-prevention" title="Permanent link">#</a></h3>
+<p>The architecture avoids circular dependencies by maintaining a strict layered approach:
+- Lower layers never import from higher layers
+- <code>config.py</code> has minimal dependencies (only <code>logger</code> and <code>dotenv</code>)
+- All modules use <code>config.py</code> for configuration rather than hardcoding paths</p>
+<h3 id="common-import-pattern">Common Import Pattern<a class="headerlink" href="#common-import-pattern" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Standard pattern across all modules</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"ascension.module_name"</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="reporting-submodule-structure">Reporting Submodule Structure<a class="headerlink" href="#reporting-submodule-structure" title="Permanent link">#</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># modules/reporting/__init__.py exports all public APIs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.database</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_db</span><span class="p">,</span> <span class="n">save_report</span><span class="p">,</span> <span class="n">get_metrics</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.word_export</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_word_doc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.pdf_export</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_pdf_doc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.html_export</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_html_doc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.dashboard</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_director_dashboard</span>
+</code></pre></div>
+
+<h2 id="testing-dependencies">Testing Dependencies<a class="headerlink" href="#testing-dependencies" title="Permanent link">#</a></h2>
+<p>Test modules mirror production dependencies:
+- All tests import from <code>conftest.py</code> for shared fixtures
+- Tests use mocked <code>ollama</code> responses to avoid external dependencies
+- Database tests use in-memory SQLite for isolation</p>
+<hr />
+<p><em>For data flow through these modules, see <a href="data_flow.html">Data Flow</a>.</em></p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/architecture/module_dependencies.md</code> on 2026-11-18 22:18:24 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

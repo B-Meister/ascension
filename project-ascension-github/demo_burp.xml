@@ -1,0 +1,11 @@
+<issues>
+    <issue><name>Iss1</name><severity>High</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D1</issueDetail></issue>
+    <issue><name>Iss2</name><severity>Medium</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D2</issueDetail></issue>
+    <issue><name>Iss3</name><severity>Low</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D3</issueDetail></issue>
+    <issue><name>Iss4</name><severity>Low</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D4</issueDetail></issue>
+    <issue><name>Iss5</name><severity>Low</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D5</issueDetail></issue>
+    <issue><name>Iss6</name><severity>Low</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D6</issueDetail></issue>
+    <issue><name>Iss7</name><severity>Low</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D7</issueDetail></issue>
+    <issue><name>Iss8</name><severity>Low</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D8</issueDetail></issue>
+    <issue><name>Iss9</name><severity>Low</severity><host ip="10.0.0.1">http://10.0.0.1</host><port>80</port><protocol>http</protocol><issueDetail>D9</issueDetail></issue>
+</issues>
