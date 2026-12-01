@@ -215,21 +215,41 @@ def render_sidebar() -> None:
 
         # AI PARAMETERS
         with st.expander("Inference Engine Configuration"):
-            engine_options = ["ollama", "vllm", "llamacpp"]
+            # Must mirror every engine string InferenceProviderFactory.create_provider()
+            # accepts (modules/inference_provider.py). 'llamacpp_server' is the deployment
+            # default (required for vendor-fork-only GGUF builds like Ternary Bonsai 27B) --
+            # if it were missing from this list, the selectbox below would silently fall
+            # back to index 0 on first render, which the change-detection logic would then
+            # treat as a user-initiated switch and reconfigure the whole app onto that
+            # engine instead of the one actually configured/running.
+            engine_options = [
+                "llamacpp_server",
+                "ollama",
+                "vllm",
+                "sglang",
+                "atlas",
+                "llamacpp",
+            ]
 
             # Ensure engine is in session state
             if "inference_engine" not in st.session_state:
                 st.session_state.inference_engine = Config.INFERENCE_ENGINE
 
+            if st.session_state.inference_engine not in engine_options:
+                # Unknown/custom engine string: show it without forcing a switch.
+                st.caption(
+                    f"Configured engine '{st.session_state.inference_engine}' is not in "
+                    "the selectable list; select one below to override."
+                )
+                default_index = 0
+            else:
+                default_index = engine_options.index(st.session_state.inference_engine)
+
             selected_engine = st.selectbox(
                 "Engine",
                 engine_options,
-                index=(
-                    engine_options.index(st.session_state.inference_engine)
-                    if st.session_state.inference_engine in engine_options
-                    else 0
-                ),
-                help="Select the AI backend. vLLM is best for batching/concurrency. llama.cpp is best for low memory footprint.",
+                index=default_index,
+                help="Select the AI backend. llama-server is required for Ternary Bonsai 27B. vLLM is best for batching/concurrency. llama.cpp is best for low memory footprint.",
             )
 
             if selected_engine != st.session_state.inference_engine:
@@ -243,6 +263,33 @@ def render_sidebar() -> None:
                 st.rerun()
 
             st.caption(f"Currently active model: {Config.MODEL_NAME}")
+
+            # Optional second, genuinely-smaller model (see Config.FAST_MODEL_NAME/
+            # FAST_MODEL_ENDPOINT) for hardware too small to fit Bonsai 27B's working
+            # set in VRAM. Served by its own separately-started llama-server instance.
+            ai_eng = st.session_state.get("ai_engine")
+            if ai_eng is not None and hasattr(ai_eng, "set_fast_model"):
+                if "fast_model_enabled" not in st.session_state:
+                    st.session_state.fast_model_enabled = ai_eng.is_using_fast_model()
+
+                fast_enabled = st.toggle(
+                    f"Fast Mode ({Config.FAST_MODEL_NAME})",
+                    value=st.session_state.fast_model_enabled,
+                    help=(
+                        f"Switches to {Config.FAST_MODEL_NAME} ({Config.FAST_MODEL_ENDPOINT}), "
+                        "a much smaller, general-purpose model that fits entirely in a small "
+                        "GPU's VRAM -- roughly 10x faster generation on hardware too small for "
+                        "Bonsai 27B, but not specialized for security analysis and likely less "
+                        "accurate on CVSS/MITRE/structured-report tasks. Requires that model's "
+                        "llama-server to already be running on its own port."
+                    ),
+                )
+                if fast_enabled != st.session_state.fast_model_enabled:
+                    st.session_state.fast_model_enabled = fast_enabled
+                    ai_eng.set_fast_model(fast_enabled)
+                    st.rerun()
+                if fast_enabled:
+                    st.caption(f"Fast Mode ACTIVE — using {Config.FAST_MODEL_NAME}, not Bonsai.")
 
         with st.expander("Swarm Parameters"):
             temp = st.slider(

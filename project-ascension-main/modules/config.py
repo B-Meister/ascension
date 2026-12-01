@@ -29,6 +29,55 @@ _DATA_DIR = os.path.join(_BASE_DIR, "data")
 _logger = None
 
 
+def _apply_offline_env_defaults() -> None:
+    """Best-effort air-gap safety net, independent of how the app is started.
+
+    `scripts/launcher.py` (used by Start.bat/start.sh) already forces Hugging Face
+    offline mode once the embedding/reranker models are cached, but that only applies
+    to the Streamlit process it spawns. Any other entry point -- `boot_ascension.*`,
+    `streamlit run main.py` invoked directly, `run_console.py`, pytest, etc. -- imports
+    this module (directly or transitively) before anything that touches Hugging Face
+    Hub, so this is the single choke point to keep those entry points air-gap-safe too.
+
+    If the embedding/reranker models are already cached locally (the normal state on a
+    deployed, disconnected machine), this disables all Hugging Face Hub network calls
+    so library code does not stall retrying an unreachable host. If nothing is cached
+    yet, it does nothing, so a first run on a connected machine still downloads models
+    normally. Set ASCENSION_ALLOW_NETWORK=1 to opt out entirely (e.g. to let a changed
+    EMBEDDING_MODEL re-download on a connected machine even though older models are
+    already cached).
+
+    This also keeps local-only servers (llama-server, the embedded Qdrant store, etc.,
+    all on 127.0.0.1) from being routed through a system/corporate HTTP(S) proxy, which
+    would otherwise make every "local" call fail on a locked-down network.
+    """
+    # Always safe, regardless of ASCENSION_ALLOW_NETWORK: local-only servers must never
+    # be routed through a configured proxy, or every "local" call fails.
+    for var in ("NO_PROXY", "no_proxy"):
+        hosts = {h for h in os.environ.get(var, "").split(",") if h}
+        hosts.update({"127.0.0.1", "localhost", "::1"})
+        os.environ[var] = ",".join(sorted(hosts))
+
+    if os.environ.get("ASCENSION_ALLOW_NETWORK"):
+        return
+
+    hf_home = os.environ.get("HF_HOME") or os.path.join(
+        os.path.expanduser("~"), ".cache", "huggingface"
+    )
+    hub_dir = os.path.join(hf_home, "hub")
+    try:
+        models_cached = os.path.isdir(hub_dir) and bool(os.listdir(hub_dir))
+    except OSError:
+        models_cached = False
+    if models_cached:
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+        os.environ.setdefault("HF_DATASETS_OFFLINE", "1")
+
+
+_apply_offline_env_defaults()
+
+
 def _get_logger():
     """
     Lazy logger initialization to avoid circular imports.
@@ -186,6 +235,23 @@ class _ConfigSettings(BaseSettings):
             "launch commands. Default port matches `llama-server`'s default (8080)."
         ),
     )
+    # Optional second, genuinely-smaller model served by its own `llama-server`
+    # on a different port -- fits entirely in a small GPU's VRAM (unlike Bonsai
+    # 27B) for a large speed win on low-VRAM hardware, at the cost of using a
+    # smaller, non-specialized model. Selectable from the sidebar; Bonsai 27B
+    # remains the default.
+    FAST_MODEL_NAME: str = Field(
+        default="Qwen2.5-3B-Fast",
+        description="Alias of the fast/small model served by FAST_MODEL_ENDPOINT.",
+    )
+    FAST_MODEL_ENDPOINT: str = Field(
+        default="http://localhost:8081/v1",
+        description=(
+            "OpenAI-compatible endpoint for a second, separately-started "
+            "`llama-server` serving a small model (e.g. Qwen2.5-3B) that fits "
+            "entirely in VRAM on GPUs too small for Bonsai 27B."
+        ),
+    )
     BONSAI_MODEL_DIR: str = Field(
         default=os.path.join(_BASE_DIR, "Ternary"),
         description=(
@@ -262,6 +328,18 @@ class _ConfigSettings(BaseSettings):
     AI_RATE_LIMITER_TIMEOUT: float = Field(default=60.0, ge=1.0)
     AI_RATE_LIMITER_WINDOW: int = Field(default=60, ge=1)
     AI_RATE_LIMITER_SLEEP: float = Field(default=0.5, ge=0.0)
+
+    # HTTP read timeout (seconds) for the OpenAI-compatible clients used by
+    # VLLMProvider/AtlasProvider/SGLangProvider/LlamaCppServerProvider. The
+    # `openai` library's own default (600s) is comfortably long enough for
+    # GPU-served models, but a CPU-only, low-VRAM box running a 27B-class model
+    # (e.g. this deployment's Ternary Bonsai target hardware without enough
+    # VRAM to offload it) can run at only a few tokens/sec, so even a single
+    # bounded-at-4096-token generation can legitimately take 15-20+ minutes --
+    # longer than the library default. Without a larger timeout here, such a
+    # call times out client-side, @retry_inference() blindly retries the exact
+    # same slow request up to 3x, and it never actually succeeds.
+    AI_HTTP_CLIENT_TIMEOUT: float = Field(default=1800.0, ge=30.0)
 
     # Ollama Performance Tuning
     OLLAMA_NUM_CTX: int = Field(

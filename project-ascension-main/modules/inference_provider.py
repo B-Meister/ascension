@@ -33,6 +33,30 @@ import ollama
 logger = get_logger("ascension.inference")
 
 
+def _translate_format_to_response_format(format_value):
+    """Translates the Ollama-style `format` kwarg (passed by
+    `AIEngine.generate_structured_data`/`generate_structured_data_stream`) into the
+    `response_format` parameter understood by OpenAI-compatible servers (llama-server,
+    vLLM, SGLang, Atlas).
+
+    `format_value` is either a JSON schema dict (native structured-output attempt) or
+    the literal string "json" (fallback, unconstrained JSON mode). Returns None when
+    there is nothing to translate, in which case the caller should omit
+    `response_format` entirely rather than send a null/invalid value.
+    """
+    if not format_value:
+        return None
+    if isinstance(format_value, dict):
+        schema_name = format_value.get("title") or "response"
+        return {
+            "type": "json_schema",
+            "json_schema": {"name": schema_name, "schema": format_value},
+        }
+    if format_value == "json":
+        return {"type": "json_object"}
+    return None
+
+
 def retry_inference(max_retries: int = 3, delay: float = 2.0):
     """Decorator to inject resilience into LLM generation calls.
 
@@ -193,7 +217,9 @@ class VLLMProvider(InferenceProvider):
         self.endpoint = endpoint
         self.options = options
         if openai is not None:
-            self.client = openai.OpenAI(base_url=self.endpoint, api_key="vllm")
+            self.client = openai.OpenAI(
+                base_url=self.endpoint, api_key="vllm", timeout=Config.AI_HTTP_CLIENT_TIMEOUT
+            )
         else:
             self.client = None
 
@@ -231,14 +257,27 @@ class VLLMProvider(InferenceProvider):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content},
         ]
-        response = self.client.chat.completions.create(
-            model=active_model,
-            messages=messages,
-            stream=stream,
-            temperature=opts.get("temperature", 0.3),
-            top_p=opts.get("top_p", 0.9),
-            max_tokens=opts.get("num_predict", 4096),
-        )
+        create_kwargs = {
+            "model": active_model,
+            "messages": messages,
+            "stream": stream,
+            "temperature": opts.get("temperature", 0.3),
+            "top_p": opts.get("top_p", 0.9),
+        }
+        # Cap max_tokens at a generous-but-finite default when not explicitly set.
+        # Fully unbounded (relying on the server's own context limit) sounds nice
+        # for avoiding mid-JSON truncation, but in practice risks a single call
+        # running for the model's *entire* remaining context on slow hardware --
+        # tens of minutes with nothing stopping it -- if the response_format/
+        # json_schema constraint below isn't honored for some reason (older
+        # server builds) or the prompt has no natural stopping point. 4096 has
+        # proven sufficient even for the largest structured schemas in this app
+        # once response_format is actually applied (see _translate_format_to_response_format).
+        create_kwargs["max_tokens"] = opts.get("num_predict", 4096)
+        response_format = _translate_format_to_response_format(kwargs.get("format"))
+        if response_format:
+            create_kwargs["response_format"] = response_format
+        response = self.client.chat.completions.create(**create_kwargs)
 
         if stream:
 
@@ -295,7 +334,9 @@ class AtlasProvider(InferenceProvider):
         self.options = options
         if openai is not None:
             self.client = openai.OpenAI(
-                base_url=self.endpoint, api_key=Config.ATLAS_API_KEY or "atlas-local"
+                base_url=self.endpoint,
+                api_key=Config.ATLAS_API_KEY or "atlas-local",
+                timeout=Config.AI_HTTP_CLIENT_TIMEOUT,
             )
         else:
             self.client = None
@@ -350,6 +391,10 @@ class AtlasProvider(InferenceProvider):
         repeat_penalty = opts.get("repeat_penalty")
         if repeat_penalty and repeat_penalty != 1.0:
             create_kwargs["extra_body"] = {"repetition_penalty": repeat_penalty}
+
+        response_format = _translate_format_to_response_format(kwargs.get("format"))
+        if response_format:
+            create_kwargs["response_format"] = response_format
 
         response = self.client.chat.completions.create(**create_kwargs)
 
@@ -456,13 +501,26 @@ class LlamaCPPProvider(InferenceProvider):
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.create_chat_completion(
-            messages=messages,
-            stream=stream,
-            temperature=opts.get("temperature", 0.3),
-            top_p=opts.get("top_p", 0.9),
-            max_tokens=opts.get("num_predict", 4096),
-        )
+        create_kwargs = {
+            "messages": messages,
+            "stream": stream,
+            "temperature": opts.get("temperature", 0.3),
+            "top_p": opts.get("top_p", 0.9),
+        }
+        # Cap max_tokens at a generous-but-finite default when not explicitly set.
+        # Fully unbounded (relying on the server's own context limit) sounds nice
+        # for avoiding mid-JSON truncation, but in practice risks a single call
+        # running for the model's *entire* remaining context on slow hardware --
+        # tens of minutes with nothing stopping it -- if the response_format/
+        # json_schema constraint below isn't honored for some reason (older
+        # server builds) or the prompt has no natural stopping point. 4096 has
+        # proven sufficient even for the largest structured schemas in this app
+        # once response_format is actually applied (see _translate_format_to_response_format).
+        create_kwargs["max_tokens"] = opts.get("num_predict", 4096)
+        response_format = _translate_format_to_response_format(kwargs.get("format"))
+        if response_format:
+            create_kwargs["response_format"] = response_format
+        response = self.llm.create_chat_completion(**create_kwargs)
 
         if stream:
 
@@ -495,7 +553,9 @@ class SGLangProvider(InferenceProvider):
         self.endpoint = endpoint
         self.options = options
         if openai is not None:
-            self.client = openai.OpenAI(base_url=self.endpoint, api_key="sglang")
+            self.client = openai.OpenAI(
+                base_url=self.endpoint, api_key="sglang", timeout=Config.AI_HTTP_CLIENT_TIMEOUT
+            )
         else:
             self.client = None
 
@@ -533,14 +593,27 @@ class SGLangProvider(InferenceProvider):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content},
         ]
-        response = self.client.chat.completions.create(
-            model=active_model,
-            messages=messages,
-            stream=stream,
-            temperature=opts.get("temperature", 0.3),
-            top_p=opts.get("top_p", 0.9),
-            max_tokens=opts.get("num_predict", 4096),
-        )
+        create_kwargs = {
+            "model": active_model,
+            "messages": messages,
+            "stream": stream,
+            "temperature": opts.get("temperature", 0.3),
+            "top_p": opts.get("top_p", 0.9),
+        }
+        # Cap max_tokens at a generous-but-finite default when not explicitly set.
+        # Fully unbounded (relying on the server's own context limit) sounds nice
+        # for avoiding mid-JSON truncation, but in practice risks a single call
+        # running for the model's *entire* remaining context on slow hardware --
+        # tens of minutes with nothing stopping it -- if the response_format/
+        # json_schema constraint below isn't honored for some reason (older
+        # server builds) or the prompt has no natural stopping point. 4096 has
+        # proven sufficient even for the largest structured schemas in this app
+        # once response_format is actually applied (see _translate_format_to_response_format).
+        create_kwargs["max_tokens"] = opts.get("num_predict", 4096)
+        response_format = _translate_format_to_response_format(kwargs.get("format"))
+        if response_format:
+            create_kwargs["response_format"] = response_format
+        response = self.client.chat.completions.create(**create_kwargs)
 
         if stream:
 
@@ -597,7 +670,11 @@ class LlamaCppServerProvider(InferenceProvider):
         self.endpoint = endpoint
         self.options = options
         if openai is not None:
-            self.client = openai.OpenAI(base_url=self.endpoint, api_key="llamacpp-server")
+            self.client = openai.OpenAI(
+                base_url=self.endpoint,
+                api_key="llamacpp-server",
+                timeout=Config.AI_HTTP_CLIENT_TIMEOUT,
+            )
         else:
             self.client = None
 
@@ -622,16 +699,32 @@ class LlamaCppServerProvider(InferenceProvider):
                 "openai library not installed. Install with: pip install openai"
             )
 
-        response = self.client.chat.completions.create(
-            model=self.model_name,
-            messages=[
+        create_kwargs = {
+            "model": self.model_name,
+            "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
             ],
-            stream=stream,
-            temperature=opts.get("temperature", 0.3),
-            top_p=opts.get("top_p", 0.9),
-            max_tokens=opts.get("num_predict", 4096),
+            "stream": stream,
+            "temperature": opts.get("temperature", 0.3),
+            "top_p": opts.get("top_p", 0.9),
+        }
+        # Cap max_tokens at a generous-but-finite default when not explicitly set.
+        # Fully unbounded (relying on the server's own context limit) sounds nice
+        # for avoiding mid-JSON truncation, but in practice risks a single call
+        # running for the model's *entire* remaining context on slow hardware --
+        # tens of minutes with nothing stopping it -- if the response_format/
+        # json_schema constraint below isn't honored for some reason (older
+        # server builds) or the prompt has no natural stopping point. 4096 has
+        # proven sufficient even for the largest structured schemas in this app
+        # once response_format is actually applied (see _translate_format_to_response_format).
+        create_kwargs["max_tokens"] = opts.get("num_predict", 4096)
+        response_format = _translate_format_to_response_format(kwargs.get("format"))
+        if response_format:
+            create_kwargs["response_format"] = response_format
+
+        response = self.client.chat.completions.create(
+            **create_kwargs,
         )
 
         if stream:

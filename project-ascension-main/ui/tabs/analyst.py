@@ -13,6 +13,7 @@ from modules import cvss_calculator, reporting
 from modules.config import Config
 from modules.error_handling import handle_errors
 from modules.logger import get_ui_logger
+from ui.progress import eta_progress
 
 ui_logger = get_ui_logger()
 
@@ -72,7 +73,7 @@ def render_analyst_tab() -> None:
         # summary
         if st.button("Generate Executive Summary"):
             if not st.session_state.scan_data.empty:
-                with st.spinner("Generating narrative..."):
+                with eta_progress("Generating narrative..."):
                     summary = (
                         st.session_state.ai_engine.generate_executive_summary_from_df(
                             st.session_state.scan_data
@@ -300,7 +301,7 @@ def render_analyst_tab() -> None:
             )
         with col_dread2:
             if st.button("Calculate DREAD"):
-                with st.spinner("Calculating DREAD using AI..."):
+                with eta_progress("Calculating DREAD using AI..."):
                     res = st.session_state.ai_engine.calculate_dread_structured(
                         st.session_state.current_notes
                     )
@@ -345,7 +346,7 @@ def render_analyst_tab() -> None:
         col_apt, col_plan = st.columns(2)
         with col_apt:
             if st.button("Generate APT Profile", use_container_width=True):
-                with st.spinner("Profiling Threat Actor..."):
+                with eta_progress("Profiling Threat Actor..."):
                     res = st.session_state.ai_engine.generate_apt_profile(
                         st.session_state.current_notes
                     )
@@ -356,7 +357,7 @@ def render_analyst_tab() -> None:
 
         with col_plan:
             if st.button("Generate Action Plan", use_container_width=True):
-                with st.spinner("Creating Structured Action Plan..."):
+                with eta_progress("Creating Structured Action Plan..."):
                     res = st.session_state.ai_engine.generate_action_plan(
                         st.session_state.current_notes
                     )
@@ -368,7 +369,7 @@ def render_analyst_tab() -> None:
         col_kill, col_itsm = st.columns(2)
         with col_kill:
             if st.button("Map to Kill Chain", use_container_width=True):
-                with st.spinner("Mapping to Cyber Kill Chain..."):
+                with eta_progress("Mapping to Cyber Kill Chain..."):
                     res = st.session_state.ai_engine.generate_kill_chain(
                         st.session_state.current_notes
                     )
@@ -379,7 +380,7 @@ def render_analyst_tab() -> None:
 
         with col_itsm:
             if st.button("Generate ITSM Ticket", use_container_width=True):
-                with st.spinner("Generating Jira/ServiceNow Payload..."):
+                with eta_progress("Generating Jira/ServiceNow Payload..."):
                     res = st.session_state.ai_engine.generate_itsm_ticket(
                         st.session_state.current_notes
                     )
@@ -390,7 +391,7 @@ def render_analyst_tab() -> None:
                         st.error("Failed to generate ITSM Ticket")
 
         if st.button("Generate Executive Board Report", use_container_width=True):
-            with st.spinner(
+            with eta_progress(
                 "Translating technical risk into C-Suite business language..."
             ):
                 res = st.session_state.ai_engine.generate_board_report(
@@ -402,7 +403,7 @@ def render_analyst_tab() -> None:
                     st.error("Failed to generate Board Report")
 
         if st.button("Generate STRIDE Threat Model", use_container_width=True):
-            with st.spinner("Mapping to Microsoft STRIDE Framework..."):
+            with eta_progress("Mapping to Microsoft STRIDE Framework..."):
                 res = st.session_state.ai_engine.generate_stride_model(
                     st.session_state.current_notes
                 )
@@ -412,7 +413,7 @@ def render_analyst_tab() -> None:
                     st.error("Failed to generate STRIDE Model")
 
         if st.button("Map to MITRE D3FEND Countermeasures", use_container_width=True):
-            with st.spinner("Mapping to MITRE D3FEND Matrix..."):
+            with eta_progress("Mapping to MITRE D3FEND Matrix..."):
                 res = st.session_state.ai_engine.generate_d3fend_mapping(
                     st.session_state.current_notes
                 )
@@ -472,7 +473,7 @@ def render_analyst_tab() -> None:
                 plan = st.session_state.action_plan
                 st.markdown(f"**Executive Summary:** {plan.executive_summary}")
                 st.markdown("**Remediation Steps:**")
-                for step in plan.remediation_steps:
+                for step in plan.remediation_steps or []:
                     st.markdown(f"- {step}")
                 st.markdown(f"**Resource Estimates:** {plan.resource_estimates}")
 
@@ -480,7 +481,7 @@ def render_analyst_tab() -> None:
         col_jira, col_git = st.columns(2)
         with col_jira:
             if st.button("Generate Jira Ticket", use_container_width=True):
-                with st.spinner("Generating Jira Ticket..."):
+                with eta_progress("Generating Jira Ticket..."):
                     from modules.schemas import JiraTicket
 
                     res = st.session_state.ai_engine.generate_structured_data(
@@ -492,7 +493,7 @@ def render_analyst_tab() -> None:
                         st.error("Failed to generate Jira Ticket")
         with col_git:
             if st.button("Generate GitHub Issue", use_container_width=True):
-                with st.spinner("Generating GitHub Issue..."):
+                with eta_progress("Generating GitHub Issue..."):
                     from modules.schemas import GitHubIssue
 
                     res = st.session_state.ai_engine.generate_structured_data(
@@ -507,7 +508,7 @@ def render_analyst_tab() -> None:
         col_playbook, col_script = st.columns(2)
         with col_playbook:
             if st.button("Generate IR Playbook", use_container_width=True):
-                with st.spinner("Generating IR Playbook..."):
+                with eta_progress("Generating IR Playbook..."):
                     from modules.schemas import IncidentResponsePlaybook
 
                     res = st.session_state.ai_engine.generate_structured_data(
@@ -520,7 +521,7 @@ def render_analyst_tab() -> None:
                         st.error("Failed to generate IR Playbook")
         with col_script:
             if st.button("Generate Fix Script", use_container_width=True):
-                with st.spinner("Generating Auto-Fix Script..."):
+                with eta_progress("Generating Auto-Fix Script..."):
                     from modules.schemas import AutomatedRemediationScript
 
                     res = st.session_state.ai_engine.generate_structured_data(
@@ -751,7 +752,7 @@ def render_analyst_tab() -> None:
         if st.button("Consult Assistant", type="primary", use_container_width=True):
             if agent_task:
                 with handle_errors("Technical Analysis Consultation", show_technical=False):
-                    with st.spinner(f"Consulting {agent_role.split('(')[0].strip()}..."):
+                    with eta_progress(f"Consulting {agent_role.split('(')[0].strip()}..."):
                         model_to_use = (
                             Config.MODEL_NAME_LIGHT
                             if "llama" in agent_role.lower() or "gemma" in agent_role.lower()
@@ -1069,7 +1070,7 @@ def render_analyst_tab() -> None:
 
                 if st.button("Generate Defensive PoC Draft"):
                     with handle_errors("generating exploit script", show_technical=False):
-                        with st.spinner("Generating PoC Draft Code..."):
+                        with eta_progress("Generating PoC Draft Code..."):
                             script_placeholder = st.empty()
                             full_script = ""
 
@@ -1120,7 +1121,7 @@ def render_analyst_tab() -> None:
 
                 st.markdown("---")
                 if st.button("Generate Metasploit Resource (.rc) Draft"):
-                    with st.spinner("Drafting Metasploit resource script..."):
+                    with eta_progress("Drafting Metasploit resource script..."):
                         target_host = st.session_state.get("current_host") or "10.0.0.1"
                         rc_content = st.session_state.ai_engine.generate_metasploit_rc(
                             target_host, st.session_state.current_notes
@@ -1159,7 +1160,7 @@ def render_analyst_tab() -> None:
 
         if st.button("Generate Validation Script"):
             with handle_errors("generating validation script"):
-                with st.spinner("Generating Validation Code..."):
+                with eta_progress("Generating Validation Code..."):
                     val_script_placeholder = st.empty()
                     full_val_script = ""
 
@@ -1206,7 +1207,7 @@ def render_analyst_tab() -> None:
             type="primary",
         ):
             with handle_errors("generating Detection Pack"):
-                with st.spinner(
+                with eta_progress(
                     "Generating Structured Detection Pack (Sigma, YARA, Splunk)..."
                 ):
                     res = st.session_state.ai_engine.generate_detection_pack(
@@ -1283,7 +1284,7 @@ def render_analyst_tab() -> None:
             type="secondary",
         ):
             with handle_errors("generating Policy Pack"):
-                with st.spinner("Drafting comprehensive Enterprise Security Policy..."):
+                with eta_progress("Drafting comprehensive Enterprise Security Policy..."):
                     res = st.session_state.ai_engine.generate_security_policy_pack(
                         st.session_state.current_notes
                     )
@@ -1345,7 +1346,7 @@ def render_analyst_tab() -> None:
             type="secondary",
         ):
             with handle_errors("generating RCA"):
-                with st.spinner("Analyzing Root Causes..."):
+                with eta_progress("Analyzing Root Causes..."):
                     res = st.session_state.ai_engine.generate_rca(
                         st.session_state.current_notes
                     )
@@ -1379,7 +1380,7 @@ def render_analyst_tab() -> None:
             type="primary",
         ):
             with handle_errors("generating Swarm Synthesis"):
-                with st.spinner("Agents deliberating (this may take a minute)..."):
+                with eta_progress("Agents deliberating (this may take a minute)..."):
                     res = st.session_state.ai_engine.federated_synthesis(
                         st.session_state.current_notes
                     )
@@ -1404,7 +1405,7 @@ def render_analyst_tab() -> None:
             type="primary",
         ):
             with handle_errors("generating ZTA Mapping"):
-                with st.spinner("Mapping to Zero Trust pillars..."):
+                with eta_progress("Mapping to Zero Trust pillars..."):
                     res = st.session_state.ai_engine.generate_zta_mapping(
                         st.session_state.current_notes
                     )
@@ -1440,7 +1441,7 @@ def render_analyst_tab() -> None:
             disabled=not bool(finding and finding.strip()),
         ):
             with handle_errors("Remediation Script Drafting", show_technical=False):
-                with st.spinner("Drafting remediation script with Coder Model..."):
+                with eta_progress("Drafting remediation script with Coder Model..."):
                     script_placeholder = st.empty()
                     full_script = ""
 
@@ -1501,7 +1502,7 @@ def render_analyst_tab() -> None:
         elif not st.session_state.get("ai_engine"):
             st.error("AI Engine not initialized")
         else:
-            with st.spinner("Searching knowledge base..."):
+            with eta_progress("Searching knowledge base..."):
                 results = st.session_state.ai_engine.search_knowledge_base(
                     kb_query, k=num_results
                 )

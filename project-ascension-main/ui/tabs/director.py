@@ -18,6 +18,7 @@ import streamlit as st
 from modules import reporting
 from modules.config import Config
 from modules.logger import get_ui_logger
+from ui.progress import eta_progress
 
 # Initialize UI logger for Director tab
 ui_logger = get_ui_logger()
@@ -264,7 +265,7 @@ def render_director_tab() -> None:
         )
     with board_r3:
         if st.button("Generate Board Briefing Report", use_container_width=True):
-            with st.spinner("Drafting Board Briefing..."):
+            with eta_progress("Drafting Board Briefing..."):
                 try:
                     res = st.session_state.ai_engine.generate_board_report(
                         f"Generate an executive briefing based on the following metrics. Total Savings: {total_saved}. Global Efficiency: {efficiency_gain}. Total Findings: {count}."
@@ -792,7 +793,7 @@ def render_director_tab() -> None:
                     from modules.error_handling import handle_errors
 
                     with handle_errors("calculating ROI"):
-                        with st.spinner(
+                        with eta_progress(
                             f"Analyzing Cost-Benefit for '{roi_finding}'..."
                         ):
                             finding_details = (
@@ -826,7 +827,7 @@ def render_director_tab() -> None:
             col_a, col_b = st.columns(2)
             with col_a:
                 if st.button("Generate Executive Summary", key="btn_exec_summary", type="primary"):
-                    with st.spinner("Analyzing findings and generating narrative..."):
+                    with eta_progress("Analyzing findings and generating narrative..."):
                         try:
                             from modules.ai_engine import get_shared_ai_engine
 
@@ -862,25 +863,32 @@ def render_director_tab() -> None:
                     )
             with col_b:
                 if st.button("Generate Action Plan", key="btn_action_plan", type="primary"):
-                    with st.spinner("Compiling step-by-step remediation plan..."):
+                    with eta_progress("Compiling step-by-step remediation plan..."):
                         try:
                             from modules.ai_engine import get_shared_ai_engine
 
                             ai = get_shared_ai_engine()
                             plan = ai.generate_action_plan_from_df(df)
-                            st.session_state["action_plan"] = plan
+                            # NOTE: deliberately a distinct key from Analyst Workbench's
+                            # "action_plan" (a structured ActionPlan Pydantic object) --
+                            # this one is a plain narrative string from
+                            # generate_action_plan_from_df(). Streamlit re-executes every
+                            # tab's render function on every rerun regardless of which tab
+                            # is active, so sharing a key between two incompatible types
+                            # crashes whichever tab renders second.
+                            st.session_state["director_action_plan_text"] = plan
                         except Exception as e:
                             st.error(f"Failed to generate action plan: {e}")
 
-                if "action_plan" in st.session_state:
+                if "director_action_plan_text" in st.session_state:
                     st.success("Action Plan Generated")
-                    st.markdown(st.session_state["action_plan"])
+                    st.markdown(st.session_state["director_action_plan_text"])
 
                     pdf_bytes = reporting.generate_pdf_doc(
-                        st.session_state["action_plan"], "Remediation Action Plan", "Info"
+                        st.session_state["director_action_plan_text"], "Remediation Action Plan", "Info"
                     )
                     docx_bytes = reporting.generate_word_doc(
-                        st.session_state["action_plan"], "Remediation Action Plan", "Info"
+                        st.session_state["director_action_plan_text"], "Remediation Action Plan", "Info"
                     )
 
                     sub_col1, sub_col2 = st.columns(2)

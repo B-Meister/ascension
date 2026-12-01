@@ -298,6 +298,7 @@ class AIEngine:
         # Connection status caching
         self._connection_ok = False
         self._connection_check_time = 0
+        self._using_fast_model = False
 
     def get_kb_version(self) -> str:
         """Returns the current KB version tag for cache identity."""
@@ -314,6 +315,36 @@ class AIEngine:
             self._build_ollama_options(),
         )
         self._connection_check_time = 0
+        self._using_fast_model = False
+
+    def set_fast_model(self, enabled: bool) -> None:
+        """Switches between the primary model (Bonsai 27B, Config.LLAMACPP_SERVER_ENDPOINT)
+        and an optional second, smaller model (Config.FAST_MODEL_NAME/FAST_MODEL_ENDPOINT)
+        served by its own separately-started `llama-server` on a different port.
+
+        Both are plain `llamacpp_server`-type (OpenAI-compatible) providers; this only
+        differs in which endpoint/model name is used, so it bypasses
+        InferenceProviderFactory's engine-type switch entirely.
+        """
+        from modules.inference_provider import LlamaCppServerProvider
+
+        if enabled:
+            self.provider = LlamaCppServerProvider(
+                Config.FAST_MODEL_NAME,
+                Config.FAST_MODEL_ENDPOINT,
+                self._build_ollama_options(),
+            )
+        else:
+            self.provider = InferenceProviderFactory.create_provider(
+                Config.INFERENCE_ENGINE,
+                Config.MODEL_NAME,
+                self._build_ollama_options(),
+            )
+        self._using_fast_model = enabled
+        self._connection_check_time = 0
+
+    def is_using_fast_model(self) -> bool:
+        return getattr(self, "_using_fast_model", False)
 
     def _select_model(
         self, severity: Optional[str] = None, finding_text: Optional[str] = None

@@ -14,6 +14,7 @@ import time
 from typing import Any, Dict, Optional
 
 import streamlit as st
+from streamlit.errors import StreamlitAPIException
 
 from modules.config import Config
 from modules.logger import get_session_logger
@@ -37,6 +38,46 @@ STRING_KEYS = {
 
 # Session state keys that should be lists
 LIST_KEYS = {"report_history"}
+
+# Keys backed by st.button()/st.download_button() widgets across ui/. Streamlit
+# forbids ever pre-setting these via st.session_state -- they only reflect a
+# momentary "was this clicked this run" pulse, not persistable app data -- but
+# save_session() otherwise has no way to distinguish them from real data, since
+# it just serializes whatever happens to be sitting in st.session_state. If one
+# of these is persisted and load_session() later restores it *before* the
+# matching widget renders, the widget's very first render that run raises
+# StreamlitValueAssignmentNotAllowedError and crashes the whole page -- this
+# bites hardest in `ASCENSION_DEPLOYMENT_MODEL=single-user` mode, where the same
+# session file is reused across every restart, so it is essentially guaranteed
+# to happen once any of these buttons has ever been clicked.
+# NOTE: keep this in sync with every `key=` passed to st.button()/
+# st.download_button() in ui/ (grep is the easiest way to regenerate it).
+WIDGET_ONLY_KEYS = {
+    "analyst_gen_detpack", "analyst_gen_policypack", "analyst_gen_rca",
+    "analyst_gen_swarm", "analyst_gen_zta",
+    "btn_action_plan", "btn_calc_cvss", "btn_clear_findings_data",
+    "btn_dl_findings_csv", "btn_dl_findings_json", "btn_engage_swarm",
+    "btn_exec_summary", "btn_gen_single", "btn_prep_docx", "btn_prep_html",
+    "btn_prep_pdf", "btn_refine_report", "btn_refresh_live_feed",
+    "btn_reset_upload_sig", "btn_roi_calc", "btn_save_vault",
+    "chip_ansible", "chip_bash", "chip_exec", "chip_ps",
+    "dl_btn_docx", "dl_btn_html", "dl_btn_pdf", "emp_dl", "exec_dl",
+    "ingest_text", "it_dl",
+    "kb_analytics_add_cat", "kb_execute_search", "kb_ingest_files_btn",
+    "kb_ingest_text_btn", "kb_lib_confirm_no", "kb_lib_confirm_yes",
+    "kb_lib_csv_download", "kb_lib_csv_download_manual", "kb_lib_delete_btn",
+    "kb_lib_export_csv", "kb_lib_save_cat", "kb_lib_save_tags", "kb_search",
+    "kb_synth_btn", "kb_synth_save",
+    "sigma_download_btn", "splunk_download_btn", "yara_download_btn",
+}
+# Dynamic (per-row) widget keys that follow a predictable prefix instead of a
+# fixed literal (e.g. f"kb_use_result_{i}").
+WIDGET_ONLY_KEY_PREFIXES = ("kb_use_result_", "use_kb_")
+
+
+def _is_widget_only_key(key: str) -> bool:
+    """True if `key` belongs to a button-type widget and must never be persisted."""
+    return key in WIDGET_ONLY_KEYS or key.startswith(WIDGET_ONLY_KEY_PREFIXES)
 
 # Expected columns for scan data validation
 EXPECTED_SCAN_COLUMNS = {"Finding", "Severity", "Host"}
@@ -104,6 +145,9 @@ class SessionManager:
         state_to_save = {"__version__": SESSION_VERSION}
 
         for key, value in st.session_state.items():
+            if _is_widget_only_key(key):
+                continue
+
             # Check size limit to prevent unbounded memory usage
             try:
                 # Convert to string for a rough size estimate, especially for complex types
@@ -256,12 +300,30 @@ class SessionManager:
                 if key == "__version__":
                     continue
 
+                # save_session() now excludes WIDGET_ONLY_KEYS, but files written
+                # before that fix (or by an older version) may still contain them;
+                # skip defensively so an old session file can't still crash the
+                # very first render of the matching button widget.
+                if _is_widget_only_key(key):
+                    continue
+
                 try:
                     restored_value = self._validate_and_restore(key, value)
                     if restored_value is not None:
                         st.session_state[key] = restored_value
                 except (ValueError, KeyError) as e:
                     logger.warning(f"Skipping invalid key '{key}': {e}")
+                    continue
+                except StreamlitAPIException as e:
+                    # Defense in depth for any widget-assignment restriction this
+                    # module doesn't know about yet (e.g. a future widget type,
+                    # or a key missing from WIDGET_ONLY_KEYS above): skip just
+                    # this one key rather than letting it propagate -- note that
+                    # for st.button()-style widgets specifically, Streamlit only
+                    # raises this at the *widget's* render call, not here, so
+                    # WIDGET_ONLY_KEYS above is the mechanism that actually
+                    # prevents those; this catch is a secondary safety net.
+                    logger.debug(f"Skipping widget-reserved key '{key}': {e}")
                     continue
 
             logger.info(f"Session loaded: {len(saved_state)} items")

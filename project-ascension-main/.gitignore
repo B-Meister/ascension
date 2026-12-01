@@ -38,6 +38,11 @@ nul
 .coverage.*
 htmlcov/
 .pytest_cache/
+
+# Scratch space for ad-hoc isolated test runs (AppTest harnesses, live smoke
+# tests) -- always uses its own DB/Qdrant/session paths so it never touches
+# the real data/ directory, but its contents are disposable.
+.test_scratch/
 .mypy_cache/
 .ruff_cache/
 pytest_*.log

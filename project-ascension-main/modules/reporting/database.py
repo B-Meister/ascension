@@ -464,6 +464,11 @@ def get_metrics(
     """
     conn = get_db_connection(db_path)
     try:
+        # Ensure the schema (and the `reports` table) exists before querying it.
+        # Without this, a fresh/never-initialized DB file would yield an empty
+        # `cols` list below, producing an invalid "SELECT FROM reports" query.
+        migrate_schema(conn)
+
         c = conn.cursor()
         c.execute("PRAGMA table_info(reports)")
         cols = [r[1] for r in c.fetchall()]
