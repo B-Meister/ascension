@@ -73,6 +73,33 @@ MODEL_URL = "https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/m
 MODEL_SHA256 = "4f99aed01b8a877e153f9aa6569a4440fe17c59701cc0953e36d7f460549e70e"
 MODEL_SIZE = 7626008928
 MODEL_ALIAS = "Ternary-Bonsai-27B"  # what the app calls it (Config.MODEL_NAME)
+MODEL_LABEL = "Ternary Bonsai 27B"
+
+# Selectable with --profile. "bonsai" is the default (the module-level constants above).
+# "qwen" is a small general-purpose model that downloads in minutes and runs several times
+# faster on modest hardware, at the cost of being much less capable than Bonsai 27B.
+PROFILES = {
+    "bonsai": {
+        "file": MODEL_FILE, "url": MODEL_URL, "sha256": MODEL_SHA256, "size": MODEL_SIZE,
+        "alias": MODEL_ALIAS, "label": MODEL_LABEL, "reasoning": True,
+    },
+    "qwen": {
+        "file": "qwen2.5-3b-instruct-q4_k_m.gguf",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+        "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+        "size": 2104932768,
+        "alias": "Qwen2.5-3B", "label": "Qwen2.5 3B Instruct", "reasoning": False,
+    },
+}
+
+
+def apply_profile(name):
+    """Point the model constants (read at call time by ensure_model, bundling, etc.) at a profile."""
+    global MODEL_FILE, MODEL_URL, MODEL_SHA256, MODEL_SIZE, MODEL_ALIAS, MODEL_LABEL
+    p = PROFILES[name]
+    MODEL_FILE, MODEL_URL, MODEL_SHA256, MODEL_SIZE = p["file"], p["url"], p["sha256"], p["size"]
+    MODEL_ALIAS, MODEL_LABEL = p["alias"], p["label"]
+    STATE["profile"] = name
 
 # uv: the only thing Start.bat / start.sh fetch themselves (same version + hashes as in those scripts).
 UV_VERSION = "0.13.9"
@@ -94,7 +121,7 @@ UV_ASSETS = {
 # Offline bundle (see README "Air-gapped install"): built once on a connected machine with
 # `--prepare-offline`, then carried to the isolated machine inside the project folder.
 BUNDLE = ROOT / "offline-bundle"
-STATE = {"offline": False}  # True when installing/running from the bundle: no network calls at all
+STATE = {"offline": False, "profile": "bonsai"}  # offline: True when installing/running from the bundle: no network calls at all
 
 
 def say(msg=""):
@@ -406,6 +433,13 @@ def ensure_llama(backend, explicit):
     target = RT / "llama.cpp" / (LLAMA_TAG + "-" + backend)
     found = next(iter(sorted(target.rglob(exe_name))), None) if target.is_dir() else None
     if found:
+        # Re-apply on every run, not just right after extraction: an interrupted first run (e.g. out of
+        # disk space) can leave the binary extracted but without its execute bit, and this early return
+        # would otherwise skip the chmod below forever ("Permission denied" on every later launch).
+        if not IS_WIN:
+            for f in found.parent.iterdir():
+                if f.is_file() and not f.suffix:
+                    f.chmod(f.stat().st_mode | 0o111)
         return found, backend
     for key in keys:
         name, sha = LLAMA_ASSETS[key]
@@ -616,7 +650,7 @@ def ensure_model(explicit):
     free = shutil.disk_usage(ROOT).free
     if free < MODEL_SIZE + 2e9:
         die("Not enough disk space for the model: need ~%s free, have %s." % (fmt_bytes(MODEL_SIZE + 2e9), fmt_bytes(free)))
-    say("    Downloading Ternary Bonsai 27B (%s, first run only; safe to Ctrl+C and resume)..." % fmt_bytes(MODEL_SIZE))
+    say("    Downloading %s (%s, first run only; safe to Ctrl+C and resume)..." % (MODEL_LABEL, fmt_bytes(MODEL_SIZE)))
     dest = MODELS_DIR / MODEL_FILE
     download(MODEL_URL, dest, MODEL_SHA256, "model", MODEL_SIZE)
     (MODELS_DIR / (MODEL_FILE + ".verified")).write_text(MODEL_SHA256)
@@ -630,7 +664,7 @@ def pick_ctx(requested):
     ram = total_ram_gb()
     if ram is None:
         return 16384
-    if ram < 10:
+    if ram < 10 and STATE["profile"] == "bonsai":
         warn("Only %.1f GB RAM detected. The model alone needs ~8 GB; expect swapping or a failed load." % ram)
         return 4096
     return 32768 if ram >= 32 else 16384 if ram >= 16 else 8192
@@ -745,11 +779,18 @@ def app_env(llm_port):
         "INFERENCE_ENGINE_FALLBACK": "",
         "LLAMACPP_SERVER_ENDPOINT": "http://127.0.0.1:%d/v1" % llm_port,
         "HF_HOME": str(RT / "hf"),
+        "ASCENSION_PROFILE": STATE["profile"],
         "HF_HUB_DISABLE_TELEMETRY": "1",
         "HF_HUB_DISABLE_SYMLINKS_WARNING": "1",
         "TRANSFORMERS_VERBOSITY": "error",
         "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false",
     })
+    if STATE["profile"] != "bonsai":
+        # Every role the app routes to resolves to the one model llama-server has loaded; leaving the
+        # Bonsai/Gemma defaults would only produce "cannot switch models at runtime" warnings.
+        for k in ("MODEL_NAME", "MODEL_NAME_HEAVY", "MODEL_NAME_LIGHT", "MODEL_NAME_FALLBACK",
+                  "MODEL_NAME_CODER", "MODEL_NAME_WEB", "MODEL_NAME_IOT"):
+            env[k] = MODEL_ALIAS
     # The app talks to llama-server on localhost; a configured HTTP(S)_PROXY (common on locked-down networks)
     # must never be used for that, or every model call fails.
     for k in ("NO_PROXY", "no_proxy"):
@@ -783,7 +824,12 @@ def main():
                     help="with --prepare-offline: llama.cpp builds to include, e.g. cpu,cuda,vulkan "
                          "(default: auto = CUDA if an NVIDIA GPU is present, plus cpu)")
     ap.add_argument("--reasoning-effort", default="medium", choices=["medium", "high", "xhigh", "default"])
+    ap.add_argument("--profile", default=os.environ.get("ASCENSION_PROFILE", "bonsai"), choices=sorted(PROFILES),
+                    help="which language model to download and serve: bonsai = Ternary Bonsai 27B (default, "
+                         "7.6 GB, most capable, slow on modest hardware); qwen = Qwen2.5 3B Instruct "
+                         "(2.1 GB, much faster, less capable). Also: env ASCENSION_PROFILE")
     a = ap.parse_args()
+    apply_profile(a.profile)
 
     os.environ.setdefault("UV_CACHE_DIR", str(RT / "uv-cache"))
     os.environ.setdefault("UV_PYTHON_INSTALL_DIR", str(RT / "python"))
@@ -867,7 +913,7 @@ def main():
                    "--port", str(a.llm_port), "--jinja", "-np", "1", "--alias", MODEL_ALIAS, "-fa", "on"]
             if backend == "cpu":
                 cmd += ["-ngl", "0"]  # GPU backends: leave -ngl unset so llama.cpp fits layers to free VRAM
-            if a.reasoning_effort != "default":
+            if a.reasoning_effort != "default" and PROFILES[a.profile]["reasoning"]:
                 cmd += ["--reasoning-effort", a.reasoning_effort]
             log = LOGS_DIR / "llama-server.log"
             say("    Loading the model (context %d tokens, log: %s)..." % (ctx, log))

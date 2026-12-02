@@ -40,6 +40,23 @@ root (for example `C:\ascension`).
 
 The macOS/Linux path (`start.sh`) mirrors the Windows one but has not been tested on those systems.
 
+### Qwen-only mode (fast, small download, no Bonsai)
+
+Ternary Bonsai 27B is a 7.6 GB download and generates only a few tokens per second on modest
+hardware. If you would rather trade capability for speed, run the Qwen-only launcher instead:
+
+| OS | Run |
+|----|-----|
+| Windows | double-click **`Start-Qwen.bat`** |
+| macOS / Linux | `./start-qwen.sh` (or `bash start-qwen.sh`) |
+
+This is the same app with the same tabs. It downloads and serves **only Qwen2.5 3B Instruct
+(~2.1 GB, SHA-256 verified)** and never fetches Bonsai, so it needs roughly 8 GB less disk and
+starts much sooner. It is equivalent to `./start.sh --profile qwen` (or `ASCENSION_PROFILE=qwen`).
+Qwen2.5 3B is a small general-purpose model: expect noticeably weaker CVSS/MITRE mapping and
+structured-report quality than Bonsai 27B, so review its output carefully. The sidebar Fast Mode
+toggle is hidden in this mode because there is only one model. Add `--backend vulkan` to use a GPU.
+
 ### Air-gapped install (no internet on the target machine)
 
 The model and Python packages are far too large for git (GitHub caps files at 100 MB), so git carries

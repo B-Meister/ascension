@@ -268,7 +268,13 @@ def render_sidebar() -> None:
             # FAST_MODEL_ENDPOINT) for hardware too small to fit Bonsai 27B's working
             # set in VRAM. Served by its own separately-started llama-server instance.
             ai_eng = st.session_state.get("ai_engine")
-            if ai_eng is not None and hasattr(ai_eng, "set_fast_model"):
+            # Not shown under `--profile qwen`: that launch serves only the small model, so
+            # there is no second (Bonsai) model to switch between.
+            if (
+                ai_eng is not None
+                and hasattr(ai_eng, "set_fast_model")
+                and os.environ.get("ASCENSION_PROFILE", "bonsai") == "bonsai"
+            ):
                 if "fast_model_enabled" not in st.session_state:
                     st.session_state.fast_model_enabled = ai_eng.is_using_fast_model()
 
