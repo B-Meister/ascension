@@ -1,0 +1,12 @@
+# Dark base + amber accent so Streamlit's own widgets (toggles, sliders, radios, focus rings)
+# match the dashboard look in ui/pentestpad.py. Other themes override colours via CSS.
+[theme]
+base = "dark"
+primaryColor = "#e9a23b"
+backgroundColor = "#0d0d0f"
+secondaryBackgroundColor = "#151518"
+textColor = "#e6e6ea"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false

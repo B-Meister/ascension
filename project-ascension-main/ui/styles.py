@@ -827,6 +827,12 @@ def apply_theme(mode: str) -> str:
         )
         return "plotly_dark"
 
+    elif mode == "PentestPad":
+        from ui.pentestpad import theme_css
+
+        st.markdown(theme_css(), unsafe_allow_html=True)
+        return "plotly_dark"
+
     elif mode == "Cyber Red":
         # Inject styling specific to the 'Cyber Red' theme (default)
         # Pure black to very dark grey backgrounds with dark crimson accents and a

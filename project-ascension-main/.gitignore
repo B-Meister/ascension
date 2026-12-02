@@ -75,6 +75,8 @@ data/*.db
 data/*.sqlite
 data/*.sqlite3
 data/qdrant_db/
+# Raw ATT&CK STIX download (~55 MB). Only the compact data/mitre/attack_enterprise.json ships.
+data/mitre/raw/
 data/chroma_db/
 data/embedding_cache.db
 data/semantic_cache.db

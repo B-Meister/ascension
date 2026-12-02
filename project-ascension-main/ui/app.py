@@ -22,10 +22,12 @@ import streamlit as st
 from modules import file_monitor, reporting
 from modules.config import Config
 from modules.logger import get_ui_logger
+from ui.pentestpad import PAGES, render_dashboard_page, render_topbar
 from ui.sidebar import render_sidebar
 from ui.tabs.analyst import render_analyst_tab
 from ui.tabs.director import render_director_tab
 from ui.tabs.knowledge_base import render_knowledge_base_tab
+from ui.tabs.mitre import render_mitre_tab
 from ui.tabs.ops import render_ops_tab
 
 # Initialize UI logger for streaming error tracking to the console or log files.
@@ -244,7 +246,7 @@ def init_session_state() -> None:
 
 def inject_custom_css() -> None:
     """Inject custom CSS to enhance the overall Streamlit UI aesthetics with air-gapped system fonts."""
-    if st.session_state.get("theme", "Cyber Red") == "Cyber Red":
+    if st.session_state.get("theme", "PentestPad") in ("PentestPad", "Cyber Red"):
         # The Cyber Red theme (ui/styles.py) owns all colors. Only paint the page black here so there is
         # no indigo/white flash before the sidebar applies the full theme.
         st.markdown(
@@ -347,7 +349,7 @@ def main() -> None:
     # Theme Initialization (Agent 4C compatibility)
     if "theme" not in st.session_state:
         # Fallback to the default theme if none was loaded from the saved session
-        st.session_state.theme = "Cyber Red"
+        st.session_state.theme = "PentestPad"
 
     # Inject Rich Aesthetics CSS Theme (after the theme is known, so Cyber Red can take over)
     inject_custom_css()
@@ -376,36 +378,25 @@ def main() -> None:
     # -------------------------------------------------------------------------
     # MAIN INTERFACE RENDERING
     # -------------------------------------------------------------------------
-    st.title("PROJECT ASCENSION")
-
-    target = st.session_state.get('target_hardware', 'ASUS Ascent GX10')
-    context = st.session_state.get('program_name', 'Unknown')
-    st.markdown(f"**Target:** `{target}` &nbsp;&nbsp;―&nbsp;&nbsp; **Model:** `{Config.MODEL_NAME}` &nbsp;&nbsp;―&nbsp;&nbsp; **Context:** `{context}`")
+    # Page selected in the sidebar navigation (ui/pentestpad.py). Only the active page is
+    # rendered, so a click on one page no longer re-executes every other page's code.
+    page = st.session_state.get("nav_page", PAGES[0])
+    render_topbar(page)
 
     if st.session_state.get("demo_mode", False):
         st.warning("DEMO MODE ACTIVE: Operational telemetry is simulated and isolated from production metrics.")
 
-    tab_list = [
-        "Live Ops",
-        "Analyst Workbench",
-        "Director Dashboard",
-        "Knowledge Base",
-    ]
-
-    tabs = st.tabs(tab_list)
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    with tabs[0]:
+    if page == "Dashboard":
+        render_dashboard_page()
+    elif page == "Live Ops":
         render_ops_tab()
-
-    with tabs[1]:
+    elif page == "Analyst Workbench":
         render_analyst_tab()
-
-    with tabs[2]:
+    elif page == "MITRE ATT&CK":
+        render_mitre_tab()
+    elif page == "Director Dashboard":
         render_director_tab()
-
-    with tabs[3]:
+    elif page == "Knowledge Base":
         render_knowledge_base_tab()
 
 

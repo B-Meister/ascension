@@ -57,6 +57,26 @@ Qwen2.5 3B is a small general-purpose model: expect noticeably weaker CVSS/MITRE
 structured-report quality than Bonsai 27B, so review its output carefully. The sidebar Fast Mode
 toggle is hidden in this mode because there is only one model. Add `--backend vulkan` to use a GPU.
 
+### MITRE ATT&CK analysis page
+
+The **MITRE ATT&CK** page maps your findings (current scan plus saved reports) to techniques from
+the official [mitre-attack/attack-stix-data](https://github.com/mitre-attack/attack-stix-data)
+Enterprise dataset (706 techniques and sub-techniques, 178 groups, 44 mitigations; v20.1 as shipped):
+
+- **Findings mapping:** Auto-map (known vulnerability classes plus keyword matching), AI-assisted
+  mapping (the model's technique IDs are checked against the real dataset, so none are invented),
+  and manual editing per finding.
+- **Matrix:** the full ATT&CK matrix as a heat-map of your findings, with platform filters and an
+  optional threat-group overlay.
+- **Technique explorer:** search any technique for its description, detection guidance,
+  mitigations, groups and software.
+- **Threats & mitigations:** mitigations ranked by how many of your techniques they address, and the
+  threat groups whose known techniques overlap your findings most.
+- **Export:** ATT&CK Navigator layer (JSON), CSV, Markdown, or append the analysis to the report notes.
+
+It runs fully offline from `data/mitre/attack_enterprise.json` (1.8 MB, shipped in the repo). To
+refresh it from GitHub (needs internet once): `python scripts/build_mitre_data.py --download`.
+
 ### Air-gapped install (no internet on the target machine)
 
 The model and Python packages are far too large for git (GitHub caps files at 100 MB), so git carries

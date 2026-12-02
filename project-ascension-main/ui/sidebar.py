@@ -18,6 +18,7 @@ from modules.config import Config
 from modules.error_handling import handle_errors
 from modules.offline_ingestor import OfflineIngestor
 from modules.utils import sanitize_input
+from ui.pentestpad import render_brand, render_nav
 from ui.styles import apply_theme
 
 
@@ -77,9 +78,12 @@ def render_sidebar() -> None:
         # Load custom ASCENSION logo (red variant for the red themes).
         # It is embedded as a data URI: Streamlit's /media route returned HTTP 500 for it on this
         # Streamlit version, which left a broken-image icon at the top of the sidebar.
-        red_theme = st.session_state.get("theme", "Cyber Red") in ("Cyber Red", "War Room (Red)")
+        pentestpad_theme = st.session_state.get("theme", "PentestPad") == "PentestPad"
+        red_theme = st.session_state.get("theme", "PentestPad") in ("Cyber Red", "War Room (Red)")
         logo_html = _logo_data_uri("logo_red.png" if red_theme else "logo_small.png")
-        if logo_html:
+        if pentestpad_theme:
+            render_brand()
+        elif logo_html:
             st.markdown(
                 f'<img src="{logo_html}" alt="ASCENSION" '
                 'style="width:100%;max-width:220px;display:block;margin:0 auto 0.75rem auto;'
@@ -88,6 +92,10 @@ def render_sidebar() -> None:
             )
         else:
             st.title("ASCENSION")
+
+        # Page navigation (the main area renders only the selected page; see ui/app.py)
+        render_nav()
+        st.divider()
 
         # CONTEXT INPUTS
         st.subheader("Engagement Context")
@@ -169,9 +177,10 @@ def render_sidebar() -> None:
         # Ensure theme is in session state (should be handled by app.py but good
         # for safety)
         if "theme" not in st.session_state:
-            st.session_state.theme = "Cyber Red"
+            st.session_state.theme = "PentestPad"
 
         theme_options = [
+            "PentestPad",
             "Cyber Red",
             "Midnight Blue",
             "Operator (Green)",

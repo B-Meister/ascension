@@ -72,7 +72,7 @@ WIDGET_ONLY_KEYS = {
 }
 # Dynamic (per-row) widget keys that follow a predictable prefix instead of a
 # fixed literal (e.g. f"kb_use_result_{i}").
-WIDGET_ONLY_KEY_PREFIXES = ("kb_use_result_", "use_kb_")
+WIDGET_ONLY_KEY_PREFIXES = ("kb_use_result_", "use_kb_", "pp_go_", "mitre_btn_", "mitre_sel_")
 
 
 def _is_widget_only_key(key: str) -> bool:
