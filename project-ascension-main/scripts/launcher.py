@@ -417,7 +417,7 @@ def choose_llama(backend):
 def ensure_llama(backend, explicit):
     exe_name = "llama-server.exe" if IS_WIN else "llama-server"
     if explicit:
-        p = Path(explicit).expanduser()
+        p = Path(explicit).expanduser().resolve()
         p = p / exe_name if p.is_dir() else p
         if not p.is_file():
             die("--server not found: %s" % p)
@@ -628,12 +628,12 @@ def build_bundle(py, model, backends):
 def ensure_model(explicit):
     cands = []
     if explicit:
-        p = Path(explicit).expanduser()
+        p = Path(explicit).expanduser().resolve()  # llama-server runs from its own folder: a relative path would break
         if not p.is_file():
             die("--model not found: %s" % p)
         return p
     if os.environ.get("ASCENSION_MODEL"):
-        cands.append(Path(os.environ["ASCENSION_MODEL"]).expanduser())
+        cands.append(Path(os.environ["ASCENSION_MODEL"]).expanduser().resolve())
     cands.append(MODELS_DIR / MODEL_FILE)
     cands.append(BUNDLE / "models" / MODEL_FILE)  # used in place (no 7 GB copy); verified with the bundle
     for c in cands:
