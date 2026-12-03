@@ -286,6 +286,8 @@ Model: qwen3.6-27b | Program: [empty] | Contract: [empty]
 [Live Ops (Swarm)] [Analyst (Refine)] [Director (Metrics)] [RE Lab]
 ```
 
+> **Update:** the interface now ships a single master theme (dark, sharp-cornered, amber accent) and navigation moved from top tabs to a left sidebar rail. There is no theme switcher, so the theme-switching steps and per-theme colors described in this section no longer apply; skip them when presenting.
+
 The interface loads in the **Operator (Green)** theme by default -- dark background with green text, giving a cybersecurity operations aesthetic.
 
 > **PRESENTER NOTE:** Pause here and orient the audience. Explain the four-tab layout:
@@ -324,6 +326,8 @@ SWARM PARAMETERS
 ```
 
 ### Step F: Demonstrate the Theme Engine
+
+> **Update:** the interface now ships a single master theme (dark, sharp-cornered, amber accent) and navigation moved from top tabs to a left sidebar rail. There is no theme switcher, so the theme-switching steps and per-theme colors described in this section no longer apply; skip them when presenting.
 
 Show the three visual themes to demonstrate audience-specific presentation modes:
 

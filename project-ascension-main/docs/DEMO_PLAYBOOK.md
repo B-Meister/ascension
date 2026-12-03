@@ -311,6 +311,8 @@ Walk the audience through the sidebar controls:
 > **Talking Point:** *"These identifiers tag every report and metric. When the Director Dashboard calculates ROI, it groups by program and contract — so a government program manager can see exactly how much time and money ASCENSION saved on their specific contract."*
 
 #### Theme Engine
+> **Update:** the interface now ships a single master theme (dark, sharp-cornered, amber accent) and navigation moved from top tabs to a left sidebar rail. There is no theme switcher, so the theme-switching steps and per-theme colors described in this section no longer apply; skip them when presenting.
+
 Demonstrate all three themes by clicking each radio button:
 
 | Theme | Visual | Best For |

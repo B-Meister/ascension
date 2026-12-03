@@ -19,7 +19,6 @@ from modules.error_handling import handle_errors
 from modules.offline_ingestor import OfflineIngestor
 from modules.utils import sanitize_input
 from ui.pentestpad import render_brand, render_nav
-from ui.styles import apply_theme
 
 
 @functools.lru_cache(maxsize=4)
@@ -65,7 +64,6 @@ def render_sidebar() -> None:
     This function builds out all the sidebar components within the `st.sidebar` context.
     Key functionalities include:
     - Capturing and sanitizing global engagement context (Program Name, Contract ID).
-    - Allowing real-time theme switching (Operator, Director, War Room).
     - Managing AI backend settings, such as inference engine and temperature.
     - Handling document ingestion for the Retrieval-Augmented Generation (RAG) knowledge base.
     - Integrating integration status indicators.
@@ -75,23 +73,7 @@ def render_sidebar() -> None:
         None
     """
     with st.sidebar:
-        # Load custom ASCENSION logo (red variant for the red themes).
-        # It is embedded as a data URI: Streamlit's /media route returned HTTP 500 for it on this
-        # Streamlit version, which left a broken-image icon at the top of the sidebar.
-        pentestpad_theme = st.session_state.get("theme", "PentestPad") == "PentestPad"
-        red_theme = st.session_state.get("theme", "PentestPad") in ("Cyber Red", "War Room (Red)")
-        logo_html = _logo_data_uri("logo_red.png" if red_theme else "logo_small.png")
-        if pentestpad_theme:
-            render_brand()
-        elif logo_html:
-            st.markdown(
-                f'<img src="{logo_html}" alt="ASCENSION" '
-                'style="width:100%;max-width:220px;display:block;margin:0 auto 0.75rem auto;'
-                'border-radius:14px;border:1px solid rgba(128,128,128,0.35);">',
-                unsafe_allow_html=True,
-            )
-        else:
-            st.title("ASCENSION")
+        render_brand()
 
         # Page navigation (the main area renders only the selected page; see ui/app.py)
         render_nav()
@@ -124,7 +106,7 @@ def render_sidebar() -> None:
             elif not re.match(r"^[\w\s\-\.]+$", sanitized_name):
                 st.error("Program name contains invalid characters")
             else:
-                st.success("Program name valid")
+                st.caption("Program name valid")
 
             # Update session state with sanitized value
             st.session_state.program_name = sanitized_name
@@ -143,7 +125,7 @@ def render_sidebar() -> None:
             if re.match(r"^[A-Z]{2,5}-\d{4}-\d{3,5}$", contract_id_raw):
                 st.caption("Valid contract ID format")
             else:
-                st.info("Suggested format: ABC-2024-001")
+                st.caption("Suggested format: ABC-2024-001")
 
         # Sanitize contract_id (program_name already sanitized above)
         st.session_state.contract_id = sanitize_input(contract_id_raw, max_length=50)
@@ -173,40 +155,6 @@ def render_sidebar() -> None:
 
         st.divider()
 
-        # THEME SELECTOR
-        # Ensure theme is in session state (should be handled by app.py but good
-        # for safety)
-        if "theme" not in st.session_state:
-            st.session_state.theme = "PentestPad"
-
-        theme_options = [
-            "PentestPad",
-            "Cyber Red",
-            "Midnight Blue",
-            "Operator (Green)",
-            "Director (Light)",
-            "War Room (Red)",
-        ]
-
-        # Safety Check: Handle edge case where a persisted theme in state
-        # is no longer supported in the application configuration.
-        if st.session_state.theme not in theme_options:
-            st.session_state.theme = theme_options[0]
-
-        mode = st.radio(
-            "Interface Theme",
-            theme_options,
-            index=theme_options.index(st.session_state.theme),
-        )
-
-        # If theme changed, update state and save
-        if mode != st.session_state.theme:
-            st.session_state.theme = mode
-            # Save to disk immediately
-            if "session_manager" in st.session_state:
-                st.session_state.session_manager.save_session()
-            st.rerun()
-
         # Explicit Session Save
         if st.button(
             "Save Session", help="Manually save current session state to disk"
@@ -216,9 +164,6 @@ def render_sidebar() -> None:
                     st.toast("Session saved successfully!")
                 else:
                     st.error("Failed to save session.")
-
-        chart_theme = apply_theme(mode)
-        st.session_state.chart_theme = chart_theme
 
         st.markdown("---")
 

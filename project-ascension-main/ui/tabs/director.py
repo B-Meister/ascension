@@ -9,6 +9,7 @@ strategic compliance alignment, and the financial Value at Risk (VaR), facilitat
 data-driven programmatic decisions.
 """
 
+import html
 from typing import Literal
 
 import pandas as pd
@@ -22,6 +23,50 @@ from ui.progress import eta_progress
 
 # Initialize UI logger for Director tab
 ui_logger = get_ui_logger()
+
+# Severity palette (matches the master theme) - used for every severity-coloured series.
+_SEV = {"Critical": "#e5484d", "High": "#f0883e", "Medium": "#4d9be6", "Low": "#3fb68b", "Info": "#8a919c"}
+_SEV_ORDER = ["Critical", "High", "Medium", "Low", "Info"]
+
+_CSS = """
+<style>
+.dr-base{ font-size:.7rem; color:var(--dim); font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; padding:.1rem 0 .9rem; letter-spacing:.01em; }
+.dr-base b{ color:var(--soft); font-weight:600; } .dr-base i{ font-style:normal; color:var(--line2); padding:0 .45rem; }
+.dr-sec{ margin-top:1.6rem; }
+.dr-bar{ margin:.55rem 0 .7rem; }
+.dr-bar div.t{ display:flex; justify-content:space-between; font-size:.74rem; color:var(--soft); margin-bottom:.3rem; }
+.dr-bar div.t span{ font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; color:var(--mute); font-size:.72rem; }
+.dr-bar div.k{ height:5px; background:#1c2128; overflow:hidden; } .dr-bar div.k i{ display:block; height:100%; background:var(--acc); }
+.dr-tblwrap{ border:1px solid var(--line); background:var(--panel); margin-bottom:.9rem; }
+table.pp-tbl td.dr-n, table.pp-tbl th.dr-n{ text-align:right; font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; }
+table.pp-tbl th.dr-n{ font-family:inherit; }
+.dr-lbl{ font-size:.64rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--mute); margin:.1rem 0 .4rem; }
+</style>
+"""
+
+
+def _h(title: str, meta: str = "", first: bool = False) -> None:
+    """Section header row (pp-h component), with extra top spacing between sections."""
+    right = f"<span>{meta}</span>" if meta else ""
+    cls = "" if first else " style='margin-top:1.7rem'"
+    st.markdown(f"<div class='pp-h'{cls}><b>{title}</b>{right}</div>", unsafe_allow_html=True)
+
+
+def _style_fig(fig, height: int = 300, legend: bool = False) -> None:
+    """Common chart finish: transparent, hairline grid, compact height; legend sits under the plot."""
+    fig.update_layout(height=height, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      margin=dict(l=48, r=16, t=40, b=64 if legend else 36), showlegend=legend)
+    if legend:
+        fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="left", x=0, title_text=""))
+
+
+def _bar(label: str, pct: float, detail: str) -> None:
+    """Flat progress row (label, mono detail, 5px track) used for framework alignment."""
+    w = max(0.0, min(100.0, float(pct)))
+    st.markdown(
+        f"<div class='dr-bar'><div class='t'>{label}<span>{detail}</span></div><div class='k'><i style='width:{w:.1f}%'></i></div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def render_director_tab() -> None:
@@ -49,8 +94,7 @@ def render_director_tab() -> None:
         Exception: Broad exception handling is applied around complex timeline processing
             and data visualization to ensure UI stability. Errors are logged internally.
     """
-    program_name = st.session_state.get("program_name", "Unknown Program")
-    st.header(f"Director Review: {program_name}")
+    st.markdown(_CSS, unsafe_allow_html=True)
 
     # Engagement Filtering: Program Name and Contract ID
     all_metrics = reporting.get_metrics()
@@ -64,7 +108,7 @@ def render_director_tab() -> None:
     if not all_df.empty and "contract_id" in all_df.columns:
         all_contracts = sorted([c for c in all_df["contract_id"].dropna().unique() if c])
 
-    filter_col1, filter_col2 = st.columns(2)
+    filter_col1, filter_col2, _filter_pad = st.columns([1, 1, 1])
     with filter_col1:
         current_program = st.session_state.get("program_name", "")
         prog_options = ["All Programs"] + all_programs
@@ -150,10 +194,12 @@ def render_director_tab() -> None:
 
     # Baseline Assumptions Indicator
     ai_runtime_basis = roi_summary.get("ai_runtime_basis", "configured")
-    st.caption(
-        f"Baseline Parameters: Manual Baseline = 4.0 hrs/finding [Configured Assumption] | "
-        f"Billing Rate = $200.00/hr [Configured Rate] | "
-        f"AI Runtime Basis = {ai_runtime_basis.replace('_', ' ').title()}"
+    st.markdown(
+        "<div class='dr-base'>Baseline parameters<i>/</i>"
+        "manual baseline <b>4.0 hrs/finding</b> [configured assumption]<i>/</i>"
+        "billing rate <b>$200.00/hr</b> [configured rate]<i>/</i>"
+        f"AI runtime basis <b>{ai_runtime_basis.replace('_', ' ').title()}</b></div>",
+        unsafe_allow_html=True,
     )
 
     # ROW 1: Program High-Level Metrics (Strictly typed: Measured, Configured, Derived, Projected)
@@ -170,7 +216,7 @@ def render_director_tab() -> None:
         st.metric(
             label="Hours Returned [Derived]",
             value=f"{net_hours_saved:.1f} hrs",
-            delta=f"{manual_hours:.1f}h manual (assumption) - {ai_hours:.1f}h AI ({ai_label})",
+            delta=f"{manual_hours:.1f}h manual - {ai_hours:.1f}h AI ({ai_label})",
             help="Derived net hours: manual baseline effort minus AI turnaround time",
         )
     with k3:
@@ -188,10 +234,8 @@ def render_director_tab() -> None:
             help="Measured count of findings in current engagement scope",
         )
 
-    st.divider()
-
     # ROW 2: "Per Finding" Granularity
-    c1, c2, c3 = st.columns(3)
+    c1, c2, c3, _c4 = st.columns(4)
     with c1:
         st.metric(
             label="Avg. Cost Savings / Finding [Derived]",
@@ -212,11 +256,9 @@ def render_director_tab() -> None:
         )
 
     # CISO Executive Board Dashboard
-    st.markdown("---")
-    st.subheader("CISO Executive Board Dashboard")
-    st.caption("AI-Aggregated high-level metrics for Executive Briefings.")
+    _h("CISO executive board", "AI-aggregated metrics for executive briefings")
 
-    board_r1, board_r2, board_r3 = st.columns(3)
+    board_r1, board_r2, board_r3, _board_pad = st.columns(4)
     with board_r1:
         # Determine actual risk posture from active vulnerability severity distribution
         # Never derive enterprise risk posture from reporting efficiency!
@@ -264,6 +306,7 @@ def render_director_tab() -> None:
             help="Measured status of local inference and storage engines",
         )
     with board_r3:
+        st.markdown("<div class='dr-lbl' style='margin-top:.35rem'>Board briefing</div>", unsafe_allow_html=True)
         if st.button("Generate Board Briefing Report", use_container_width=True):
             with eta_progress("Drafting Board Briefing..."):
                 try:
@@ -282,8 +325,7 @@ def render_director_tab() -> None:
         )
 
     # Continuous Compliance Monitor & Threat Landscape
-    st.markdown("---")
-    st.subheader("Strategic Threat & Compliance Intelligence")
+    _h("Threat and compliance intelligence")
 
     intel_r1, intel_r2 = st.columns([1, 1])
 
@@ -309,7 +351,7 @@ def render_director_tab() -> None:
     comp_scores = comp_engine.calculate_compliance_scores(findings_to_evaluate)
 
     with intel_r1:
-        st.markdown("#### Continuous Compliance Readiness")
+        st.markdown("<div class='dr-lbl'>Continuous compliance readiness</div>", unsafe_allow_html=True)
         st.caption(
             "Alignment with major regulatory frameworks derived from active findings and mapped controls."
         )
@@ -336,32 +378,35 @@ def render_director_tab() -> None:
                 help="(Mapped Passing Controls / Total Tested Controls) * 100",
             )
 
-            st.progress(
-                nist_score / 100,
-                text=f"NIST CSF Alignment: {nist_score}% ({comp_scores['nist_passing']}/{comp_scores['nist_total']} Passing)",
+            _bar(
+                "NIST CSF alignment",
+                nist_score,
+                f"{nist_score}% ({comp_scores['nist_passing']}/{comp_scores['nist_total']} passing)",
             )
             if comp_scores.get("iso_assessed") and comp_scores.get("iso_score") is not None:
-                st.progress(
-                    comp_scores["iso_score"] / 100,
-                    text=f"ISO 27001 Alignment: {comp_scores['iso_score']}% ({comp_scores['iso_passing']}/{comp_scores['iso_total']} Passing)",
+                _bar(
+                    "ISO 27001 alignment",
+                    comp_scores["iso_score"],
+                    f"{comp_scores['iso_score']}% ({comp_scores['iso_passing']}/{comp_scores['iso_total']} passing)",
                 )
             else:
-                st.metric(
-                    label="ISO 27001 Alignment",
-                    value="Not Assessed",
-                    help="No dedicated ISO 27001 source evidence dataset available.",
+                st.markdown(
+                    "<div class='pp-kv' title='No dedicated ISO 27001 source evidence dataset available.'>"
+                    "<span>ISO 27001 alignment</span><b>Not assessed</b></div>",
+                    unsafe_allow_html=True,
                 )
 
             if comp_scores.get("soc2_assessed") and comp_scores.get("soc2_score") is not None:
-                st.progress(
-                    comp_scores["soc2_score"] / 100,
-                    text=f"SOC 2 Type II Alignment: {comp_scores['soc2_score']}% ({comp_scores['soc2_passing']}/{comp_scores['soc2_total']} Passing)",
+                _bar(
+                    "SOC 2 Type II alignment",
+                    comp_scores["soc2_score"],
+                    f"{comp_scores['soc2_score']}% ({comp_scores['soc2_passing']}/{comp_scores['soc2_total']} passing)",
                 )
             else:
-                st.metric(
-                    label="SOC 2 Type II Alignment",
-                    value="Not Assessed",
-                    help="No dedicated SOC 2 source evidence dataset available.",
+                st.markdown(
+                    "<div class='pp-kv' title='No dedicated SOC 2 source evidence dataset available.'>"
+                    "<span>SOC 2 Type II alignment</span><b>Not assessed</b></div>",
+                    unsafe_allow_html=True,
                 )
 
             failing_families = comp_scores.get("failing_families", [])
@@ -378,7 +423,7 @@ def render_director_tab() -> None:
                 st.success("Strong alignment with major compliance frameworks.")
 
     with intel_r2:
-        st.markdown("#### Audit Control Ledger")
+        st.markdown("<div class='dr-lbl'>Audit control ledger</div>", unsafe_allow_html=True)
         st.caption(
             "Control enforcement breakdown based on evaluated technical telemetry."
         )
@@ -404,13 +449,8 @@ def render_director_tab() -> None:
                     f"Identified vulnerable controls: {', '.join(comp_scores['failing_controls'][:8])}"
                 )
 
-    st.markdown("---")
-
     # Financial VaR Simulator
-    st.subheader("Financial Value at Risk (VaR) Simulator")
-    st.caption(
-        "Interactive Monte Carlo-style simulator estimating financial risk vs. ROI of remediation."
-    )
+    _h("Value at risk simulator", "financial risk vs. remediation ROI")
 
     var_col1, var_col2 = st.columns(2)
     with var_col1:
@@ -477,12 +517,11 @@ def render_director_tab() -> None:
                 "Executive Recommendation: Remediation costs exceed likely annual loss expectancy. Consider risk acceptance, risk transfer, or lower-cost compensating controls."
             )
 
-    st.markdown("---")
-
-    r1, r2 = st.columns([2, 1])
+    _h("Savings per contract")
+    r1 = st.container()
+    r2 = st.container()
 
     with r1:
-        st.subheader("Savings per Contract")
         if not df.empty and "contract_id" in df.columns:
             # Group by Contract with proper aggregation
             contract_group = (
@@ -498,17 +537,23 @@ def render_director_tab() -> None:
             ]
 
             # Display per-contract metrics table
-            st.dataframe(
-                contract_group,
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "Total Savings ($)": st.column_config.NumberColumn(format="$%.2f"),
-                    "Hours Saved": st.column_config.NumberColumn(format="%.1f hrs"),
-                },
+            _rows = "".join(
+                f"<tr><td class='pp-name'>{html.escape(str(r['Contract ID']))}</td>"
+                f"<td class='dr-n'>${r['Total Savings ($)']:,.2f}</td>"
+                f"<td class='dr-n'>{r['Hours Saved']:.1f} hrs</td>"
+                f"<td class='dr-n'>{int(r['Finding Count'])}</td></tr>"
+                for _, r in contract_group.iterrows()
+            )
+            st.markdown(
+                "<div class='dr-tblwrap'><table class='pp-tbl'><thead><tr><th>Contract ID</th>"
+                "<th class='dr-n'>Total savings</th><th class='dr-n'>Hours saved</th><th class='dr-n'>Findings</th></tr></thead>"
+                f"<tbody>{_rows}</tbody></table></div>",
+                unsafe_allow_html=True,
             )
 
             # Timeline Analytics using get_timeline_data() for proper cumulative metrics
+            chart_a, chart_b = st.columns(2)
+            chart_c, chart_d = st.columns(2)
             try:
                 # Use the dedicated timeline function for accurate cumulative data
                 timeline_df = reporting.get_timeline_data(
@@ -532,13 +577,13 @@ def render_director_tab() -> None:
                         template=st.session_state.get("chart_theme", "plotly_dark"),
                     )
                     fig_line.update_layout(
-                        xaxis_title="Date",
-                        yaxis_title="Cost Savings Delta ($)",
+                        xaxis_title=None,
+                        yaxis_title=None,
                         yaxis_tickformat="$,.0f",
-                        paper_bgcolor="rgba(0,0,0,0)",
-                        plot_bgcolor="rgba(0,0,0,0)",
                     )
-                    st.plotly_chart(fig_line, use_container_width=True)
+                    fig_line.update_traces(line=dict(width=2), marker=dict(size=6))
+                    _style_fig(fig_line)
+                    chart_a.plotly_chart(fig_line, use_container_width=True)
 
                     # Cumulative Hours Returned Over Time Chart
                     hours_col = (
@@ -554,15 +599,15 @@ def render_director_tab() -> None:
                         template=st.session_state.get("chart_theme", "plotly_dark"),
                     )
                     fig_hours.update_layout(
-                        xaxis_title="Date",
-                        yaxis_title="Hours Returned",
-                        paper_bgcolor="rgba(0,0,0,0)",
-                        plot_bgcolor="rgba(0,0,0,0)",
+                        xaxis_title=None,
+                        yaxis_title=None,
                     )
-                    st.plotly_chart(fig_hours, use_container_width=True)
+                    fig_hours.update_traces(line=dict(width=2, color="#e9a23b"), fillcolor="rgba(233,162,59,.12)")
+                    _style_fig(fig_hours)
+                    chart_b.plotly_chart(fig_hours, use_container_width=True)
 
-                    # Cumulative Findings Chart
-                    fig_bar = px.area(
+                    # Cumulative Findings Chart: neutral cumulative line, markers coloured by severity
+                    fig_bar = px.scatter(
                         timeline_df,
                         x="date_parsed",
                         y="cumulative_findings",
@@ -571,21 +616,27 @@ def render_director_tab() -> None:
                         ),
                         title="Cumulative Findings Processed",
                         template=st.session_state.get("chart_theme", "plotly_dark"),
-                        color_discrete_map={
-                            "Critical": "#ef4444",
-                            "High": "#f97316",
-                            "Medium": "#eab308",
-                            "Low": "#22c55e",
-                            "Info": "#3b82f6",
-                        },
+                        color_discrete_map=_SEV,
+                        category_orders={"severity": _SEV_ORDER},
                     )
+                    fig_bar.add_trace(
+                        go.Scatter(
+                            x=timeline_df["date_parsed"],
+                            y=timeline_df["cumulative_findings"],
+                            mode="lines",
+                            line=dict(color="#3a414b", width=1.5),
+                            showlegend=False,
+                            hoverinfo="skip",
+                        )
+                    )
+                    fig_bar.data = (fig_bar.data[-1],) + fig_bar.data[:-1]
+                    fig_bar.update_traces(marker=dict(size=9, line=dict(color="#0a0b0d", width=1)), selector=dict(mode="markers"))
                     fig_bar.update_layout(
-                        xaxis_title="Date",
-                        yaxis_title="Cumulative Findings",
-                        paper_bgcolor="rgba(0,0,0,0)",
-                        plot_bgcolor="rgba(0,0,0,0)",
+                        xaxis_title=None,
+                        yaxis_title=None,
                     )
-                    st.plotly_chart(fig_bar, use_container_width=True)
+                    _style_fig(fig_bar, legend=True)
+                    chart_c.plotly_chart(fig_bar, use_container_width=True)
 
                     # Financial ROI: Cost Savings Delta Comparison Bar Chart
                     fig_roi_bar = go.Figure(
@@ -594,7 +645,7 @@ def render_director_tab() -> None:
                                 name="Manual Baseline Cost",
                                 x=["Cost Comparison"],
                                 y=[manual_cost],
-                                marker_color="#64748b",
+                                marker_color="#5f6670",
                                 text=[f"${manual_cost:,.2f}"],
                                 textposition="auto",
                             ),
@@ -602,7 +653,7 @@ def render_director_tab() -> None:
                                 name="AI Operating Cost",
                                 x=["Cost Comparison"],
                                 y=[ai_cost],
-                                marker_color="#3b82f6",
+                                marker_color="#8a919c",
                                 text=[f"${ai_cost:,.2f}"],
                                 textposition="auto",
                             ),
@@ -610,7 +661,7 @@ def render_director_tab() -> None:
                                 name="Cost Savings Delta",
                                 x=["Cost Comparison"],
                                 y=[cost_savings_delta],
-                                marker_color="#22c55e",
+                                marker_color="#e9a23b",
                                 text=[f"${cost_savings_delta:,.2f}"],
                                 textposition="auto",
                             ),
@@ -619,13 +670,14 @@ def render_director_tab() -> None:
                     fig_roi_bar.update_layout(
                         barmode="group",
                         title="Financial ROI: Cost Savings Delta",
-                        yaxis_title="Amount ($)",
+                        yaxis_title=None,
                         yaxis_tickformat="$,.0f",
                         template=st.session_state.get("chart_theme", "plotly_dark"),
-                        paper_bgcolor="rgba(0,0,0,0)",
-                        plot_bgcolor="rgba(0,0,0,0)",
+                        bargap=0.35,
                     )
-                    st.plotly_chart(fig_roi_bar, use_container_width=True)
+                    fig_roi_bar.update_traces(textfont=dict(color="#e7e9ee", size=11), marker_line_width=0)
+                    _style_fig(fig_roi_bar, legend=True)
+                    chart_d.plotly_chart(fig_roi_bar, use_container_width=True)
 
                 elif not df.empty and "date" in df.columns:
                     # Fallback to manual calculation if timeline_df is empty but we have data
@@ -649,6 +701,7 @@ def render_director_tab() -> None:
                             markers=True,
                             template=st.session_state.get("chart_theme", "plotly_dark"),
                         )
+                        _style_fig(fig_line)
                         st.plotly_chart(fig_line, use_container_width=True)
 
             except Exception as e:
@@ -658,34 +711,31 @@ def render_director_tab() -> None:
             st.info("No contract data available for visualization.")
 
     with r2:
-        st.subheader("ROI Breakdown")
+        _h("Severity distribution and remediation priority")
         if not df.empty:
+            pie_col, mat_col = st.columns([1, 2], gap="large")
             # Pie chart of severity distribution in processed reports
             if "severity" in df.columns:
                 fig_pie = px.pie(
                     df,
                     names="severity",
+                    color="severity",
                     title="Finding Distribution by Severity",
                     template=st.session_state.get("chart_theme", "plotly_dark"),
-                    color_discrete_map={
-                        "Critical": "#ef4444",
-                        "High": "#f97316",
-                        "Medium": "#eab308",
-                        "Low": "#22c55e",
-                        "Info": "#3b82f6",
-                    },
+                    color_discrete_map=_SEV,
+                    category_orders={"severity": _SEV_ORDER},
+                    hole=0.62,
                 )
-                fig_pie.update_layout(
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
+                fig_pie.update_traces(
+                    textinfo="value",
+                    textfont=dict(color="#0a0b0d", size=11),
+                    marker=dict(line=dict(color="#0a0b0d", width=2)),
+                    sort=False,
                 )
-                st.plotly_chart(fig_pie, use_container_width=True)
+                _style_fig(fig_pie, height=340, legend=True)
+                pie_col.plotly_chart(fig_pie, use_container_width=True)
 
             # Remediation Priority Matrix
-            st.subheader("Remediation Priority Matrix")
-            st.info(
-                "Visualizes Effort to Fix vs. Risk Severity to prioritize remediation efforts."
-            )
             if "severity" in df.columns and "finding" in df.columns:
                 matrix_df = df.copy()
                 risk_map = {
@@ -714,20 +764,16 @@ def render_director_tab() -> None:
                     y="Risk_Score",
                     color="severity",
                     hover_data=["finding"],
-                    title="Priority Matrix (Quick Wins Top-Left)",
+                    title="Remediation Priority Matrix (Quick Wins Top-Left)",
                     labels={
                         "Effort_Score": "Configured Baseline Effort (Hours)",
                         "Risk_Score": "Risk Severity",
                     },
-                    color_discrete_map={
-                        "Critical": "#ef4444",
-                        "High": "#f97316",
-                        "Medium": "#eab308",
-                        "Low": "#22c55e",
-                        "Info": "#3b82f6",
-                    },
+                    color_discrete_map=_SEV,
+                    category_orders={"severity": _SEV_ORDER},
                     template=st.session_state.get("chart_theme", "plotly_dark"),
                 )
+                fig_matrix.update_traces(marker=dict(size=13, line=dict(color="#0a0b0d", width=1.5)))
                 fig_matrix.update_yaxes(
                     tickvals=[1, 2, 3, 4, 5],
                     ticktext=["Info", "Low", "Medium", "High", "Critical"],
@@ -735,51 +781,27 @@ def render_director_tab() -> None:
                 fig_matrix.update_xaxes(range=[0, 12])
                 fig_matrix.update_yaxes(range=[0, 6])
                 # Add quadrants lines
-                fig_matrix.add_hline(
-                    y=3.5, line_dash="dot", line_color="gray", opacity=0.5
-                )
-                fig_matrix.add_vline(
-                    x=5.0, line_dash="dot", line_color="gray", opacity=0.5
-                )
-                # Annotations for quadrants
-                fig_matrix.add_annotation(
-                    x=2.5,
-                    y=5.5,
-                    text="Quick Wins",
-                    showarrow=False,
-                    font=dict(color="#22c55e"),
-                )
-                fig_matrix.add_annotation(
-                    x=8.5,
-                    y=5.5,
-                    text="Major Projects",
-                    showarrow=False,
-                    font=dict(color="#ef4444"),
-                )
-                fig_matrix.add_annotation(
-                    x=2.5,
-                    y=0.5,
-                    text="Fill-ins",
-                    showarrow=False,
-                    font=dict(color="gray"),
-                )
-                fig_matrix.add_annotation(
-                    x=8.5,
-                    y=0.5,
-                    text="Thankless Tasks",
-                    showarrow=False,
-                    font=dict(color="gray"),
-                )
-                fig_matrix.update_layout(
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
-                )
-                st.plotly_chart(fig_matrix, use_container_width=True)
+                fig_matrix.add_hline(y=3.5, line_dash="dot", line_color="#2a3038", line_width=1)
+                fig_matrix.add_vline(x=5.0, line_dash="dot", line_color="#2a3038", line_width=1)
+                # Annotations for quadrants (neutral: quadrant names are not severities)
+                for qx, qy, qt in (
+                    (2.5, 5.5, "QUICK WINS"),
+                    (8.5, 5.5, "MAJOR PROJECTS"),
+                    (2.5, 0.5, "FILL-INS"),
+                    (8.5, 0.5, "THANKLESS TASKS"),
+                ):
+                    fig_matrix.add_annotation(
+                        x=qx,
+                        y=qy,
+                        text=qt,
+                        showarrow=False,
+                        font=dict(color="#5f6670", size=10),
+                    )
+                fig_matrix.update_layout(legend_title_text="")
+                _style_fig(fig_matrix, height=340, legend=True)
+                mat_col.plotly_chart(fig_matrix, use_container_width=True)
 
-                st.markdown("##### AI ROI Estimator")
-                st.caption(
-                    "Perform LLM analysis to estimate Cost-Benefit Risk/Effort scores for findings."
-                )
+                _h("AI ROI estimator", "LLM-estimated cost-benefit risk and effort per finding")
 
                 # Let user pick a finding to calculate estimated ROI
                 roi_finding = st.selectbox(
@@ -818,11 +840,7 @@ def render_director_tab() -> None:
                                 st.error("Failed to generate ROI metrics.")
 
         # Automated Executive Summary Generator
-        st.markdown("---")
-        st.subheader("Automated Executive Summary & Action Plan")
-        st.info(
-            "Generate an AI-driven high-level executive summary or a one-click remediation action plan based on all processed findings for leadership review."
-        )
+        _h("Executive summary and action plan", "AI-drafted for leadership review")
         if not df.empty:
             col_a, col_b = st.columns(2)
             with col_a:

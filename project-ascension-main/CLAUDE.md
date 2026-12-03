@@ -200,8 +200,8 @@ if __name__ == "__main__":
 
 Primary Streamlit application with:
 - Session state initialization (AIEngine, SessionManager, FileMonitor)
-- Theme engine with 4 modes: Midnight Blue (default), Operator (Green), Director (Light), War Room (Red)
-- Tab routing to all 4 core MVP tabs in ui/tabs/ (experimental tabs archived in `_archive/ui_tabs/`)
+- Single master theme (`ui/styles.py` + `.streamlit/config.toml`): dark, 2px corners, hairline borders, one amber accent. No theme switcher.
+- Page routing via the sidebar navigation rail (`ui/pentestpad.py`): Dashboard plus the core pages in ui/tabs/ (Live Ops, Analyst Workbench, MITRE ATT&CK, Director Dashboard, Knowledge Base); only the active page renders (experimental tabs archived in `_archive/ui_tabs/`)
 - Periodic auto-save functionality
 
 ### `ui/sidebar.py` - Sidebar & Theme Engine
@@ -542,7 +542,8 @@ st.session_state.cvss_vector        # CVSS vector string
 st.session_state.cvss_score         # Calculated score
 
 # UI State
-st.session_state.theme              # Current theme
+st.session_state.chart_theme        # Plotly template name ("ascension")
+st.session_state.nav_page           # Active page in the sidebar navigation
 st.session_state['ai_temp']         # Model temperature setting
 st.session_state.program_name       # Engagement program name
 st.session_state.contract_id        # Contract identifier

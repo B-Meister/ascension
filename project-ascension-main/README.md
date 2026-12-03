@@ -161,7 +161,7 @@ This section maps the specific requirements to the codebase implementation.
 *   **Program Header:** Sidebar inputs for "Program Name" and "Contract ID".
 *   **Efficiency Tracking:** Global metrics for "Total Hours Returned" and "% Efficiency Gain".
 *   **Timeline Analytics:** Plotly charts showing cumulative findings over time.
-*   **Aesthetics:** A Theme Engine supports three modes: "Operator" (High Contrast), "Director" (Light/Clean), and "War Room" (Red/Alert) for stakeholder review.
+*   **Aesthetics:** One master theme: a dark, sharp-cornered operations-console look with hairline borders and a single amber accent (`ui/styles.py`, `.streamlit/config.toml`). There is no theme switcher.
 
 ---
 
@@ -170,7 +170,9 @@ This section maps the specific requirements to the codebase implementation.
 ### Core Orchestration
 *   **`main.py`**: Entry point that delegates to `ui/app.py`.
 *   **`ui/app.py`**: Main Streamlit application with session state initialization and tab routing.
-*   **`ui/sidebar.py`**: Sidebar rendering, theme engine, and configuration controls.
+*   **`ui/sidebar.py`**: Sidebar rendering and configuration controls.
+*   **`ui/styles.py`**: The single master theme (CSS and Plotly template).
+*   **`ui/pentestpad.py`**: Navigation rail, top bar and the Dashboard home page.
 *   **`ui/tabs/`**: 4-Tab MVP implementations:
     *   **`ops.py` (Tab 1):** Ingestion (XML/JSON), Swarm Logic, Real-time Log Feed.
     *   **`analyst.py` (Tab 2):** Interactive Chatbot for report refinement and RAG querying.

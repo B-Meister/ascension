@@ -24,6 +24,7 @@ from modules.config import Config
 from modules.logger import get_ui_logger
 from ui.pentestpad import PAGES, render_dashboard_page, render_topbar
 from ui.sidebar import render_sidebar
+from ui.styles import apply_theme
 from ui.tabs.analyst import render_analyst_tab
 from ui.tabs.director import render_director_tab
 from ui.tabs.knowledge_base import render_knowledge_base_tab
@@ -244,92 +245,6 @@ def init_session_state() -> None:
         st.session_state.cvss_score = 0.0
 
 
-def inject_custom_css() -> None:
-    """Inject custom CSS to enhance the overall Streamlit UI aesthetics with air-gapped system fonts."""
-    if st.session_state.get("theme", "PentestPad") in ("PentestPad", "Cyber Red"):
-        # The Cyber Red theme (ui/styles.py) owns all colors. Only paint the page black here so there is
-        # no indigo/white flash before the sidebar applies the full theme.
-        st.markdown(
-            "<style>.stApp{background:#000;color:#e6e6e8;}</style>",
-            unsafe_allow_html=True,
-        )
-        return
-    st.markdown("""
-        <style>
-        /* Air-gapped typography fallback stack (no external Google Fonts imports) */
-        html, body, [class*="css"]  {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-        }
-
-        .stApp {
-            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
-            color: #f8fafc;
-        }
-
-        section[data-testid="stSidebar"] {
-            background: rgba(15, 23, 42, 0.6) !important;
-            backdrop-filter: blur(12px) !important;
-            border-right: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .stRadio div[role="radiogroup"] > label {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 8px;
-            padding: 10px 15px;
-            margin-bottom: 8px;
-            transition: all 0.3s ease;
-        }
-        .stRadio div[role="radiogroup"] > label:hover {
-            background: rgba(99, 102, 241, 0.2);
-            transform: translateX(5px);
-        }
-
-        .stTextInput input, .stTextArea textarea, .stSelectbox > div > div {
-            background-color: rgba(30, 41, 59, 0.7) !important;
-            color: #f8fafc !important;
-            border: 1px solid rgba(99, 102, 241, 0.3) !important;
-            border-radius: 8px !important;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
-            transition: all 0.3s ease !important;
-        }
-        .stTextInput input:focus, .stTextArea textarea:focus, .stSelectbox > div > div:focus {
-            border-color: #6366f1 !important;
-            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.4) !important;
-            background-color: rgba(30, 41, 59, 0.9) !important;
-        }
-
-        .stButton > button {
-            background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%) !important;
-            color: white !important;
-            border: none !important;
-            border-radius: 8px !important;
-            padding: 10px 24px !important;
-            font-weight: 600 !important;
-            transition: all 0.3s ease !important;
-            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3) !important;
-        }
-        .stButton > button:hover {
-            transform: translateY(-2px) !important;
-            box-shadow: 0 8px 20px rgba(124, 58, 237, 0.5) !important;
-            filter: brightness(1.1);
-        }
-
-        h1, h2, h3 {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
-            background: -webkit-linear-gradient(45deg, #818cf8, #c084fc);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        div[data-testid="stMetricValue"] {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
-            font-weight: 700 !important;
-            color: #e0e7ff !important;
-        }
-        </style>
-    """, unsafe_allow_html=True)
-
-
 def main() -> None:
     """Main execution point for the Streamlit application.
 
@@ -346,13 +261,8 @@ def main() -> None:
     # Ensure all state variables exist before building the UI
     init_session_state()
 
-    # Theme Initialization (Agent 4C compatibility)
-    if "theme" not in st.session_state:
-        # Fallback to the default theme if none was loaded from the saved session
-        st.session_state.theme = "PentestPad"
-
-    # Inject Rich Aesthetics CSS Theme (after the theme is known, so Cyber Red can take over)
-    inject_custom_css()
+    # Single master theme (ui/styles.py); also selects the matching Plotly template for charts
+    st.session_state.chart_theme = apply_theme()
 
     # Periodic background auto-save mechanism
     if Config.AUTO_SAVE_ENABLED:

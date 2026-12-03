@@ -16,6 +16,7 @@ This component is critical for empowering operators to rapidly recall historical
 and cross-reference compliance mandates during active engagements.
 """
 
+import html
 import os
 from datetime import datetime
 
@@ -105,6 +106,74 @@ def _safe_date(date_val) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Presentation helpers (master theme components)
+# ---------------------------------------------------------------------------
+
+_CSS = """
+<style>
+.kb-h{ display:flex; align-items:center; justify-content:space-between; padding:0 0 .6rem; margin:1.5rem 0 .8rem; border-bottom:1px solid var(--line); }
+.kb-h.first{ margin-top:.4rem; }
+.kb-h b{ font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--soft); }
+.kb-h span{ font-size:.7rem; color:var(--dim); font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; }
+.kb-lbl{ font-size:.64rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--mute); margin:.2rem 0 .4rem; }
+.kb-meta{ display:flex; flex-wrap:wrap; gap:.4rem; margin:.1rem 0 .7rem; }
+.kb-meta span{ background:var(--panel2); border:1px solid var(--line2); padding:.1rem .55rem; font-size:.7rem; color:var(--soft); border-radius:2px; }
+.kb-meta span em{ font-style:normal; color:var(--dim); margin-right:.4rem; text-transform:uppercase; letter-spacing:.08em; font-size:.62rem; font-weight:700; }
+.kb-score{ display:flex; align-items:center; gap:.7rem; margin:.1rem 0 .8rem; font-size:.7rem; color:var(--mute); }
+.kb-score .bar{ flex:1; max-width:260px; height:4px; background:#1c2128; overflow:hidden; }
+.kb-score .bar i{ display:block; height:100%; background:var(--acc); }
+.kb-score b{ color:var(--soft); font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; font-weight:600; }
+.kb-empty{ color:var(--mute); font-size:.84rem; padding:.9rem .9rem; border:1px solid var(--line); border-left:2px solid var(--line2); background:var(--inset); }
+.kb-tblwrap{ border:1px solid var(--line); background:var(--panel); max-height:380px; overflow:auto; margin-bottom:.4rem; }
+.kb-tblwrap table.pp-tbl th{ position:sticky; top:0; }
+table.pp-tbl td.kb-mono, table.pp-tbl td.kb-num{ font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; font-size:.76rem; }
+table.pp-tbl td.kb-num, table.pp-tbl th.kb-num{ text-align:right; }
+.kb-status{ display:inline-block; padding:.05rem .45rem; font-size:.66rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--line2); color:var(--mute); border-radius:2px; }
+.kb-status.on{ color:#5ccba4; border-color:rgba(63,182,139,.35); background:rgba(63,182,139,.1); }
+.kb-health{ display:grid; grid-template-columns:repeat(3,1fr); gap:.6rem; }
+.kb-health .c{ border:1px solid var(--line); border-left:3px solid var(--line2); background:var(--inset); padding:.75rem .95rem; }
+.kb-health .c small{ display:block; font-size:.64rem !important; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--mute) !important; }
+.kb-health .c b{ display:block; font-size:1.15rem; color:#fff; font-weight:650; margin:.15rem 0; }
+.kb-health .c em{ font-style:normal; font-size:.74rem; color:var(--dim); }
+.kb-health .c.ok{ border-left-color:var(--low); } .kb-health .c.mid{ border-left-color:var(--med); }
+.kb-health .c.warn{ border-left-color:var(--acc); } .kb-health .c.bad{ border-left-color:var(--crit); }
+</style>
+"""
+
+_SEQ = ["#e9a23b", "#4d9be6", "#3fb68b", "#9b87f5", "#8a919c", "#e5484d"]
+
+
+def _h(title: str, meta: str = "", first: bool = False) -> None:
+    """Section header row (hairline underline, uppercase tracked title, optional mono meta)."""
+    right = f"<span>{html.escape(meta)}</span>" if meta else ""
+    st.markdown(f"<div class='kb-h{' first' if first else ''}'><b>{html.escape(title)}</b>{right}</div>", unsafe_allow_html=True)
+
+
+def _lbl(text: str) -> None:
+    st.markdown(f"<div class='kb-lbl'>{html.escape(text)}</div>", unsafe_allow_html=True)
+
+
+def _empty(text: str) -> None:
+    st.markdown(f"<div class='kb-empty'>{html.escape(text)}</div>", unsafe_allow_html=True)
+
+
+def _tbl(headers, rows, mono=(), num=(), raw=()) -> None:
+    """Flat hairline table (pp-tbl). Cell text is escaped unless the column index is listed in `raw`."""
+    head = "".join(f"<th class='kb-num'>{html.escape(h)}</th>" if i in num else f"<th>{html.escape(h)}</th>" for i, h in enumerate(headers))
+
+    def cell(i, v):
+        txt = str(v) if i in raw else html.escape(str(v))
+        cls = " class='kb-num'" if i in num else " class='kb-mono'" if i in mono else ""
+        return f"<td{cls}>{txt}</td>"
+    body = "".join("<tr>" + "".join(cell(i, v) for i, v in enumerate(r)) + "</tr>" for r in rows)
+    st.markdown(f"<div class='kb-tblwrap'><table class='pp-tbl'><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>", unsafe_allow_html=True)
+
+
+def _style_fig(fig, height: int = 300) -> None:
+    fig.update_layout(height=height, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=44, r=16, t=40, b=36))
+
+
+# ---------------------------------------------------------------------------
 # Main Tab Renderer
 # ---------------------------------------------------------------------------
 
@@ -127,7 +196,7 @@ def render_knowledge_base_tab() -> None:
     Returns:
         None
     """
-    st.header("Knowledge Base")
+    st.markdown(_CSS, unsafe_allow_html=True)
     st.caption(
         "Centralized knowledge repository for policies, compliance frameworks, threat intelligence, and engagement notes."
     )
@@ -179,8 +248,6 @@ def _render_search_tab() -> None:
     Returns:
         None
     """
-    st.subheader("Search & Discovery")
-
     ai_engine = _get_ai_engine()
     kb_stats = ai_engine.get_knowledge_base_stats() if ai_engine else {}
     if kb_stats.get("chunk_count", 0) == 0 and kb_stats.get("document_count", 0) == 0:
@@ -229,7 +296,7 @@ def _render_search_tab() -> None:
         )
 
     with ctrl_col4:
-        st.markdown("")  # Spacer for alignment
+        st.markdown("<div style='height:1.6rem'></div>", unsafe_allow_html=True)  # Spacer for alignment
         search_clicked = st.button(
             "Search",
             type="primary",
@@ -354,7 +421,7 @@ def _render_search_tab() -> None:
         return
 
     if results:
-        st.success(f'Found **{len(results)}** results for: *"{last_query}"*')
+        _h("Results", f"{len(results)} for '{last_query}'")
 
         for i, result in enumerate(results):
             # Extract fields safely
@@ -377,21 +444,19 @@ def _render_search_tab() -> None:
                     st.info(f"**TLDR:** {tldr}")
 
                 # Metadata row
-                meta_c1, meta_c2, meta_c3 = st.columns(3)
-                with meta_c1:
-                    st.caption(f"**Source:** {source}")
-                with meta_c2:
-                    st.caption(f"**Category:** {category}")
-                with meta_c3:
-                    st.caption(f"**Date:** {_safe_date(date_added)}")
+                st.markdown(
+                    "<div class='kb-meta'>"
+                    f"<span><em>Source</em>{html.escape(str(source))}</span>"
+                    f"<span><em>Category</em>{html.escape(str(category))}</span>"
+                    f"<span><em>Date</em>{html.escape(_safe_date(date_added))}</span></div>"
+                    "<div class='kb-score'><span>Relevance</span>"
+                    f"<div class='bar'><i style='width:{min(max(score, 0.0), 1.0) * 100:.1f}%'></i></div>"
+                    f"<b>{_format_score(score)}</b></div>",
+                    unsafe_allow_html=True,
+                )
 
-                # Relevance score bar
-                st.progress(min(score, 1.0), text=f"Relevance: {_format_score(score)}")
-
-                st.divider()
-
-                # Full content
-                st.markdown(content)
+                # Full content (FTS snippets carry <b> highlight tags; show them as emphasis)
+                st.markdown(str(content).replace("<b>", "**").replace("</b>", "**"))
 
                 # Action button
                 if st.button("Use in Report", key=f"kb_use_result_{i}"):
@@ -425,8 +490,6 @@ def _render_library_tab() -> None:
     Returns:
         None
     """
-    st.subheader("Document Library")
-
     kb_manager = _get_kb_manager()
     if not kb_manager:
         st.warning(
@@ -446,7 +509,7 @@ def _render_library_tab() -> None:
         stat_c3.metric("Categories Used", stats.get("categories_used", 0))
         stat_c4.metric("Most Recent", _safe_date(stats.get("most_recent", None)))
 
-        st.divider()
+        st.write("")
 
         # --- Fetch documents ---
         documents: list[dict[str, typing.Any]] = []
@@ -530,14 +593,22 @@ def _render_library_tab() -> None:
                     }
                 )
 
-            df_docs = pd.DataFrame(table_data)
-            st.dataframe(
-                df_docs,
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "Segments": st.column_config.NumberColumn(format="%d"),
-                },
+            _tbl(
+                ["Title", "Category", "Type", "Segments", "Date Added", "Status"],
+                [
+                    [
+                        r["Title"],
+                        r["Category"],
+                        r["Type"],
+                        r["Segments"],
+                        r["Date Added"],
+                        f"<span class='kb-status{' on' if str(r['Status']).lower() == 'active' else ''}'>{html.escape(str(r['Status']))}</span>",
+                    ]
+                    for r in table_data
+                ],
+                mono=(2, 4),
+                num=(3,),
+                raw=(5,),
             )
 
             st.caption(f"Showing {len(filtered_docs)} of {len(documents)} documents")
@@ -545,8 +616,7 @@ def _render_library_tab() -> None:
             st.info("No documents match the current filters.")
 
         # --- Document detail panel ---
-        st.divider()
-        st.markdown("#### Document Details")
+        _h("Document details")
 
         doc_titles = [d.get("title", "Untitled") for d in filtered_docs]
         if doc_titles:
@@ -564,15 +634,22 @@ def _render_library_tab() -> None:
                 detail_c1, detail_c2 = st.columns([2, 1])
 
                 with detail_c1:
-                    st.markdown(f"**Title:** {selected_doc.get('title', 'Untitled')}")
+                    _kv_rows = [
+                        ("Title", selected_doc.get("title", "Untitled")),
+                        ("Source", selected_doc.get("source", selected_doc.get("file_name", "N/A"))),
+                        ("Category", selected_doc.get("category", "N/A")),
+                        ("Status", selected_doc.get("status", "active")),
+                        ("Segments", selected_doc.get("chunk_count", 0)),
+                        ("Date added", _safe_date(selected_doc.get("date_added", selected_doc.get("created_at")))),
+                    ]
+                    _plain = "style='font-family:inherit;font-size:.84rem'"
                     st.markdown(
-                        f"**Source:** `{selected_doc.get('source', selected_doc.get('file_name', 'N/A'))}`"
-                    )
-                    st.markdown(f"**Category:** {selected_doc.get('category', 'N/A')}")
-                    st.markdown(f"**Status:** {selected_doc.get('status', 'active')}")
-                    st.markdown(f"**Segments:** {selected_doc.get('chunk_count', 0)}")
-                    st.markdown(
-                        f"**Date Added:** {_safe_date(selected_doc.get('date_added', selected_doc.get('created_at')))}"
+                        "".join(
+                            f"<div class='pp-kv'><span>{html.escape(k)}</span>"
+                            f"<b {_plain if k in ('Title', 'Category') else ''}>{html.escape(str(v))}</b></div>"
+                            for k, v in _kv_rows
+                        ),
+                        unsafe_allow_html=True,
                     )
 
                     # Tags display
@@ -580,8 +657,11 @@ def _render_library_tab() -> None:
                     if doc_id and hasattr(kb_manager, "get_document_tags"):
                         tags = kb_manager.get_document_tags(doc_id) or []
                         if tags:
-                            tag_str = " ".join([f"`{t}`" for t in tags])
-                            st.markdown(f"**Tags:** {tag_str}")
+                            _lbl("Tags")
+                            st.markdown(
+                                "".join(f"<span class='mt-chip'>{html.escape(str(t))}</span>" for t in tags),
+                                unsafe_allow_html=True,
+                            )
                         else:
                             st.caption("No tags assigned.")
 
@@ -592,7 +672,7 @@ def _render_library_tab() -> None:
                             st.markdown(summary)
 
                 with detail_c2:
-                    st.markdown("**Actions**")
+                    _lbl("Actions")
 
                     # Edit category
                     editable_cats = [c for c in categories if c != "All"]
@@ -671,7 +751,7 @@ def _render_library_tab() -> None:
                                 st.rerun()
 
         # --- Bulk export ---
-        st.divider()
+        st.write("")
         if st.button("Export Document List (CSV)", key="kb_lib_export_csv"):
             with handle_errors("exporting document list"):
                 if hasattr(kb_manager, "export_document_list"):
@@ -733,8 +813,6 @@ def _render_ingestion_tab() -> None:
     Returns:
         None
     """
-    st.subheader("Ingestion Hub")
-
     kb_manager = _get_kb_manager()
     ai_engine = _get_ai_engine()
 
@@ -757,8 +835,8 @@ def _render_ingestion_tab() -> None:
 
     # --- Left column: File upload ---
     with col_file:
-        st.markdown("#### File Upload")
-        st.markdown("**Drop documents here to index them for AI synthesis.**")
+        _h("File upload", "pdf, txt, csv, json, md, docx, html, xml", first=True)
+        st.caption("Drop documents here to index them for AI synthesis.")
 
         uploaded_files = st.file_uploader(
             "Upload documents to ingest",
@@ -947,7 +1025,7 @@ def _render_ingestion_tab() -> None:
 
     # --- Right column: Text ingestion ---
     with col_text:
-        st.markdown("#### Text Content")
+        _h("Text content", "pasted notes and snippets", first=True)
 
         text_title = st.text_input(
             "Title",
@@ -1073,7 +1151,6 @@ def _render_synthesis_tab() -> None:
     Returns:
         None
     """
-    st.subheader("Ask the Knowledge Base")
     st.caption(
         "Pose a question and let AI synthesize an answer from your ingested documents."
     )
@@ -1119,7 +1196,7 @@ def _render_synthesis_tab() -> None:
             key="kb_synth_sources",
         )
     with ctrl_c2:
-        st.markdown("")  # Spacer
+        st.markdown("<div style='height:1.6rem'></div>", unsafe_allow_html=True)  # Spacer
         synth_clicked = st.button(
             "Synthesize Answer",
             type="primary",
@@ -1236,11 +1313,10 @@ def _render_synthesis_tab() -> None:
     stored_sources = st.session_state.get("kb_synth_sources", [])
 
     if stored_answer:
-        st.divider()
-
         # Answer display
-        st.markdown("#### Synthesized Answer")
-        st.info(stored_answer)
+        _h("Synthesized answer")
+        with st.container(border=True):
+            st.markdown(stored_answer)
 
         # Sources
         if stored_sources:
@@ -1311,8 +1387,6 @@ def _render_analytics_tab() -> None:
     Returns:
         None
     """
-    st.subheader("Knowledge Base Analytics")
-
     kb_manager = _get_kb_manager()
     if not kb_manager:
         st.warning(
@@ -1332,35 +1406,27 @@ def _render_analytics_tab() -> None:
         m3.metric("Categories", stats.get("categories_used", 0))
         m4.metric("Tags", stats.get("total_tags", stats.get("tags_count", 0)))
 
-        st.divider()
-
         # --- Charts row ---
-        chart_c1, chart_c2 = st.columns(2)
+        chart_c1, chart_c2 = st.columns(2, gap="large")
 
         with chart_c1:
-            st.markdown("#### Category Distribution")
+            _h("Category distribution")
             _render_category_chart(kb_manager)
 
         with chart_c2:
-            st.markdown("#### Ingestion Timeline")
+            _h("Ingestion timeline")
             _render_timeline_chart(kb_manager)
 
-        st.divider()
-
         # --- Category Management ---
-        st.markdown("#### Category Management")
+        _h("Category management")
         _render_category_management(kb_manager)
 
-        st.divider()
-
         # --- Graph Network ---
-        st.markdown("#### Knowledge Graph Network")
+        _h("Knowledge graph network")
         _render_graph_network()
 
-        st.divider()
-
         # --- Health Status ---
-        st.markdown("#### Knowledge Base Health")
+        _h("Knowledge base health")
         _render_health_status(kb_manager, stats)
 
 
@@ -1373,7 +1439,7 @@ def _render_graph_network() -> None:
     Returns:
         None
     """
-    st.info("Interactive compliance network graph is archived in MVP mode.")
+    _empty("Interactive compliance network graph is archived in MVP mode.")
 
 
 def _render_category_chart(kb_manager) -> None:
@@ -1410,31 +1476,21 @@ def _render_category_chart(kb_manager) -> None:
             df_cat = df_cat.rename(columns={"doc_count": "count"})
 
         if "category" in df_cat.columns and "count" in df_cat.columns:
-            fig_pie = px.pie(
+            df_cat = df_cat.sort_values("count", ascending=True)
+            fig_pie = px.bar(
                 df_cat,
-                values="count",
-                names="category",
+                x="count",
+                y="category",
+                orientation="h",
+                text="count",
                 title="Documents by Category",
                 template=_chart_template(),
-                color_discrete_sequence=px.colors.qualitative.Set3,
-                hole=0.35,
+                color_discrete_sequence=["#e9a23b"],
             )
-            fig_pie.update_layout(
-                margin=dict(t=40, b=20, l=20, r=20),
-                height=380,
-                showlegend=True,
-                legend=dict(
-                    orientation="h",
-                    yanchor="bottom",
-                    y=-0.2,
-                    xanchor="center",
-                    x=0.5,
-                ),
-            )
-            fig_pie.update_traces(
-                textposition="inside",
-                textinfo="percent+label",
-            )
+            _style_fig(fig_pie, max(200, 70 + 38 * len(df_cat)))
+            fig_pie.update_layout(xaxis_title=None, yaxis_title=None, bargap=0.45, margin=dict(l=8, r=16, t=40, b=36))
+            fig_pie.update_xaxes(dtick=1, rangemode="tozero")
+            fig_pie.update_traces(textposition="outside", textfont=dict(color="#c4c9d1", size=11), cliponaxis=False)
             st.plotly_chart(fig_pie, use_container_width=True)
         else:
             st.info("Category data format not recognized.")
@@ -1491,6 +1547,9 @@ def _render_timeline_chart(kb_manager) -> None:
         if "date" in df_timeline.columns and "count" in df_timeline.columns:
             df_timeline["date"] = pd.to_datetime(df_timeline["date"], errors="coerce")
             df_timeline = df_timeline.dropna(subset=["date"]).sort_values("date")
+            # Day-level categorical axis: avoids sub-second time ticks and one huge bar for a single day
+            df_timeline["date"] = df_timeline["date"].dt.strftime("%Y-%m-%d")
+            df_timeline = df_timeline.groupby("date", as_index=False)["count"].sum()
 
             if not df_timeline.empty:
                 fig_bar = px.bar(
@@ -1499,15 +1558,17 @@ def _render_timeline_chart(kb_manager) -> None:
                     y="count",
                     title="Documents Ingested Over Time",
                     template=_chart_template(),
-                    color_discrete_sequence=["#10b981"],
+                    color_discrete_sequence=["#e9a23b"],
                 )
                 fig_bar.update_layout(
-                    xaxis_title="Date",
-                    yaxis_title="Documents Ingested",
-                    margin=dict(t=40, b=20, l=20, r=20),
-                    height=380,
-                    bargap=0.3,
+                    xaxis_title=None,
+                    yaxis_title=None,
+                    bargap=0.6,
                 )
+                fig_bar.update_traces(width=0.3)
+                fig_bar.update_xaxes(type="category")
+                fig_bar.update_yaxes(dtick=1, rangemode="tozero")
+                _style_fig(fig_bar, 340)
                 st.plotly_chart(fig_bar, use_container_width=True)
             else:
                 st.info("No valid timeline data to display.")
@@ -1530,34 +1591,34 @@ def _render_category_management(kb_manager) -> None:
     Returns:
         None
     """
-    mgmt_c1, mgmt_c2 = st.columns([2, 1])
+    mgmt_c1, mgmt_c2 = st.columns([2, 1], gap="large")
 
     with mgmt_c1:
-        st.markdown("**Existing Categories**")
+        _lbl("Existing categories")
         categories: list[str] = []
         if hasattr(kb_manager, "get_categories"):
             categories = kb_manager.get_categories() or []
 
         if categories:
+            cat_rows = []
             for cat in categories:
                 if isinstance(cat, dict):
                     name = cat.get("name", "Unknown")
                     desc = cat.get("description", "")
                     icon = cat.get("icon", "")
-                    count = cat.get("doc_count", cat.get("count", 0))
-                    prefix = f"{icon} " if icon else ""
-                    st.markdown(f"{prefix}**{name}** — {count} document(s)")
-                    if desc:
-                        st.caption(f"  _{desc}_")
+                    count = cat.get("document_count", cat.get("doc_count", cat.get("count", 0)))
+                    label = f"{icon} {name}" if icon else name
+                    cat_rows.append([label, count, desc])
                 else:
-                    st.markdown(f"**{cat}**")
+                    cat_rows.append([str(cat), "", ""])
+            _tbl(["Category", "Documents", "Description"], cat_rows, num=(1,))
         else:
             st.caption(
                 "No categories defined. Default categories from config will be used on first ingestion."
             )
 
     with mgmt_c2:
-        st.markdown("**Add New Category**")
+        _lbl("Add new category")
 
         new_cat_name = st.text_input("Category Name", key="kb_analytics_new_cat_name")
         new_cat_desc = st.text_input("Description", key="kb_analytics_new_cat_desc")
@@ -1597,53 +1658,55 @@ def _render_health_status(kb_manager, stats: dict) -> None:
     Returns:
         None
     """
-    health_c1, health_c2, health_c3 = st.columns(3)
-
     total_docs = stats.get("total_documents", 0)
     total_chunks = stats.get("total_chunks", 0)
     categories_used = stats.get("categories_used", 0)
 
-    with health_c1:
-        # Document coverage
-        if total_docs >= 20:
-            st.success("**Document Coverage:** Excellent")
-            st.caption(f"{total_docs} documents provide strong coverage")
-        elif total_docs >= 5:
-            st.info("**Document Coverage:** Good")
-            st.caption(
-                f"{total_docs} documents — consider adding more for comprehensive coverage"
+    # Document coverage
+    if total_docs >= 20:
+        cov = ("ok", "Excellent", f"{total_docs} documents provide strong coverage")
+    elif total_docs >= 5:
+        cov = ("mid", "Good", f"{total_docs} documents - consider adding more for comprehensive coverage")
+    elif total_docs > 0:
+        cov = ("warn", "Limited", f"Only {total_docs} document(s) - add more for better results")
+    else:
+        cov = ("bad", "Empty", "No documents ingested. Use the Ingestion Hub to get started.")
+
+    # Segment density
+    if total_docs > 0:
+        avg_chunks = total_chunks / total_docs
+        if avg_chunks >= 5:
+            den = ("ok", "Healthy")
+        elif avg_chunks >= 2:
+            den = ("mid", "Adequate")
+        else:
+            den = ("warn", "Low")
+        den = (*den, f"Average {avg_chunks:.1f} segments per document")
+    else:
+        den = ("", "N/A", "Ingest documents to see segment metrics")
+
+    # Category utilization
+    total_available = len(Config.KB_DEFAULT_CATEGORIES)
+    if categories_used >= total_available * 0.5:
+        util = ("ok", "Well organized")
+    elif categories_used >= 2:
+        util = ("mid", "Moderate")
+    elif categories_used >= 1:
+        util = ("warn", "Minimal")
+    else:
+        util = ("", "N/A")
+    util = (*util, f"{categories_used} of {total_available}+ categories in use")
+
+    st.markdown(
+        "<div class='kb-health'>"
+        + "".join(
+            f"<div class='c {cls}'><small>{html.escape(label)}</small><b>{html.escape(val)}</b><em>{html.escape(note)}</em></div>"
+            for label, (cls, val, note) in (
+                ("Document coverage", cov),
+                ("Segment density", den),
+                ("Category utilization", util),
             )
-        elif total_docs > 0:
-            st.warning("**Document Coverage:** Limited")
-            st.caption(f"Only {total_docs} document(s) — add more for better results")
-        else:
-            st.error("**Document Coverage:** Empty")
-            st.caption("No documents ingested. Use the Ingestion Hub to get started.")
-
-    with health_c2:
-        # Segment density
-        if total_docs > 0:
-            avg_chunks = total_chunks / total_docs
-            if avg_chunks >= 5:
-                st.success("**Segment Density:** Healthy")
-            elif avg_chunks >= 2:
-                st.info("**Segment Density:** Adequate")
-            else:
-                st.warning("**Segment Density:** Low")
-            st.caption(f"Average {avg_chunks:.1f} segments per document")
-        else:
-            st.info("**Segment Density:** N/A")
-            st.caption("Ingest documents to see segment metrics")
-
-    with health_c3:
-        # Category utilization
-        total_available = len(Config.KB_DEFAULT_CATEGORIES)
-        if categories_used >= total_available * 0.5:
-            st.success("**Category Utilization:** Well Organized")
-        elif categories_used >= 2:
-            st.info("**Category Utilization:** Moderate")
-        elif categories_used >= 1:
-            st.warning("**Category Utilization:** Minimal")
-        else:
-            st.info("**Category Utilization:** N/A")
-        st.caption(f"{categories_used} of {total_available}+ categories in use")
+        )
+        + "</div>",
+        unsafe_allow_html=True,
+    )

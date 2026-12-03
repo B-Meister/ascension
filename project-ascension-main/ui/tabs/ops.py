@@ -23,6 +23,7 @@ application and is not wired into this tab — see `Purpose.md` section "Impleme
 Notes" for the security/liability/scope rationale.
 """
 
+import html
 import time
 from typing import Any, Dict, Tuple, Union
 
@@ -37,6 +38,80 @@ from modules.logger import get_ui_logger
 
 # Initialize UI logger for Live Ops tab
 ui_logger = get_ui_logger()
+
+# Palette constants (master theme) used by the Plotly gauges and feed status chips.
+_C_CRIT = "#e5484d"
+_C_HIGH = "#f0883e"
+_C_MED = "#4d9be6"
+_C_LOW = "#3fb68b"
+_C_MUTE = "#8a919c"
+_C_TEXT = "#e7e9ee"
+_MONO = "'JetBrains Mono','Cascadia Mono','Cascadia Code',Consolas,monospace"
+
+_FEED_STATUS_COLORS = {
+    "BLOCKED": _C_LOW,
+    "REMEDIATED": _C_LOW,
+    "BYPASSED": _C_CRIT,
+    "ALERT": _C_HIGH,
+    "DETECTED": _C_MED,
+}
+
+
+def _section(title: str, meta: str = "") -> None:
+    """Render a hairline-underlined section header (title left, mono meta right)."""
+    meta_html = f"<span>{meta}</span>" if meta else ""
+    st.markdown(
+        f'<div class="pp-h" style="margin-top:.35rem"><b>{html.escape(title)}</b>{meta_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _label(text: str) -> None:
+    """Render a small uppercase tracked sub-label."""
+    st.markdown(
+        '<div style="font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;'
+        f'color:var(--mute);margin:.7rem 0 .4rem">{html.escape(text)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _stat_strip(items) -> None:
+    """Render a dense KPI strip. items: list of (label, value, note)."""
+    cells = "".join(
+        f"<div><small>{html.escape(str(lbl))}</small><b>{html.escape(str(val))}</b>"
+        + (f"<i>{html.escape(str(note))}</i>" if note else "")
+        + "</div>"
+        for lbl, val, note in items
+    )
+    st.markdown(
+        f'<div class="pp-stats" style="grid-template-columns:repeat({len(items)},1fr);margin-bottom:.4rem">{cells}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _feed_table_html(rows) -> str:
+    """Build a compact hairline HTML table for the real-time activity feed."""
+    body = []
+    for r in rows:
+        status = str(r["Status"])
+        color = _FEED_STATUS_COLORS.get(status, _C_MUTE)
+        raw_ts = str(r["Time"])
+        short_ts = f"{raw_ts[5:10]} {raw_ts[11:19]}" if len(raw_ts) >= 19 and raw_ts[10] == "T" else raw_ts
+        body.append(
+            "<tr>"
+            f'<td title="{html.escape(raw_ts)}" style="font-family:{_MONO};font-size:.7rem;color:var(--mute);white-space:nowrap">{html.escape(short_ts)}</td>'
+            f'<td style="color:var(--text)">{html.escape(str(r["Event"]))}</td>'
+            f'<td><span style="display:inline-block;border:1px solid {color};color:{color};border-radius:2px;'
+            f'padding:.05rem .4rem;font-size:.62rem;font-weight:700;letter-spacing:.08em;font-family:{_MONO}">'
+            f"{html.escape(status)}</span></td>"
+            f'<td style="color:var(--mute);font-size:.74rem">{html.escape(str(r["Source"]))}</td>'
+            "</tr>"
+        )
+    return (
+        '<div style="max-height:340px;overflow-y:auto;border:1px solid var(--line);background:var(--inset)">'
+        '<table class="pp-tbl"><thead><tr><th>Time</th><th>Event</th><th>Status</th><th>Source</th></tr></thead>'
+        f'<tbody>{"".join(body)}</tbody></table></div>'
+    )
 
 
 def render_ops_tab() -> None:
@@ -69,14 +144,15 @@ def render_ops_tab() -> None:
             to trap parsing failures, API timeouts, or exploit execution crashes,
             ensuring the UI remains stable and actionable.
     """
-    st.header(f"Operational Dashboard: {st.session_state.program_name}")
-
     # 3:2 split: the right column holds the gauge, metrics and activity-feed table, which need the width.
     col1, col2 = st.columns([3, 2])
 
     with col1:
-        st.subheader("Vulnerability & Log Ingestion")
-        st.markdown("**Drop scanner outputs here to instantly parse and add to the Swarm Matrix.**")
+        _section(
+            "Ingestion",
+            "NMAP / NESSUS / BURP / ZAP / MORE",
+        )
+        st.caption("Drop scanner outputs here to parse them and add them to the Swarm Matrix.")
         f = st.file_uploader(
             "Select Scanner Logs",
             type=["xml", "json", "jsonl", "txt", "log", "csv", "pot"],
@@ -205,10 +281,9 @@ def render_ops_tab() -> None:
         # --- SWARM MODE UI ---
         if not st.session_state.scan_data.empty:
             df = st.session_state.scan_data
-            st.markdown("### Swarm Mode (Batch Processing)")
-
             # Filter for High/Critical to save time
             high_risk = df[df["Severity"].isin(["High", "Critical"])]
+            _section("Swarm Mode", f"BATCH PROCESSING &middot; {len(high_risk)} HIGH RISK")
 
             # Stable finding ID options
             options = []
@@ -381,7 +456,19 @@ def render_ops_tab() -> None:
                     st.rerun()
 
             # REQ: Show CVSS mapped to controls
-            st.markdown("### Scan Data Matrix")
+            _sev_counts = df["Severity"].astype(str).value_counts()
+            _sev_pills = "".join(
+                f'<span class="pp-pill {cls}">{_sev_counts.get(name, 0)} {abbr}</span>'
+                for name, cls, abbr in (
+                    ("Critical", "c", "CRIT"),
+                    ("High", "h", "HIGH"),
+                    ("Medium", "m", "MED"),
+                    ("Low", "l", "LOW"),
+                )
+                if _sev_counts.get(name, 0)
+            )
+            st.markdown('<div style="height:.6rem"></div>', unsafe_allow_html=True)
+            _section("Scan Data Matrix", f"{len(df)} FINDINGS &nbsp; {_sev_pills}")
 
             # Use data_editor to allow status updates
             edited_df = st.data_editor(
@@ -416,6 +503,8 @@ def render_ops_tab() -> None:
                     ),
                 },
                 use_container_width=True,
+                hide_index=True,
+                height=int(min(560, 31 * (len(st.session_state.scan_data) + 1) + 3)),
                 key="scan_data_editor",
             )
 
@@ -462,10 +551,10 @@ def render_ops_tab() -> None:
                 st.rerun()
 
     with col2:
-        st.subheader("Mission Impact & Real-Time Telemetry")
+        _section("Mission Impact", "REAL-TIME TELEMETRY")
         is_demo = st.session_state.get("demo_mode", False)
         if is_demo:
-            st.info("DEMO MODE ACTIVE: Displaying simulated engagement telemetry.")
+            st.caption("DEMO MODE ACTIVE: Displaying simulated engagement telemetry.")
 
         # Telemetry Feed Controls
         feed_ctrl1, feed_ctrl2 = st.columns([1, 1])
@@ -543,44 +632,44 @@ def render_ops_tab() -> None:
             else 0.0
         )
 
-        st.markdown("**Defense Effectiveness:**")
-        d_col1, d_col2 = st.columns(2)
-        d_col1.metric("Mitigations Blocked", blocked_count)
-        d_col2.metric(
-            "Mitigations Bypassed",
-            bypassed_count,
-            delta=f"{defense_rate:.1f}% Blocked",
-            delta_color="normal",
+        _label("Defense Effectiveness")
+        _stat_strip(
+            [
+                ("Mitigations Blocked", blocked_count, ""),
+                ("Mitigations Bypassed", bypassed_count, ""),
+                ("Blocked Rate", f"{defense_rate:.1f}%", ""),
+            ]
         )
 
         # Plotly Gauge: Defense Effectiveness (Blocked vs Bypassed)
-        # The title is a normal heading above the chart (a Plotly title is clipped in this narrow
-        # column); the gauge itself is tall, has generous side margins, and a transparent background
-        # so it sits on the page instead of in a grey box.
-        st.markdown("**Defense Efficacy (Blocked Rate)**")
+        # The title is a normal label above the chart (a Plotly title is clipped in this narrow
+        # column); the gauge has a transparent background so it sits on the page.
+        _label("Defense Efficacy (Blocked Rate)")
         fig_defense_gauge = go.Figure(
             go.Indicator(
                 mode="gauge+number",
                 value=defense_rate,
-                number={"suffix": "%", "font": {"size": 34}},
+                number={"suffix": "%", "font": {"size": 30, "family": _MONO, "color": _C_TEXT}},
                 gauge={
                     "axis": {
                         "range": [0, 100],
                         "tickvals": [0, 50, 100],
-                        "tickfont": {"size": 12},
+                        "tickfont": {"size": 11, "color": _C_MUTE},
+                        "tickcolor": "#2a3038",
                     },
                     "bar": {
-                        "color": "#22c55e" if defense_rate >= 50 else "#ff3b4e",
-                        "thickness": 0.7,
+                        "color": _C_LOW if defense_rate >= 50 else _C_CRIT,
+                        "thickness": 0.6,
                     },
                     "bgcolor": "rgba(0, 0, 0, 0)",
-                    "borderwidth": 0,
+                    "bordercolor": "#2a3038",
+                    "borderwidth": 1,
                     "steps": [
-                        {"range": [0, 50], "color": "rgba(239, 68, 68, 0.25)"},
-                        {"range": [50, 100], "color": "rgba(34, 197, 94, 0.25)"},
+                        {"range": [0, 50], "color": "rgba(229, 72, 77, 0.2)"},
+                        {"range": [50, 100], "color": "rgba(63, 182, 139, 0.2)"},
                     ],
                     "threshold": {
-                        "line": {"color": "white", "width": 3},
+                        "line": {"color": _C_MUTE, "width": 2},
                         "thickness": 0.8,
                         "value": 50.0,
                     },
@@ -590,17 +679,16 @@ def render_ops_tab() -> None:
         )
         fig_defense_gauge.update_layout(
             template=st.session_state.get("chart_theme", "plotly_dark"),
-            height=260,
-            margin=dict(l=30, r=30, t=20, b=0),
+            height=210,
+            margin=dict(l=30, r=30, t=10, b=24),
             paper_bgcolor="rgba(0, 0, 0, 0)",
             plot_bgcolor="rgba(0, 0, 0, 0)",
         )
         st.plotly_chart(fig_defense_gauge, use_container_width=True)
 
-        st.divider()
-
         # REQ: Findings Tested vs Exploited
-        st.markdown("**Findings Status Summary:**")
+        st.markdown('<div style="height:.4rem"></div>', unsafe_allow_html=True)
+        _section("Findings Status", "TESTED VS EXPLOITED")
         if not st.session_state.scan_data.empty:
             df_scan = st.session_state.scan_data
             total_findings = len(df_scan)
@@ -631,56 +719,55 @@ def render_ops_tab() -> None:
                 else 0.0
             )
 
-            m1, m2 = st.columns(2)
-            m1.metric("Total Tested", total_findings)
-            m2.metric(
-                "Exploited",
-                exploited_count,
-                delta=f"{exploit_pct:.1f}%",
-                delta_color="inverse",
-            )
-
-            m3, m4 = st.columns(2)
-            m3.metric(
-                "Blocked",
-                f_blocked_count,
-                delta=f"{f_blocked_pct:.1f}%",
-            )
-            m4.metric(
-                "Remediated",
-                remediated_count,
-                delta=f"{remediated_pct:.1f}%",
+            _stat_strip(
+                [
+                    ("Total Tested", total_findings, ""),
+                    ("Exploited", exploited_count, f"{exploit_pct:.1f}%"),
+                    ("Blocked", f_blocked_count, f"{f_blocked_pct:.1f}%"),
+                    ("Remediated", remediated_count, f"{remediated_pct:.1f}%"),
+                ]
             )
 
             # Gauge showing exploitation success rate
+            _label("Exploited vs Blocked Findings")
             fig_gauge = go.Figure(
                 go.Indicator(
                     mode="gauge+number+delta",
                     value=exploited_count,
+                    number={"font": {"size": 28, "family": _MONO, "color": _C_TEXT}},
                     delta={
                         "reference": f_blocked_count,
                         "relative": False,
                         "position": "bottom",
+                        "increasing": {"color": _C_CRIT},
+                        "decreasing": {"color": _C_LOW},
+                        "font": {"size": 12},
                     },
-                    title={"text": "Exploited vs Blocked Findings"},
                     gauge={
-                        "axis": {"range": [0, max(1, total_findings)]},
-                        "bar": {"color": "#ef4444"},
+                        "axis": {
+                            "range": [0, max(1, total_findings)],
+                            "tickfont": {"size": 11, "color": _C_MUTE},
+                            "tickcolor": "#2a3038",
+                        },
+                        "bar": {"color": _C_CRIT, "thickness": 0.6},
+                        "bgcolor": "rgba(0, 0, 0, 0)",
+                        "bordercolor": "#2a3038",
+                    "borderwidth": 1,
                         "steps": [
                             {
                                 "range": [0, f_blocked_count],
-                                "color": "rgba(34, 197, 94, 0.4)",
+                                "color": "rgba(63, 182, 139, 0.3)",
                             },
                             {
                                 "range": [
                                     f_blocked_count,
                                     max(1, f_blocked_count + exploited_count),
                                 ],
-                                "color": "rgba(239, 68, 68, 0.4)",
+                                "color": "rgba(229, 72, 77, 0.3)",
                             },
                         ],
                         "threshold": {
-                            "line": {"color": "white", "width": 2},
+                            "line": {"color": _C_MUTE, "width": 2},
                             "thickness": 0.75,
                             "value": max(1, total_findings) / 2.0,
                         },
@@ -690,22 +777,29 @@ def render_ops_tab() -> None:
             )
             fig_gauge.update_layout(
                 template=st.session_state.get("chart_theme", "plotly_dark"),
-                height=200,
-                margin=dict(l=20, r=20, t=30, b=20),
+                height=230,
+                margin=dict(l=30, r=30, t=10, b=10),
+                paper_bgcolor="rgba(0, 0, 0, 0)",
+                plot_bgcolor="rgba(0, 0, 0, 0)",
             )
             st.plotly_chart(fig_gauge, use_container_width=True)
         else:
-            m1, m2 = st.columns(2)
-            m1.metric("Total Tested", 0)
-            m2.metric("Exploited", 0, delta="0.0%")
-            m3, m4 = st.columns(2)
-            m3.metric("Blocked", 0, delta="0.0%")
-            m4.metric("Remediated", 0, delta="0.0%")
-            st.info("No scan findings loaded. Ingest scanner logs above.")
+            _stat_strip(
+                [
+                    ("Total Tested", 0, ""),
+                    ("Exploited", 0, "0.0%"),
+                    ("Blocked", 0, "0.0%"),
+                    ("Remediated", 0, "0.0%"),
+                ]
+            )
+            st.markdown(
+                '<div class="pp-empty">No scan findings loaded. Ingest scanner logs to populate the status summary.</div>',
+                unsafe_allow_html=True,
+            )
 
         # Real-time Activity Feed Display (Initial Access, Defense Evasion, Objectives)
-        st.divider()
-        st.markdown("**Real-Time Activity Feed:**")
+        st.markdown('<div style="height:.4rem"></div>', unsafe_allow_html=True)
+        _section("Real-Time Activity Feed", f"{min(len(logs), 10)} OF {len(logs)} EVENTS" if logs else "")
         if logs:
             feed_display_items = []
             for item in logs[:10]:
@@ -718,27 +812,21 @@ def render_ops_tab() -> None:
                 feed_display_items.append({
                     "Time": ts,
                     "Event": ev,
-                    "Status": f"[{st_val}]",
+                    "Status": st_val,
                     "Source": src,
                 })
-            feed_df = pd.DataFrame(feed_display_items)
-            st.dataframe(
-                feed_df,
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "Time": st.column_config.TextColumn("Time", width="small"),
-                    "Event": st.column_config.TextColumn("Event", width="medium"),
-                    "Status": st.column_config.TextColumn("Status", width="small"),
-                    "Source": st.column_config.TextColumn("Source", width="small"),
-                },
-            )
+            st.markdown(_feed_table_html(feed_display_items), unsafe_allow_html=True)
         else:
-            st.caption("No real-time events logged.")
+            st.markdown(
+                '<div class="pp-empty">No real-time events logged.</div>',
+                unsafe_allow_html=True,
+            )
 
-        # Findings Data Export Buttons (Native CSV & JSON)
-        st.divider()
-        st.markdown("**Findings Data Export:**")
+    # Findings Data Export Buttons (Native CSV & JSON). Rendered in the left column, under the
+    # Scan Data Matrix, so both columns end at a similar height.
+    with col1:
+        st.markdown('<div style="height:.6rem"></div>', unsafe_allow_html=True)
+        _section("Findings Data Export", "CSV / JSON")
         dl_c1, dl_c2 = st.columns(2)
 
         export_df = (

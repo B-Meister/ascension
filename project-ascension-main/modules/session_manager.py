@@ -33,7 +33,6 @@ STRING_KEYS = {
     "current_sev",
     "current_notes",
     "current_report",
-    "theme",
 }
 
 # Session state keys that should be lists

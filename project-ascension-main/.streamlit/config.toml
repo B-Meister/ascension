@@ -1,12 +1,55 @@
-# Dark base + amber accent so Streamlit's own widgets (toggles, sliders, radios, focus rings)
-# match the dashboard look in ui/pentestpad.py. Other themes override colours via CSS.
+# ASCENSION master theme (native layer). ui/styles.py adds the finishing CSS on top of this.
+# Design language: near-black surfaces, hairline borders, 2px corners, one amber accent.
 [theme]
 base = "dark"
 primaryColor = "#e9a23b"
-backgroundColor = "#0d0d0f"
-secondaryBackgroundColor = "#151518"
-textColor = "#e6e6ea"
-font = "sans serif"
+backgroundColor = "#0a0b0d"
+secondaryBackgroundColor = "#101215"
+textColor = "#e7e9ee"
+borderColor = "#1f2328"
+dataframeBorderColor = "#1f2328"
+dataframeHeaderBackgroundColor = "#14171b"
+linkColor = "#e9a23b"
+linkUnderline = false
+codeBackgroundColor = "#0b0c0e"
+baseRadius = "2px"
+buttonRadius = "2px"
+showWidgetBorder = true
+showSidebarBorder = true
+baseFontSize = 14
+headingFontSizes = ["1.75rem", "1.35rem", "1.1rem", "1rem", "0.9rem", "0.8rem"]
+headingFontWeights = [650, 650, 600, 600, 600, 600]
+metricValueFontSize = "1.6rem"
+metricValueFontWeight = 650
+chartCategoricalColors = ["#e9a23b", "#4d9be6", "#3fb68b", "#e5484d", "#9b87f5", "#8a919c"]
+chartSequentialColors = ["#2a1d08", "#5c3f10", "#9a6a1b", "#e9a23b", "#f6c76d"]
+
+redColor = "#e5484d"
+redBackgroundColor = "#1f1012"
+redTextColor = "#ff8589"
+orangeColor = "#f0883e"
+orangeBackgroundColor = "#22150b"
+orangeTextColor = "#ffb072"
+yellowColor = "#d9a441"
+yellowBackgroundColor = "#1f1a0c"
+yellowTextColor = "#f0c667"
+greenColor = "#3fb68b"
+greenBackgroundColor = "#0e1f19"
+greenTextColor = "#6fd6b0"
+blueColor = "#4d9be6"
+blueBackgroundColor = "#0d1a28"
+blueTextColor = "#86bff2"
+violetColor = "#9b87f5"
+violetBackgroundColor = "#17142a"
+violetTextColor = "#bdb0fa"
+grayColor = "#8a919c"
+grayBackgroundColor = "#15181c"
+grayTextColor = "#a8aeb8"
+
+[theme.sidebar]
+backgroundColor = "#0c0d10"
+secondaryBackgroundColor = "#111317"
+borderColor = "#1b1f24"
 
 [browser]
 gatherUsageStats = false
