@@ -17,7 +17,7 @@
 <strong>Classification:</strong> UNCLASSIFIED // FOR OFFICIAL USE ONLY<br />
 <strong>Audience:</strong> Stakeholders, Program Directors, AI Team Handoff Recipients<br />
 <strong>Duration:</strong> Approximately 60–90 minutes (full walkthrough)<br />
-<strong>Presenter Requirements:</strong> Local workstation with Ollama installed and <code>qwen3.6-27b</code> model pulled</p>
+<strong>Presenter Requirements:</strong> Local workstation with Ollama installed and <code>gemma3:4b</code> model pulled</p>
 <hr />
 <h2 id="table-of-contents">Table of Contents<a class="headerlink" href="#table-of-contents" title="Permanent link">#</a></h2>
 <ol>
@@ -66,19 +66,19 @@
 <td style="text-align: left;">Version string displayed</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>llama-server</code> running with Bonsai loaded</td>
+<td style="text-align: left;"><code>llama-server</code> running with the model loaded</td>
 <td style="text-align: left;"><code>curl http://localhost:8080/v1/models</code></td>
 <td style="text-align: left;">JSON response listing the loaded model</td>
 </tr>
 <tr>
-<td style="text-align: left;">Ternary Bonsai 27B GGUF present</td>
-<td style="text-align: left;"><code>ls Ternary/Ternary-Bonsai-27B-PQ2_0.gguf</code></td>
-<td style="text-align: left;">File present (~7.2GB)</td>
+<td style="text-align: left;">Model GGUF present</td>
+<td style="text-align: left;"><code>ls models/*.gguf</code></td>
+<td style="text-align: left;">File present (~4.2GB)</td>
 </tr>
 <tr>
 <td style="text-align: left;">16GB+ RAM/VRAM (recommended)</td>
 <td style="text-align: left;">System info check</td>
-<td style="text-align: left;">Any laptop/GPU with ~8-15GB free for the ternary build</td>
+<td style="text-align: left;">Any laptop/GPU with ~8GB free for the model and runtime</td>
 </tr>
 </tbody>
 </table>
@@ -156,7 +156,7 @@
 <h3 id="key-constraints-by-design">Key Constraints (By Design)<a class="headerlink" href="#key-constraints-by-design" title="Permanent link">#</a></h3>
 <ol>
 <li><strong>Air-Gapped:</strong> Zero cloud API calls. All AI inference runs locally via <code>llama-server</code>.</li>
-<li><strong>Local LLM:</strong> Ternary Bonsai 27B, a ~27B-class ternary model with a ~7.2GB footprint — fits on a single laptop or GPU, no 128GB server required.</li>
+<li><strong>Local LLM:</strong> Gemma 4 E4B, a compact 4B-class model with a 4.2 GB footprint — fits on a single laptop or GPU, no 128GB server required.</li>
 <li><strong>Thread-Safe:</strong> SQLite WAL mode ensures concurrent read/write safety.</li>
 <li><strong>Professional Tone:</strong> No emojis. Enterprise-grade output only.</li>
 </ol>
@@ -186,7 +186,7 @@
                     │  │  ┌──▼──┐    ┌───▼────┐ ┌───▼────┐  │ │
                     │  │  │SQLite│    │llama-  │ │Qdrant  │  │ │
                     │  │  │(WAL) │    │server  │ │(RAG)   │  │ │
-                    │  │  │      │    │Bonsai27B│ │        │  │ │
+                    │  │  │      │    │Gemma4E4B│ │        │  │ │
                     │  │  └──────┘    └────────┘ └────────┘  │ │
                     │  └─────────────────────────────────────┘ │
                     └──────────────────────────────────────────┘
@@ -263,7 +263,7 @@ ROI Analytics (time saved, cost saved, efficiency %)
 </code></pre></div>
 
 <p>The <code>.env</code> file configures:
-- <strong>AI Model:</strong> <code>MODEL_NAME=qwen3.6-27b</code>
+- <strong>AI Model:</strong> <code>MODEL_NAME=gemma3:4b</code>
 - <strong>Embedding Model:</strong> <code>EMBEDDING_MODEL=BAAI/bge-m3</code>
 - <strong>Database:</strong> <code>DB_PATH=data/pentest.db</code>
 - <strong>Vector Store:</strong> <code>VECTOR_DB_PATH=data/qdrant_db</code>
@@ -339,7 +339,7 @@ ROI Analytics (time saved, cost saved, efficiency %)
 <div class="codehilite"><pre><span></span><code>Phase 1 ✓ Python 3.10+ detected
 Phase 2 ✓ Ollama CLI found
 Phase 3 ✓ Ollama service responding on localhost:11434
-Phase 4 ✓ qwen3.6-27b model loaded
+Phase 4 ✓ gemma3:4b model loaded
 Phase 5 ✓ Virtual environment activated, dependencies installed
 Phase 6 ✓ data/ directory verified
 Phase 7 ✓ Bridge service started (background)
@@ -385,6 +385,9 @@ Phase 8 ✓ Streamlit launching on http://localhost:8501
 <p><strong>Talking Point:</strong> <em>"These identifiers tag every report and metric. When the Director Dashboard calculates ROI, it groups by program and contract — so a government program manager can see exactly how much time and money ASCENSION saved on their specific contract."</em></p>
 </blockquote>
 <h4 id="theme-engine">Theme Engine<a class="headerlink" href="#theme-engine" title="Permanent link">#</a></h4>
+<blockquote>
+<p><strong>Update:</strong> the interface now ships a single master theme (dark, sharp-cornered, amber accent) and navigation moved from top tabs to a left sidebar rail. There is no theme switcher, so the theme-switching steps and per-theme colors described in this section no longer apply; skip them when presenting.</p>
+</blockquote>
 <p>Demonstrate all three themes by clicking each radio button:</p>
 <table>
 <thead>
@@ -609,7 +612,7 @@ Compliance Suggestions (NIST, MITRE, CAPEC, CWE)
 Prompt Assembly (Senior Pentester persona)
     │
     ▼
-llama-server (Ternary Bonsai 27B) → Streaming Response
+llama-server (Gemma 4 E4B) → Streaming Response
     │
     ▼
 Real-time Markdown Rendering (with ▌ cursor)
@@ -1300,8 +1303,8 @@ Bitcoin wallet: 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
 </tr>
 <tr>
 <td style="text-align: left;">"Model not found"</td>
-<td style="text-align: left;">qwen3.6-27b not pulled</td>
-<td style="text-align: left;">Run <code>ollama pull qwen3.6-27b</code></td>
+<td style="text-align: left;">gemma3:4b not pulled</td>
+<td style="text-align: left;">Run <code>ollama pull gemma3:4b</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">Streamlit crashes on startup</td>
@@ -1703,7 +1706,7 @@ A: <code>Savings = (Manual_Hours - AI_Hours) × $200/hr</code>. Manual hours are
 <em>This document is the authoritative guide for demonstrating Project ASCENSION to all audiences.</em></p>
 </main>
 <footer class="page-footer">
-  Generated from <code>docs/DEMO_PLAYBOOK.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>docs/DEMO_PLAYBOOK.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>

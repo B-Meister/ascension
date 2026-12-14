@@ -24,7 +24,7 @@
 <h2 id="2-the-glossary-what-do-these-acronyms-mean">2. The Glossary (What do these acronyms mean?)<a class="headerlink" href="#2-the-glossary-what-do-these-acronyms-mean" title="Permanent link">#</a></h2>
 <p>When reading the code, you will see a lot of jargon. Here is your cheat sheet:</p>
 <ul>
-<li><strong>LLM / llama-server</strong>: A Large Language Model (like ChatGPT, but running entirely on our own local machine so we don't leak secret data to the internet). By default we use <strong><code>llama-server</code></strong> (from the PrismML llama.cpp fork) to run our model, Ternary Bonsai 27B; Ollama is also supported for other models.</li>
+<li><strong>LLM / llama-server</strong>: A Large Language Model (like ChatGPT, but running entirely on our own local machine so we don't leak secret data to the internet). By default we use <strong><code>llama-server</code></strong> (from upstream llama.cpp) to run our model, Gemma 4 E4B; Ollama is also supported for other models.</li>
 <li><strong>RAG (Retrieval-Augmented Generation)</strong>: A fancy term for "giving the AI a textbook to read before asking it a question." We feed the AI our cybersecurity policies so it can write reports that follow our specific rules.</li>
 <li><strong>Qdrant</strong>: A special kind of database (a "Vector Database") used for RAG. It stores text mathematically so the AI can quickly find similar paragraphs.</li>
 <li><strong>Streamlit</strong>: The Python framework we use to build the web interface. It turns python scripts into web apps very quickly.</li>
@@ -91,7 +91,7 @@ The codebase is fully documented with PEP257-compliant docstrings. Hover over an
 <p>Happy coding!</p>
 </main>
 <footer class="page-footer">
-  Generated from <code>docs/JUNIOR_ONBOARDING.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>docs/JUNIOR_ONBOARDING.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>

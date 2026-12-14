@@ -18,7 +18,7 @@
 <h2 id="may-2026-model-migration-accuracy-optimization">🟢 May 2026: Model Migration &amp; Accuracy Optimization<a class="headerlink" href="#may-2026-model-migration-accuracy-optimization" title="Permanent link">#</a></h2>
 <p><strong>Primary Goal:</strong> Transition from the 8B model to the 27B model and push report generation and mapping accuracy to the 95% threshold.</p>
 <ul>
-<li>[x] <strong>Stage the Model:</strong> Load <code>Qwen3.6-27B-UD-Q4_K_XL.gguf</code> into your local Ollama instance and update <code>modules/config.py</code> (<code>MODEL_NAME</code>).</li>
+<li>[x] <strong>Stage the Model:</strong> Run <code>./start.sh</code> (or <code>Start.bat</code>) to download the default model (Gemma 4 E4B) and start <code>llama-server</code>.</li>
 <li>[x] <strong>Retune Prompts:</strong> Re-engineer the JSON prompts in <code>data/prompts.json</code> specifically for the 27B model's reasoning style, ensuring strict adherence to the "Senior Penetration Tester" persona without conversational filler.</li>
 <li>[x] <strong>RAG Pipeline Enhancements:</strong> Evaluate upgrading embeddings (e.g., <code>BAAI/bge-large-en-v1.5</code>), refine chunking parameters, and perfect the <code>NISTControlSplitter</code> regex.</li>
 <li>[x] <strong>Hardware Profiling:</strong> Stress-test the ASUS Ascent GX10 to confirm the 27B model operates stably within the 128GB Unified Memory constraints.</li>
@@ -66,7 +66,7 @@
 </ul>
 </main>
 <footer class="page-footer">
-  Generated from <code>MILESTONES.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>MILESTONES.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>

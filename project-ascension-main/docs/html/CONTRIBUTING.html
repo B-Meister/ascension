@@ -30,7 +30,7 @@
 <li><strong>Python 3.13+</strong> (tested on 3.13.3)</li>
 <li><strong>Ollama</strong> - Local LLM inference engine</li>
 <li>Install from <a href="https://ollama.ai">https://ollama.ai</a></li>
-<li>Required model: <code>qwen3.6-27b</code></li>
+<li>Default model: Gemma 4 E4B (downloaded by <code>./start.sh</code> / <code>Start.bat</code>)</li>
 <li><strong>128GB RAM</strong> (recommended for 27B model, 32GB minimum with quantized models)</li>
 <li><strong>macOS or Linux</strong> (Windows not officially supported for air-gapped deployment)</li>
 </ul>
@@ -45,7 +45,7 @@
 <li>
 <p><strong>Install Ollama model</strong>:
    <code>bash
-   ollama pull qwen3.6-27b</code></p>
+   ollama pull gemma3:4b</code></p>
 </li>
 <li>
 <p><strong>Create virtual environment</strong>:
@@ -78,7 +78,7 @@
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">#</a></h3>
 <p>Project configuration is centralized in <a href="modules/config.py"><code>modules/config.py</code></a>. Override defaults using environment variables in a <code>.env</code> file:</p>
 <div class="codehilite"><pre><span></span><code><span class="c1"># .env file example</span>
-<span class="nv">MODEL_NAME</span><span class="o">=</span>Ternary-Bonsai-27B
+<span class="nv">MODEL_NAME</span><span class="o">=</span>Gemma-4-E4B
 <span class="nv">INFERENCE_ENGINE</span><span class="o">=</span>llamacpp_server
 <span class="nv">LLAMACPP_SERVER_ENDPOINT</span><span class="o">=</span>http://localhost:8080/v1
 <span class="nv">OLLAMA_MAX_REQUESTS_PER_MINUTE</span><span class="o">=</span><span class="m">10</span>
@@ -463,7 +463,7 @@ Fixes #42
 <p><em>Last updated: 2026-06-02</em></p>
 </main>
 <footer class="page-footer">
-  Generated from <code>CONTRIBUTING.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>CONTRIBUTING.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>

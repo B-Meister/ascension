@@ -42,7 +42,7 @@ build)</strong>, rather than instructions for features you can click on today.</
 <h3 id="critical-operational-constraints">Critical Operational Constraints<a class="headerlink" href="#critical-operational-constraints" title="Permanent link">#</a></h3>
 <p>To maintain compliance and deployment integrity, the system enforces the following constraints:
 1. <strong>Air-Gapped Deployment:</strong> Local execution only. No third-party or cloud API calls are allowed.
-2. <strong>Local Inference:</strong> AI generation is handled strictly through a local Ollama instance running the <code>qwen3.6-27b</code> model.
+2. <strong>Local Inference:</strong> AI generation is handled strictly through a local Ollama instance running the <code>gemma3:4b</code> model.
 3. <strong>Professional Security Tone:</strong> Zero emojis are used across any generated report or system output.
 4. <strong>Thread-Safe Data Operations:</strong> All persistent storage accesses must be thread-safe, utilizing SQLite WAL (Write-Ahead Logging) mode and retry decorators to prevent database locking during concurrent reads and writes.</p>
 <hr />
@@ -56,7 +56,7 @@ build)</strong>, rather than instructions for features you can click on today.</
 *   <strong>Hardware Reference:</strong> ASUS Ascent GX10 or any workstation with sufficient unified memory / GPU VRAM to run a 27B parameter MoE model.</p>
 <h3 id="step-1-model-retrieval">Step 1: Model Retrieval<a class="headerlink" href="#step-1-model-retrieval" title="Permanent link">#</a></h3>
 <p>Before launching the application, download the required local LLM. Open a terminal and execute:</p>
-<div class="codehilite"><pre><span></span><code>ollama<span class="w"> </span>pull<span class="w"> </span>qwen3.6-27b
+<div class="codehilite"><pre><span></span><code>ollama<span class="w"> </span>pull<span class="w"> </span>gemma3:4b
 </code></pre></div>
 
 <h3 id="step-2-environment-configuration">Step 2: Environment Configuration<a class="headerlink" href="#step-2-environment-configuration" title="Permanent link">#</a></h3>
@@ -70,7 +70,7 @@ DB_PATH="data/pentest.db"
 VECTOR_DB_PATH="data/qdrant_db"
 LIVE_FEED_PATH="data/live_feed.json"
 MONITORED_DIR="data/monitored"
-MODEL_NAME="qwen3.6-27b"
+MODEL_NAME="gemma3:4b"
 </code></pre></div>
 
 <h3 id="step-3-package-installation">Step 3: Package Installation<a class="headerlink" href="#step-3-package-installation" title="Permanent link">#</a></h3>
@@ -113,7 +113,7 @@ pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </s
 <li><strong>Python Check:</strong> Verifies Python 3.10+ is available on the system PATH.</li>
 <li><strong>Ollama Check:</strong> Verifies the Ollama CLI binary is installed and accessible.</li>
 <li><strong>Ollama Service Health:</strong> Sends an HTTP request to <code>http://localhost:11434/api/tags</code> to confirm the Ollama inference server is running and responsive. Timeout: 2 seconds.</li>
-<li><strong>Model Verification:</strong> Runs <code>ollama list</code> and scans the output for <code>qwen3.6-27b</code>. If the model is not found, the script automatically executes <code>ollama pull qwen3.6-27b</code>. This is the only phase that requires network connectivity (initial pull only).</li>
+<li><strong>Model Verification:</strong> Runs <code>ollama list</code> and scans the output for <code>gemma3:4b</code>. If the model is not found, the script automatically executes <code>ollama pull gemma3:4b</code>. This is the only phase that requires network connectivity (initial pull only).</li>
 <li><strong>Virtual Environment:</strong> Checks if a <code>venv/</code> directory exists. If not, creates one via <code>python -m venv venv</code>, activates it, and installs all dependencies from <code>requirements.txt</code>.</li>
 <li><strong>Data Directory Init:</strong> Creates the <code>data/</code> directory if it does not exist, ensuring the database and feed files have a write target.</li>
 <li><strong>Bridge Background Launch:</strong> Starts the Bridge module (<code>python -m modules.bridge</code>) as a background process, redirecting stdout to <code>bridge.log</code> and stderr to <code>bridge_err.log</code>.</li>
@@ -2047,7 +2047,7 @@ pytest<span class="w"> </span>tests/test_integration_rag_pipeline.py
 <h4 id="11-boot-script-fails-at-model-pull">11. Boot Script Fails at Model Pull<a class="headerlink" href="#11-boot-script-fails-at-model-pull" title="Permanent link">#</a></h4>
 <ul>
 <li><strong>Cause:</strong> The system lacks internet connectivity for the initial model download, the Ollama service is not running on port 11434, or there is insufficient disk space for the 27B parameter model (~20 GB).</li>
-<li><strong>Fix:</strong> For air-gapped deployments, pre-download the model on a connected machine (<code>ollama pull qwen3.6-27b</code>) and transfer the model files. Verify Ollama is listening: <code>curl http://localhost:11434/api/tags</code>. Check available disk space with <code>df -h</code> or <code>Get-PSDrive</code>.</li>
+<li><strong>Fix:</strong> For air-gapped deployments, pre-download the model on a connected machine (<code>ollama pull gemma3:4b</code>) and transfer the model files. Verify Ollama is listening: <code>curl http://localhost:11434/api/tags</code>. Check available disk space with <code>df -h</code> or <code>Get-PSDrive</code>.</li>
 </ul>
 <h4 id="12-remediation-times-not-appearing-in-director-dashboard">12. Remediation Times Not Appearing in Director Dashboard<a class="headerlink" href="#12-remediation-times-not-appearing-in-director-dashboard" title="Permanent link">#</a></h4>
 <ul>
@@ -2089,7 +2089,7 @@ pytest<span class="w"> </span>tests/test_integration_rag_pipeline.py
 <p><em>This document serves as the technical and operational manual for Project ASCENSION.</em></p>
 </main>
 <footer class="page-footer">
-  Generated from <code>docs/user_manual.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>docs/user_manual.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>

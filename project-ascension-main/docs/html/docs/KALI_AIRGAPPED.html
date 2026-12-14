@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using ASCENSION on an air-gapped Kali Linux machine | Project ASCENSION Docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home-link" href="../index.html">&larr; Documentation Index</a>
+  <span class="source-path">docs/KALI_AIRGAPPED.md</span>
+</header>
+<main class="markdown-body">
+<h1 id="using-ascension-on-an-air-gapped-kali-linux-machine">Using ASCENSION on an air-gapped Kali Linux machine<a class="headerlink" href="#using-ascension-on-an-air-gapped-kali-linux-machine" title="Permanent link">#</a></h1>
+<p>This is the field guide for a Kali Linux (x86_64) laptop that is only connected to a tactical network,
+with no internet. ASCENSION never needs a network: the web page, the language model and the document
+search all run on the same machine, and the servers listen on <code>127.0.0.1</code> only.</p>
+<blockquote>
+<p>Status: the Windows path was tested end to end, including offline. The Linux path (<code>start.sh</code>) uses
+the same launcher but has <strong>not</strong> been run on Kali yet. Do a dry run on a spare Kali box before an
+engagement, and note anything that differs.</p>
+</blockquote>
+<h2 id="1-what-you-need">1. What you need<a class="headerlink" href="#1-what-you-need" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connected Linux machine</td>
+<td>Same OS family and CPU type as the Kali target (Linux x86_64). Used once to build the bundle. A Windows or macOS machine cannot build a Linux bundle.</td>
+</tr>
+<tr>
+<td>Kali target</td>
+<td>Linux x86_64, 16 GB RAM or more, about 20 GB free disk. ARM Kali (Raspberry Pi, ARM VMs) is not covered by the automatic setup.</td>
+</tr>
+<tr>
+<td>Transfer media</td>
+<td>At least 16 GB, formatted <strong>exFAT, NTFS or ext4</strong>. FAT32 cannot hold the 7.6 GB model file.</td>
+</tr>
+<tr>
+<td>Already on Kali</td>
+<td><code>bash</code>, <code>tar</code>, <code>sha256sum</code> (all standard). No Python, pip or git needed.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-prepare-on-the-connected-machine-once">2. Prepare on the connected machine (once)<a class="headerlink" href="#2-prepare-on-the-connected-machine-once" title="Permanent link">#</a></h2>
+<div class="codehilite"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>&lt;your<span class="w"> </span>repository<span class="w"> </span>URL&gt;<span class="w"> </span>project-ascension
+<span class="nb">cd</span><span class="w"> </span>project-ascension
+./start.sh<span class="w"> </span>--prepare-offline
+</code></pre></div>
+
+<p>This downloads about 12 GB (Python, every package, llama.cpp, the model, the embedding models) into
+<code>offline-bundle/</code> with a SHA-256 checksum for every file. It takes a while and needs internet.
+The <code>--bundle-backends cpu,cuda</code> option is Windows-only; on Linux the bundle contains the CPU build.</p>
+<h2 id="3-move-it-to-the-kali-machine">3. Move it to the Kali machine<a class="headerlink" href="#3-move-it-to-the-kali-machine" title="Permanent link">#</a></h2>
+<p>Copy the <strong>whole project folder</strong> (including <code>offline-bundle/</code>) with your approved media process.
+You may leave out <code>.runtime/</code> and <code>models/</code>. Keep your own media-scanning and chain-of-custody steps;
+the launcher's checksum check proves the copy is intact, not that the source is trustworthy.</p>
+<h2 id="4-run-it">4. Run it<a class="headerlink" href="#4-run-it" title="Permanent link">#</a></h2>
+<div class="codehilite"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>project-ascension
+./start.sh
+</code></pre></div>
+
+<ul>
+<li>It detects <code>offline-bundle/</code>, verifies the checksums once (a minute or two), installs from the
+  bundle with no network, loads the model, and prints <code>ASCENSION is running: http://127.0.0.1:8501</code>.</li>
+<li>Open that address in Firefox on the same machine. Use <code>./start.sh --no-browser</code> on a headless box.</li>
+<li><strong>Keep that terminal open.</strong> Closing it or pressing Ctrl+C stops the app (and the browser then shows
+  "Is Streamlit still running?" / "Are you connected to the internet?" - that is only Streamlit's
+  wording for a lost connection).</li>
+<li>Useful options: <code>--ctx 8192</code> (less memory), <code>--ui-port 8502</code>, <code>--llm-port 8081</code>.</li>
+</ul>
+<h2 id="5-a-typical-engagement-workflow">5. A typical engagement workflow<a class="headerlink" href="#5-a-typical-engagement-workflow" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Collect</strong> with the normal Kali tools, saving machine-readable output:
+   - <code>nmap -sV -oX scan.xml &lt;targets&gt;</code>
+   - Nessus export (<code>.nessus</code> XML), Burp Suite XML, OWASP ZAP JSON report
+   - or a normalized CSV (columns: Host, Port, Service, Finding, Severity, CVSS, CVSS_v4, Details)</li>
+<li><strong>Ingest</strong> in the <strong>Live Ops</strong> tab: drag the files into the uploader. Findings appear in the table
+   with severity and CVSS. (Dropping files in <code>data/monitored/</code> also feeds the folder watcher.)</li>
+<li><strong>Write up</strong> in <strong>Analyst Workbench</strong>: pick a finding, click <em>Generate Single Report</em>, then refine
+   ("make it PowerShell-specific", "add NIST mappings"). The same page produces CVSS and DREAD scores,
+   STRIDE models, Jira/GitHub/ITSM ticket text, IR playbooks and fix scripts.</li>
+<li><strong>Load your rules</strong> in <strong>Knowledge Base</strong>: upload the unit's policies and the NIST/compliance PDFs.
+   Reports then cite them. Use <em>Reset Knowledge Base</em> between customers so nothing carries over.</li>
+<li><strong>Export</strong> the report as DOCX, PDF or HTML, and use <strong>Director Dashboard</strong> for time and cost metrics.</li>
+</ol>
+<p>The model's output is a draft. An analyst must review every report before it leaves the tool.</p>
+<h2 id="6-tactical-network-notes">6. Tactical-network notes<a class="headerlink" href="#6-tactical-network-notes" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>No outbound traffic.</strong> The launcher turns off Hugging Face access and usage telemetry, and the app
+  makes no internet calls. Your firewall can block everything outbound and it will still work.</li>
+<li><strong>Single-user by design.</strong> The UI has no login. Do not bind it to <code>0.0.0.0</code> or open port 8501 on
+  the network. To let a teammate use the same machine, tunnel instead:
+  <code>ssh -L 8501:127.0.0.1:8501 kali@&lt;host&gt;</code> and browse to <code>http://127.0.0.1:8501</code> on their laptop.</li>
+<li><strong>Data stays in the folder.</strong> Reports and the findings database are in <code>data/</code> (for example
+  <code>data/pentest.db</code>); the document index is in <code>data/qdrant_db/</code>. Sanitize or delete these between
+  engagements according to your handling rules. <code>.runtime/</code> and <code>models/</code> hold only software.</li>
+<li><strong>Speed.</strong> The Linux launcher uses the CPU build, so a 27B model is slow. If the machine has an
+  NVIDIA GPU, build or obtain a CUDA <code>llama-server</code> (llama.cpp build b11556 or newer, because older
+  builds silently produce garbage for this model) and start with <code>./start.sh --server /path/to/llama-server</code>.</li>
+<li><strong>Updating.</strong> To change the model, packages or llama.cpp version, rebuild the bundle on a connected
+  machine and replace the folder. Do not try to update in the field.</li>
+</ul>
+<h2 id="7-if-something-goes-wrong">7. If something goes wrong<a class="headerlink" href="#7-if-something-goes-wrong" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"This offline bundle was built for ..., but this machine is ..."</td>
+<td>The bundle was built on another OS or CPU type. Rebuild on a matching Linux x86_64 machine.</td>
+</tr>
+<tr>
+<td>"bundle is damaged / incomplete"</td>
+<td>The copy is damaged or partial. Copy the whole folder again (and check the media is not FAT32).</td>
+</tr>
+<tr>
+<td>"Port 8501 is in use"</td>
+<td>ASCENSION is already running, or another program has the port. Use <code>--ui-port</code>.</td>
+</tr>
+<tr>
+<td>llama-server exits at start</td>
+<td>Out of memory: use <code>--ctx 8192</code> or <code>--ctx 4096</code>. See <code>.runtime/logs/llama-server.log</code>.</td>
+</tr>
+<tr>
+<td>Browser says it can't connect</td>
+<td>The terminal running <code>start.sh</code> was closed. Start it again and reload.</td>
+</tr>
+<tr>
+<td>Page loads slowly the first time</td>
+<td>The embedding models load on the first page view (about 20 seconds).</td>
+</tr>
+</tbody>
+</table>
+<p>Logs are in <code>.runtime/logs/</code> (<code>llama-server.log</code>, <code>streamlit.log</code>) and <code>logs/ascension.log</code>.</p>
+</main>
+<footer class="page-footer">
+  Generated from <code>docs/KALI_AIRGAPPED.md</code> on 2026-12-14 20:30:12 UTC by
+  <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
+</footer>
+</body>
+</html>

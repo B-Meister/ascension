@@ -35,12 +35,10 @@
 <li><strong>AI Backend:</strong> Pluggable inference provider (<code>modules/inference_provider.py</code>); default is
   <code>llamacpp_server</code>, an HTTP client for an externally-run <code>llama-server</code> process. Ollama,
   vLLM, SGLang, and Atlas are also supported.</li>
-<li><strong>Model:</strong> Ternary Bonsai 27B (PrismML, built from Qwen3.6-27B) — <code>Config.MODEL_NAME</code>,
-  served from <code>Ternary/Ternary-Bonsai-27B-PQ2_0.gguf</code> via the PrismML llama.cpp fork's
-  <code>llama-server</code> (vendor-specific GGUF architecture/quantization; <strong>not</strong> loadable by Ollama
-  or stock <code>llama-cpp-python</code> — see <code>README.md</code> § Deployment Instructions). Dual-model
-  strategy with <code>MODEL_NAME_HEAVY</code> for Critical/High findings (currently the same model;
-  no separate heavy variant ships with Bonsai).</li>
+<li><strong>Model:</strong> Gemma 4 E4B (Google, Apache-2.0) by default — <code>Config.MODEL_NAME</code>, a 4.2 GB GGUF served by
+  upstream <code>llama-server</code> (started by <code>scripts/launcher.py</code>; alternatives via <code>--profile</code>: <code>phi4mini</code>,
+  <code>granite</code>). No Qwen-family models are used anywhere (a deployment restriction). <code>MODEL_NAME_HEAVY</code>
+  exists for a separate Critical/High model (currently the same model).</li>
 <li><strong>Prompts:</strong> JSON templates (<code>data/prompts.json</code>)</li>
 <li><strong>Embeddings:</strong> HuggingFace <code>BAAI/bge-m3</code> (1024-dim dense, 8192 token context, multilingual)</li>
 <li><strong>Vector DB:</strong> Qdrant (embedded mode, Rust-based) via <code>rag_engine.py</code></li>
@@ -197,8 +195,8 @@ resolved dynamically via <code>os.path</code> relative to the repo root, see <co
 <h3 id="uiapppy-frontend-orchestrator"><code>ui/app.py</code> - Frontend Orchestrator<a class="headerlink" href="#uiapppy-frontend-orchestrator" title="Permanent link">#</a></h3>
 <p>Primary Streamlit application with:
 - Session state initialization (AIEngine, SessionManager, FileMonitor)
-- Theme engine with 4 modes: Midnight Blue (default), Operator (Green), Director (Light), War Room (Red)
-- Tab routing to all 4 core MVP tabs in ui/tabs/ (experimental tabs archived in <code>_archive/ui_tabs/</code>)
+- Single master theme (<code>ui/styles.py</code> + <code>.streamlit/config.toml</code>): dark, 2px corners, hairline borders, one amber accent. No theme switcher.
+- Page routing via the sidebar navigation rail (<code>ui/pentestpad.py</code>): Dashboard plus the core pages in ui/tabs/ (Live Ops, Analyst Workbench, MITRE ATT&amp;CK, Director Dashboard, Knowledge Base); only the active page renders (experimental tabs archived in <code>_archive/ui_tabs/</code>)
 - Periodic auto-save functionality</p>
 <h3 id="uisidebarpy-sidebar-theme-engine"><code>ui/sidebar.py</code> - Sidebar &amp; Theme Engine<a class="headerlink" href="#uisidebarpy-sidebar-theme-engine" title="Permanent link">#</a></h3>
 <ul>
@@ -247,8 +245,8 @@ resolved dynamically via <code>os.path</code> relative to the repo root, see <co
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Config</span><span class="p">(</span><span class="n">BaseSettings</span><span class="p">):</span>
     <span class="c1"># AI Configuration</span>
-    <span class="n">MODEL_NAME</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Ternary-Bonsai-27B"</span>
-    <span class="n">MODEL_NAME_HEAVY</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Ternary-Bonsai-27B"</span>  <span class="c1"># For Critical/High findings</span>
+    <span class="n">MODEL_NAME</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Gemma-4-E4B"</span>
+    <span class="n">MODEL_NAME_HEAVY</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Gemma-4-E4B"</span>  <span class="c1"># For Critical/High findings</span>
     <span class="n">INFERENCE_ENGINE</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"llamacpp_server"</span>  <span class="c1"># talks to an external `llama-server`</span>
     <span class="n">LLAMACPP_SERVER_ENDPOINT</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"http://localhost:8080/v1"</span>
     <span class="n">OLLAMA_MAX_REQUESTS_PER_MINUTE</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span>
@@ -582,7 +580,8 @@ pytest<span class="w"> </span>tests/test_parsers.py::test_nmap_parser
 <span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">cvss_score</span>         <span class="c1"># Calculated score</span>
 
 <span class="c1"># UI State</span>
-<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">theme</span>              <span class="c1"># Current theme</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">chart_theme</span>        <span class="c1"># Plotly template name ("ascension")</span>
+<span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">nav_page</span>           <span class="c1"># Active page in the sidebar navigation</span>
 <span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="p">[</span><span class="s1">'ai_temp'</span><span class="p">]</span>         <span class="c1"># Model temperature setting</span>
 <span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">program_name</span>       <span class="c1"># Engagement program name</span>
 <span class="n">st</span><span class="o">.</span><span class="n">session_state</span><span class="o">.</span><span class="n">contract_id</span>        <span class="c1"># Contract identifier</span>
@@ -844,7 +843,7 @@ pytest<span class="w"> </span>tests/test_parsers.py::test_nmap_parser
 <tr>
 <td>Start model server</td>
 <td>System</td>
-<td><code>llama-server -m Ternary/Ternary-Bonsai-27B-PQ2_0.gguf --port 8080 -ngl 99</code> (PrismML llama.cpp fork)</td>
+<td><code>./start.sh</code> (or <code>Start.bat</code>); manual: <code>llama-server -m models/&lt;model&gt;.gguf --port 8080 --jinja</code></td>
 </tr>
 <tr>
 <td>Generate API docs</td>
@@ -885,7 +884,7 @@ pytest<span class="w"> </span>tests/test_parsers.py::test_nmap_parser
 </ol>
 </main>
 <footer class="page-footer">
-  Generated from <code>CLAUDE.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>CLAUDE.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>

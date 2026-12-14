@@ -103,7 +103,7 @@
 <p><strong>Core Architecture:</strong></p>
 <div class="codehilite"><pre><span></span><code>+---------------------+     +-------------------+     +------------------+
 | Streamlit Web UI    |     | llama-server       |     | SQLite (WAL)     |
-|                     |&lt;---&gt;| Ternary Bonsai 27B |&lt;---&gt;| pentest.db       |
+|                     |&lt;---&gt;| Gemma 4 E4B        |&lt;---&gt;| pentest.db       |
 | 4 Operational Tabs  |     | + Qdrant RAG       |     | + Bridge JSON    |
 +---------------------+     +-------------------+     +------------------+
 </code></pre></div>
@@ -159,7 +159,7 @@
 </table>
 <p><strong>What makes it unique:</strong></p>
 <ol>
-<li><strong>Completely air-gapped.</strong> Zero external API calls. The ~27B-class Ternary Bonsai model (a ~7.2GB ternary GGUF) runs locally on the deployment hardware via <code>llama-server</code>. No data ever leaves the machine.</li>
+<li><strong>Completely air-gapped.</strong> Zero external API calls. The Gemma 4 E4B model (a 4.2 GB GGUF) runs locally on the deployment hardware via <code>llama-server</code>. No data ever leaves the machine.</li>
 <li><strong>RAG-enhanced accuracy.</strong> Retrieval-Augmented Generation grounds the AI against authoritative NIST 800-53, MITRE ATT&amp;CK, and CAPEC documentation stored locally in Qdrant, preventing hallucinated compliance references.</li>
 <li><strong>Four operational perspectives.</strong> A single platform serves the Operator (Live Ops), the Analyst (deep-dive refinement), the Director (ROI and trends), and the Reverse Engineer (binary analysis).</li>
 <li><strong>Integration-ready.</strong> Dispatches findings to Ghostwriter, VECTR, RedEye, and CLIO when connected.</li>
@@ -211,7 +211,7 @@
 
 <span class="c"># 3. Required model is pulled</span>
 <span class="n">ollama</span> <span class="n">list</span>
-<span class="c"># Expected: qwen3.6-27b (or qwen3.6-27b:latest) appears in the list</span>
+<span class="c"># Expected: gemma3:4b (or gemma3:4b) appears in the list</span>
 
 <span class="c"># 4. Ollama daemon is responsive</span>
 <span class="nb">curl </span><span class="n">http</span><span class="p">://</span><span class="n">localhost</span><span class="p">:</span><span class="n">11434</span><span class="p">/</span><span class="n">api</span><span class="p">/</span><span class="n">tags</span>
@@ -357,7 +357,7 @@ Seeding Complete!
 <tbody>
 <tr>
 <td>MODEL_NAME</td>
-<td>qwen3.6-27b</td>
+<td>gemma3:4b</td>
 <td>Must match <code>ollama list</code> output</td>
 </tr>
 <tr>
@@ -391,7 +391,7 @@ Seeding Complete!
 1. Verifies Python installation
 2. Verifies Ollama installation
 3. Checks Ollama daemon is running (HTTP health check to port 11434)
-4. Checks for the qwen3.6-27b model, pulls if missing
+4. Checks for the gemma3:4b model, pulls if missing
 5. Creates/activates the virtual environment
 6. Installs Python dependencies from requirements.txt
 7. Starts the Bridge service as a background process
@@ -410,11 +410,14 @@ Seeding Complete!
 <p><strong>Expected result:</strong> Your default browser opens to http://localhost:8501 showing the ASCENSION interface with the title "PROJECT ASCENSION" and the subtitle displaying the configured model name.</p>
 <p><strong>What the audience sees on first load:</strong></p>
 <div class="codehilite"><pre><span></span><code>PROJECT ASCENSION
-Model: qwen3.6-27b | Program: [empty] | Contract: [empty]
+Model: gemma3:4b | Program: [empty] | Contract: [empty]
 
 [Live Ops (Swarm)] [Analyst (Refine)] [Director (Metrics)] [RE Lab]
 </code></pre></div>
 
+<blockquote>
+<p><strong>Update:</strong> the interface now ships a single master theme (dark, sharp-cornered, amber accent) and navigation moved from top tabs to a left sidebar rail. There is no theme switcher, so the theme-switching steps and per-theme colors described in this section no longer apply; skip them when presenting.</p>
+</blockquote>
 <p>The interface loads in the <strong>Operator (Green)</strong> theme by default -- dark background with green text, giving a cybersecurity operations aesthetic.</p>
 <blockquote>
 <p><strong>PRESENTER NOTE:</strong> Pause here and orient the audience. Explain the four-tab layout:
@@ -449,6 +452,9 @@ SWARM PARAMETERS
 </code></pre></div>
 
 <h3 id="step-f-demonstrate-the-theme-engine">Step F: Demonstrate the Theme Engine<a class="headerlink" href="#step-f-demonstrate-the-theme-engine" title="Permanent link">#</a></h3>
+<blockquote>
+<p><strong>Update:</strong> the interface now ships a single master theme (dark, sharp-cornered, amber accent) and navigation moved from top tabs to a left sidebar rail. There is no theme switcher, so the theme-switching steps and per-theme colors described in this section no longer apply; skip them when presenting.</p>
+</blockquote>
 <p>Show the three visual themes to demonstrate audience-specific presentation modes:</p>
 <ol>
 <li>
@@ -660,7 +666,7 @@ Integration Dispatch: Findings sent to any configured integrations
   2. Build a context string with all available data
   3. Query the Compliance Engine for NIST/MITRE/CAPEC/CWE mappings
   4. Query Qdrant RAG for relevant knowledge base context
-  5. Send the enriched prompt to Ollama (qwen3.6-27b)
+  5. Send the enriched prompt to Ollama (gemma3:4b)
   6. Stream the AI response token-by-token
   7. Save the completed report to SQLite via reporting.save_report()
   8. Update the progress bar
@@ -1188,7 +1194,7 @@ TOTAL:              54 hours    22 hours       32 hours (59% reduction)
 <span class="n">ollama</span> <span class="n">serve</span>
 
 <span class="c"># If the model is not listed, pull it</span>
-<span class="n">ollama</span> <span class="n">pull</span> <span class="n">qwen3</span><span class="p">.</span><span class="n">6</span><span class="p">-</span><span class="n">27b</span>
+<span class="n">ollama</span> <span class="n">pull</span> <span class="n">gemma3</span><span class="p">:</span><span class="n">4b</span>
 </code></pre></div>
 
 <p><strong>Fallback strategy:</strong> If Ollama cannot be recovered during the demo, skip Steps M-N (Swarm) and S-U (Analyst AI generation). The scan ingestion, dashboards, CVSS calculator, data grid, and Director metrics all work without AI.</p>
@@ -1526,7 +1532,7 @@ TOTAL:              54 hours    22 hours       32 hours (59% reduction)
 <p><em>This document is maintained as part of the Project ASCENSION documentation suite. For technical reference, see <a href="user_manual.html">user_manual.md</a>. For architecture details, see <a href="architecture/system_overview.html">architecture/system_overview.md</a>.</em></p>
 </main>
 <footer class="page-footer">
-  Generated from <code>docs/DEMO_GUIDE.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>docs/DEMO_GUIDE.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>

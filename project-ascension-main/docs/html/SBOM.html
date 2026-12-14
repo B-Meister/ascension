@@ -34,9 +34,9 @@ removed below.</p>
 </ul>
 <h2 id="2-artificial-intelligence-machine-learning">2. Artificial Intelligence &amp; Machine Learning<a class="headerlink" href="#2-artificial-intelligence-machine-learning" title="Permanent link">#</a></h2>
 <ul>
-<li><strong>Core Large Language Model (LLM):</strong> Ternary Bonsai 27B (PrismML, built from Qwen3.6-27B) — a ~27B-class model in a ~7.2GB ternary (2-bit) GGUF. Configurable via <code>Config.MODEL_NAME</code> (default <code>Ternary-Bonsai-27B</code>); model files ship in <code>Ternary/</code> (not committed — see <code>.gitignore</code>'s <code>*.gguf</code> rule).</li>
-<li><strong>Local Inference Engine (default):</strong> <code>llamacpp_server</code> — an OpenAI-compatible HTTP client (<code>modules/inference_provider.py:LlamaCppServerProvider</code>) for an externally-run <code>llama-server</code> process built from the <a href="https://github.com/PrismML-Eng/llama.cpp">PrismML llama.cpp fork</a>, which this model's vendor-specific GGUF architecture/quantization requires. Uses <code>openai==1.109.1</code> (<code>requirements-optional.txt</code>) as its HTTP client, same as the other OpenAI-compatible providers below.</li>
-<li><strong>Alternative Inference Engine:</strong> Ollama (<code>ollama==0.6.2</code> Python client) — supported for other, Ollama-compatible models; <strong>cannot load Ternary Bonsai 27B</strong> (see § 5).</li>
+<li><strong>Core Large Language Model (LLM):</strong> Gemma 4 E4B (Google, Apache-2.0), file <code>gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf</code> (4,215,695,776 bytes, SHA-256 <code>df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3</code>, source: <code>unsloth/gemma-4-E4B-it-qat-GGUF</code> on Hugging Face). Selected with <code>scripts/launcher.py --profile</code>; alternatives <code>phi4mini</code> (Phi-4-mini-instruct Q4_K_M, Microsoft, MIT, SHA-256 <code>88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a</code>) and <code>granite</code> (Granite 4.0 Micro Q4_K_M, IBM, Apache-2.0, SHA-256 <code>97c417dcc0534b0737c74016fb2af083cb17c3b51eaac621192d23961b7024eb</code>). Configurable via <code>Config.MODEL_NAME</code> (default <code>Gemma-4-E4B</code>); model files are stored in <code>models/</code> (not committed; see <code>.gitignore</code>'s <code>*.gguf</code> rule). No Qwen-family models are used.</li>
+<li><strong>Local Inference Engine (default):</strong> <code>llamacpp_server</code> — an OpenAI-compatible HTTP client (<code>modules/inference_provider.py:LlamaCppServerProvider</code>) for an externally-run, upstream <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> <code>llama-server</code> (pinned release b12530, SHA-256 verified by the launcher). Uses <code>openai==1.109.1</code> (<code>requirements-optional.txt</code>) as its HTTP client, same as the other OpenAI-compatible providers below.</li>
+<li><strong>Alternative Inference Engine:</strong> Ollama (<code>ollama==0.6.2</code> Python client) — supported for other Ollama-compatible models (see § 5).</li>
 <li><strong>Other Pluggable Inference Backends</strong> (<code>modules/inference_provider.py</code>, optional): vLLM, SGLang, Atlas, in-process <code>llama-cpp-python</code> — via <code>openai==1.109.1</code> (OpenAI-compatible client, <code>requirements-optional.txt</code>) or the optional <code>llama-cpp-python</code> package.</li>
 <li><strong>Embeddings &amp; Reranking:</strong> <code>sentence-transformers==5.5.1</code> (BAAI/bge-m3 dense+sparse embeddings; cross-encoder reranking)</li>
 <li><strong>Structured Output Validation:</strong> <code>pydantic==2.14.1</code> models in <code>modules/schemas.py</code></li>
@@ -87,7 +87,7 @@ removed below.</p>
 </ul>
 </main>
 <footer class="page-footer">
-  Generated from <code>SBOM.md</code> on 2026-11-18 22:18:24 UTC by
+  Generated from <code>SBOM.md</code> on 2026-12-14 20:30:12 UTC by
   <code>scripts/generate_html_docs.py</code> &middot; Project ASCENSION
 </footer>
 </body>
