@@ -151,7 +151,7 @@ graph TB
 | Component | Technology |
 |-----------|-----------|
 | **Frontend** | Streamlit |
-| **AI/LLM** | Ternary Bonsai 27B via `llama-server` (PrismML fork) by default; pluggable Ollama/vLLM/SGLang/Atlas |
+| **AI/LLM** | Gemma 4 E4B via `llama-server` by default; pluggable Ollama/vLLM/SGLang/Atlas |
 | **Vector DB** | Qdrant (embedded mode) |
 | **Embeddings** | `sentence-transformers` (BAAI/bge-m3, dense + sparse) |
 | **Database** | SQLite with WAL mode |

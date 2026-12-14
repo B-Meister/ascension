@@ -13,19 +13,19 @@
   },
   "models": {
     "primary_llm": {
-      "name": "hf.co/unsloth/Qwen3.8-27B-GGUF",
+      "name": "unsloth/gemma-4-E4B-it-qat-GGUF (gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf)",
       "format": "GGUF",
-      "runtime": "ollama",
-      "context_window": 65536,
-      "recommended_vram_gb": 32,
+      "runtime": "llama-server (llama.cpp)",
+      "context_window": 8192,
+      "recommended_vram_gb": 4,
       "purpose": "Primary vulnerability report generation and analyst synthesis"
     },
     "heavy_llm": {
-      "name": "hf.co/unsloth/Qwen3.8-27B-GGUF",
+      "name": "unsloth/gemma-4-E4B-it-qat-GGUF (gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf)",
       "format": "GGUF",
-      "runtime": "ollama",
-      "context_window": 131072,
-      "recommended_vram_gb": 32,
+      "runtime": "llama-server (llama.cpp)",
+      "context_window": 8192,
+      "recommended_vram_gb": 4,
       "purpose": "High/Critical severity deep reasoning and compliance mapping"
     },
     "embedding_model": {

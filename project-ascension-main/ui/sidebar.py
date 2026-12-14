@@ -11,6 +11,7 @@ import base64
 import functools
 import os
 import re
+import time
 
 import streamlit as st
 
@@ -30,6 +31,23 @@ def _logo_data_uri(filename: str) -> str:
             return "data:image/png;base64," + base64.b64encode(fh.read()).decode("ascii")
     except OSError:
         return ""
+
+
+def _fast_server_up() -> bool:
+    """True if the optional second (fast) llama-server answers; checked at most every 30s per session."""
+    now = time.time()
+    cached = st.session_state.get("_fast_server_probe")
+    if cached and now - cached[0] < 30:
+        return cached[1]
+    try:
+        import urllib.request
+
+        urllib.request.urlopen(Config.FAST_MODEL_ENDPOINT.rstrip("/") + "/models", timeout=0.4).close()
+        up = True
+    except Exception:
+        up = False
+    st.session_state["_fast_server_probe"] = (now, up)
+    return up
 
 
 def render_integration_status() -> None:
@@ -171,7 +189,7 @@ def render_sidebar() -> None:
         with st.expander("Inference Engine Configuration"):
             # Must mirror every engine string InferenceProviderFactory.create_provider()
             # accepts (modules/inference_provider.py). 'llamacpp_server' is the deployment
-            # default (required for vendor-fork-only GGUF builds like Ternary Bonsai 27B) --
+            # default --
             # if it were missing from this list, the selectbox below would silently fall
             # back to index 0 on first render, which the change-detection logic would then
             # treat as a user-initiated switch and reconfigure the whole app onto that
@@ -203,7 +221,7 @@ def render_sidebar() -> None:
                 "Engine",
                 engine_options,
                 index=default_index,
-                help="Select the AI backend. llama-server is required for Ternary Bonsai 27B. vLLM is best for batching/concurrency. llama.cpp is best for low memory footprint.",
+                help="Select the AI backend. llama-server (default) is started by the launcher. vLLM is best for batching/concurrency. llama.cpp is best for low memory footprint.",
             )
 
             if selected_engine != st.session_state.inference_engine:
@@ -218,17 +236,11 @@ def render_sidebar() -> None:
 
             st.caption(f"Currently active model: {Config.MODEL_NAME}")
 
-            # Optional second, genuinely-smaller model (see Config.FAST_MODEL_NAME/
-            # FAST_MODEL_ENDPOINT) for hardware too small to fit Bonsai 27B's working
-            # set in VRAM. Served by its own separately-started llama-server instance.
+            # Optional second, smaller model (see Config.FAST_MODEL_NAME/FAST_MODEL_ENDPOINT),
+            # served by its own separately-started llama-server instance. The toggle is shown
+            # only while that second server is actually reachable.
             ai_eng = st.session_state.get("ai_engine")
-            # Not shown under `--profile qwen`: that launch serves only the small model, so
-            # there is no second (Bonsai) model to switch between.
-            if (
-                ai_eng is not None
-                and hasattr(ai_eng, "set_fast_model")
-                and os.environ.get("ASCENSION_PROFILE", "bonsai") == "bonsai"
-            ):
+            if ai_eng is not None and hasattr(ai_eng, "set_fast_model") and _fast_server_up():
                 if "fast_model_enabled" not in st.session_state:
                     st.session_state.fast_model_enabled = ai_eng.is_using_fast_model()
 
@@ -237,11 +249,9 @@ def render_sidebar() -> None:
                     value=st.session_state.fast_model_enabled,
                     help=(
                         f"Switches to {Config.FAST_MODEL_NAME} ({Config.FAST_MODEL_ENDPOINT}), "
-                        "a much smaller, general-purpose model that fits entirely in a small "
-                        "GPU's VRAM -- roughly 10x faster generation on hardware too small for "
-                        "Bonsai 27B, but not specialized for security analysis and likely less "
-                        "accurate on CVSS/MITRE/structured-report tasks. Requires that model's "
-                        "llama-server to already be running on its own port."
+                        "a smaller, general-purpose model for faster generation, but likely "
+                        "less accurate on CVSS/MITRE/structured-report tasks. Requires that "
+                        "model's llama-server to already be running on its own port."
                     ),
                 )
                 if fast_enabled != st.session_state.fast_model_enabled:
@@ -249,7 +259,7 @@ def render_sidebar() -> None:
                     ai_eng.set_fast_model(fast_enabled)
                     st.rerun()
                 if fast_enabled:
-                    st.caption(f"Fast Mode ACTIVE — using {Config.FAST_MODEL_NAME}, not Bonsai.")
+                    st.caption(f"Fast Mode ACTIVE: using {Config.FAST_MODEL_NAME}.")
 
         with st.expander("Swarm Parameters"):
             temp = st.slider(

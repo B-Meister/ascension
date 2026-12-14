@@ -652,10 +652,9 @@ class LlamaCppServerProvider(InferenceProvider):
     `llama-cpp-python` bindings, themselves wrapping *upstream* llama.cpp),
     this provider talks HTTP to an already-running `llama-server` process.
     That distinction matters for model files built with custom, vendor-specific
-    ggml tensor types or architectures (e.g. Ternary Bonsai 27B's `qwen35`
-    architecture and custom 2-bit ternary tensor types), which only load
-    correctly under the vendor's own llama.cpp fork/build — not under the
-    stock `llama-cpp-python` wheel. Running that fork's `llama-server` and
+    ggml tensor types or architectures, which only load correctly under the
+    vendor's own llama.cpp fork/build — not under the stock `llama-cpp-python`
+    wheel. Running that fork's `llama-server` and
     pointing this provider at its HTTP endpoint sidesteps that limitation
     entirely, at the cost of requiring the server to be started separately
     (see `README.md` / `CLAUDE.md` for the exact build + run commands).
@@ -762,16 +761,15 @@ class InferenceProviderFactory:
 
     Supported engines:
     - 'ollama':          Local Ollama instance (easiest setup; cannot load
-                          vendor-specific/custom-kernel GGUF files such as
-                          Ternary Bonsai 27B — see 'llamacpp_server' instead)
+                          vendor-specific/custom-kernel GGUF files — see
+                          'llamacpp_server' instead)
     - 'atlas':           Atlas engine for GB10 Blackwell (3x faster, NVFP4/FP8 native)
     - 'vllm':            vLLM server (best for batch/concurrent processing)
     - 'sglang':          SGLang server (best for RAG/agentic workloads via RadixAttention)
     - 'llamacpp':        Direct llama.cpp integration via llama-cpp-python (in-process,
                           stock upstream llama.cpp kernels only)
     - 'llamacpp_server': HTTP client for an already-running `llama-server` process
-                          (default; required for vendor-fork-only GGUF builds like
-                          Ternary Bonsai 27B — see `LLAMACPP_SERVER_ENDPOINT`)
+                          (default; see `LLAMACPP_SERVER_ENDPOINT`)
 
     Atlas, vLLM, SGLang, and llamacpp_server all use OpenAI-compatible APIs, so any
     server exposing that API can be used by pointing the appropriate endpoint config at it.

@@ -20,7 +20,7 @@ Thank you for your interest in contributing to Project ASCENSION! This document 
 - **Python 3.13+** (tested on 3.13.3)
 - **Ollama** - Local LLM inference engine
   - Install from [https://ollama.ai](https://ollama.ai)
-  - Required model: `qwen3.6-27b`
+  - Default model: Gemma 4 E4B (downloaded by `./start.sh` / `Start.bat`)
 - **128GB RAM** (recommended for 27B model, 32GB minimum with quantized models)
 - **macOS or Linux** (Windows not officially supported for air-gapped deployment)
 
@@ -34,7 +34,7 @@ Thank you for your interest in contributing to Project ASCENSION! This document 
 
 2. **Install Ollama model**:
    ```bash
-   ollama pull qwen3.6-27b
+   ollama pull gemma3:4b
    ```
 
 3. **Create virtual environment**:
@@ -70,7 +70,7 @@ Project configuration is centralized in [`modules/config.py`](modules/config.py)
 
 ```bash
 # .env file example
-MODEL_NAME=Ternary-Bonsai-27B
+MODEL_NAME=Gemma-4-E4B
 INFERENCE_ENGINE=llamacpp_server
 LLAMACPP_SERVER_ENDPOINT=http://localhost:8080/v1
 OLLAMA_MAX_REQUESTS_PER_MINUTE=10

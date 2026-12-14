@@ -4,22 +4,22 @@
 **Project ASCENSION** is an air-gapped, automated penetration test reporting and engagement orchestration platform.
 *   **Core Goal:** Reduce the manual reporting burden (typically 4.0 hours per finding) down to minutes, enabling real-time operation visualization and value delivery tracking.
 *   **Architecture:** Streamlit frontend, SQLite (WAL) backend, pluggable local-AI intelligence engine (`llama-server` by default; Ollama/vLLM/SGLang/Atlas also supported).
-*   **Current State (v2.5 Production):** Fully concurrent, thread-safe, 27B-class capable at a ~7.2GB footprint via ternary quantization. Modernized RAG pipeline with Qdrant + bge-m3.
+*   **Current State (v2.5 Production):** Fully concurrent, thread-safe, runs a compact local model (Gemma 4 E4B, 4.2 GB). Modernized RAG pipeline with Qdrant + bge-m3.
 
 ---
 
 ## Slide 2: The Intelligence Engine (llama-server Integration)
 Our AI operations are strictly local to comply with air-gapped constraints.
-*   **Model:** Ternary Bonsai 27B (PrismML), a ~27B-class model in a ~7.2GB ternary GGUF — fits on a single laptop or GPU. Dual-model support: `MODEL_NAME_HEAVY` for Critical/High findings.
+*   **Model:** Gemma 4 E4B (Google, Apache-2.0), a 4.2 GB GGUF that fits on a single laptop GPU. Dual-model support: `MODEL_NAME_HEAVY` for Critical/High findings.
 *   **Interaction Layer:** `modules/ai_engine.py` orchestrates calls through `modules/inference_provider.py`, which by default talks HTTP to an externally-run `llama-server` process (`LlamaCppServerProvider`). Ollama/vLLM/SGLang/Atlas are also supported via the same provider abstraction.
-*   **Compatibility Note:** Ternary Bonsai's vendor-specific GGUF architecture/quantization requires the [PrismML llama.cpp fork](https://github.com/PrismML-Eng/llama.cpp) — it will not load under Ollama or stock `llama-cpp-python`.
+*   **Compatibility Note:** The default model runs on upstream `llama.cpp`'s `llama-server`; Ollama remains supported as an alternative engine for other models.
 *   **Prompting Strategy:** Hardened JSON templates (`data/prompts.json`) enforce the "Senior Penetration Tester" persona, aggressively suppressing conversational filler and mandating CVSS/MITRE outputs.
 *   **Streaming Execution:** AI inference uses Server-Sent Events (SSE) to prevent Streamlit UI freezes during generation.
 
 ---
 
 ## Slide 3: Local RAG Pipeline (Retrieval-Augmented Generation)
-We rely on a robust RAG implementation to ground the 27B model against authoritative standards. RAG logic lives in `modules/rag_engine.py` (~400 lines extracted from ai_engine.py).
+We rely on a robust RAG implementation to ground the local model against authoritative standards. RAG logic lives in `modules/rag_engine.py` (~400 lines extracted from ai_engine.py).
 *   **Vector Database:** Qdrant (embedded mode, Rust-based) — chosen for native hybrid search and high performance. Replaced ChromaDB in v2.4.
 *   **Embeddings:** `BAAI/bge-m3` — 1024-dim dense, 8192 token context, multilingual. Upgraded from `bge-large-en-v1.5`.
 *   **Reranker:** `BAAI/bge-reranker-v2-m3` — 8192 token limit, reranks top-K candidates for improved relevance.

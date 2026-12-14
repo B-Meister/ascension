@@ -156,8 +156,7 @@ def _check_openai_compatible_endpoint(engine: str, endpoint_env: str, default_en
         log_fail(
             f"{engine} server unreachable at {models_url} ({e}).\n"
             f"         Start the server before launching, or set ASCENSION_SKIP_MODEL_CHECK=1 to bypass.\n"
-            f"         (For Ternary Bonsai 27B: build the PrismML llama.cpp fork and run "
-            f"'llama-server -m Ternary/Ternary-Bonsai-27B-PQ2_0.gguf --port 8080' — see README.md.)"
+            f"         (Run ./start.sh or Start.bat, which downloads the model and starts llama-server; see README.md.)"
         )
         return False
 
@@ -207,7 +206,7 @@ def check_ollama_and_models(skip_model_check: bool = False) -> bool:
         )
         return False
 
-    target_model = os.environ.get("MODEL_NAME", "Ternary-Bonsai-27B")
+    target_model = os.environ.get("MODEL_NAME", "Gemma-4-E4B")
     models = [m.get("name") for m in data.get("models", [])]
 
     # Check for direct or partial match
@@ -218,8 +217,8 @@ def check_ollama_and_models(skip_model_check: bool = False) -> bool:
 
     log_fail(
         f"Required model '{target_model}' not found in local Ollama models ({models}).\n"
-        f"         Note: Ternary Bonsai 27B's vendor-specific GGUF architecture cannot be loaded by "
-        f"Ollama at all — use INFERENCE_ENGINE=llamacpp_server instead (the default).\n"
+        f"         Note: the default deployment serves the model through llama-server, not Ollama; "
+        f"use INFERENCE_ENGINE=llamacpp_server (the default).\n"
         "         For local demo with a different Ollama-compatible model, pull it or launch with "
         "ASCENSION_SKIP_MODEL_CHECK=1 to bypass."
     )

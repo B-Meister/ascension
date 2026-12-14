@@ -26,7 +26,7 @@ Since you've already run the `prepare_demo.sh` (or `prepare_demo.ps1`) script to
 2. In the **Target Selector** dropdown, pick a Critical finding (e.g., *Log4Shell (CVE-2021-44228)*).
 3. Click **Generate Report**.
 4. **The Wow Factor:** Let the audience watch the model stream the report in real-time. Point out the compliance mappings.
-   > **🗣️ What to say:** "This isn't a template. The AI is actively writing the Executive Summary, mapping it to NIST 800-53 controls (SI-4, AC-6), adding MITRE ATT&CK codes, and providing CLI commands for remediation. All of this is running entirely locally, air-gapped, using our Ternary Bonsai 27B model."
+   > **🗣️ What to say:** "This isn't a template. The AI is actively writing the Executive Summary, mapping it to NIST 800-53 controls (SI-4, AC-6), adding MITRE ATT&CK codes, and providing CLI commands for remediation. All of this is running entirely locally, air-gapped, using our local Gemma 4 E4B model."
 5. Click **Save to Vault**.
 
 ## 🎬 Minute 8-11: Swarm Mode

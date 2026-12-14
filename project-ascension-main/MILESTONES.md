@@ -7,7 +7,7 @@ Based on the v2.3 Production state of the codebase, the strategic transition to 
 ## 🟢 May 2026: Model Migration & Accuracy Optimization
 **Primary Goal:** Transition from the 8B model to the 27B model and push report generation and mapping accuracy to the 95% threshold.
 
-- [x] **Stage the Model:** Load `Qwen3.6-27B-UD-Q4_K_XL.gguf` into your local Ollama instance and update `modules/config.py` (`MODEL_NAME`).
+- [x] **Stage the Model:** Run `./start.sh` (or `Start.bat`) to download the default model (Gemma 4 E4B) and start `llama-server`.
 - [x] **Retune Prompts:** Re-engineer the JSON prompts in `data/prompts.json` specifically for the 27B model's reasoning style, ensuring strict adherence to the "Senior Penetration Tester" persona without conversational filler.
 - [x] **RAG Pipeline Enhancements:** Evaluate upgrading embeddings (e.g., `BAAI/bge-large-en-v1.5`), refine chunking parameters, and perfect the `NISTControlSplitter` regex.
 - [x] **Hardware Profiling:** Stress-test the ASUS Ascent GX10 to confirm the 27B model operates stably within the 128GB Unified Memory constraints.

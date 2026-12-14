@@ -1151,7 +1151,7 @@ def render_analyst_tab() -> None:
                 "Analysis Persona",
                 [
                     "Security Analyst (hf.co/unsloth/gemma-4-E4B-it-qat-GGUF)",
-                    "Code Reviewer (qwen2.5-coder)",
+                    "Code Reviewer",
                 ],
             )
             col_agent2, col_agent3 = st.columns([4, 1.4], vertical_alignment="bottom")

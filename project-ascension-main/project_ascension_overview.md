@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > **Executive Summary**
-> **Project ASCENSION** (v2.4 Production) is a secure, fully air-gapped, AI-driven platform designed to automate the reporting lifecycle of penetration testing engagements. Powered by local Large Language Models (Ternary Bonsai 27B via `llama-server`), it consolidates real-time operational data, AI-assisted analyst workflows, and executive ROI dashboards into a single, unified interface. 
+> **Project ASCENSION** (v2.4 Production) is a secure, fully air-gapped, AI-driven platform designed to automate the reporting lifecycle of penetration testing engagements. Powered by local Large Language Models (Gemma 4 E4B via `llama-server`), it consolidates real-time operational data, AI-assisted analyst workflows, and executive ROI dashboards into a single, unified interface. 
 
 ---
 
@@ -82,5 +82,5 @@ Using a standard industry rate of **$200/hour**, ASCENSION delivers massive cost
 > **How to Speak to It (Talking Points)**
 > When presenting Project ASCENSION, anchor your conversation on these three pillars:
 > 1. **"It's a Force Multiplier:"** We aren't replacing testers; we are automating the paperwork so our elite operators spend 100% of their time finding complex vulnerabilities.
-> 2. **"It's Secure by Design:"** Emphasize the "No Cloud APIs" and local Ternary Bonsai LLM architecture. We treat our clients' vulnerabilities like classified intel.
+> 2. **"It's Secure by Design:"** Emphasize the "No Cloud APIs" and local LLM architecture. We treat our clients' vulnerabilities like classified intel.
 > 3. **"It Proves Its Own Value:"** Point directly to the Director Dashboard. We don't just *guess* that we are faster; the system calculates the exact dollar and hour amount saved per contract in real-time.

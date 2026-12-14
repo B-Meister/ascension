@@ -1,8 +1,8 @@
 """
 Project ASCENSION | ETA-aware progress indicator.
 
-Local LLM inference on CPU-only / low-VRAM hardware (the default deployment target
-for Ternary Bonsai 27B, see README.md) can take anywhere from several seconds to
+Local LLM inference on CPU-only / low-VRAM hardware (the default deployment target,
+see README.md) can take anywhere from several seconds to
 several minutes per call. A bare `st.spinner()` gives the user no sense of whether
 a button click is still working or has hung, which is confusing on slow hardware.
 

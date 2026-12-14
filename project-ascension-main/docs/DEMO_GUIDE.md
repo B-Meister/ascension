@@ -67,7 +67,7 @@ Project ASCENSION is an **air-gapped, AI-powered penetration test reporting and 
 ```
 +---------------------+     +-------------------+     +------------------+
 | Streamlit Web UI    |     | llama-server       |     | SQLite (WAL)     |
-|                     |<--->| Ternary Bonsai 27B |<--->| pentest.db       |
+|                     |<--->| Gemma 4 E4B        |<--->| pentest.db       |
 | 4 Operational Tabs  |     | + Qdrant RAG       |     | + Bridge JSON    |
 +---------------------+     +-------------------+     +------------------+
 ```
@@ -85,7 +85,7 @@ Project ASCENSION is an **air-gapped, AI-powered penetration test reporting and 
 
 **What makes it unique:**
 
-1. **Completely air-gapped.** Zero external API calls. The ~27B-class Ternary Bonsai model (a ~7.2GB ternary GGUF) runs locally on the deployment hardware via `llama-server`. No data ever leaves the machine.
+1. **Completely air-gapped.** Zero external API calls. The Gemma 4 E4B model (a 4.2 GB GGUF) runs locally on the deployment hardware via `llama-server`. No data ever leaves the machine.
 2. **RAG-enhanced accuracy.** Retrieval-Augmented Generation grounds the AI against authoritative NIST 800-53, MITRE ATT&CK, and CAPEC documentation stored locally in Qdrant, preventing hallucinated compliance references.
 3. **Four operational perspectives.** A single platform serves the Operator (Live Ops), the Analyst (deep-dive refinement), the Director (ROI and trends), and the Reverse Engineer (binary analysis).
 4. **Integration-ready.** Dispatches findings to Ghostwriter, VECTR, RedEye, and CLIO when connected.
@@ -120,7 +120,7 @@ ollama --version
 
 # 3. Required model is pulled
 ollama list
-# Expected: qwen3.6-27b (or qwen3.6-27b:latest) appears in the list
+# Expected: gemma3:4b (or gemma3:4b) appears in the list
 
 # 4. Ollama daemon is responsive
 curl http://localhost:11434/api/tags
@@ -241,7 +241,7 @@ Key defaults that apply without a `.env` file:
 
 | Setting              | Default Value                  | Notes                          |
 |----------------------|--------------------------------|--------------------------------|
-| MODEL_NAME           | qwen3.6-27b                    | Must match `ollama list` output |
+| MODEL_NAME           | gemma3:4b                    | Must match `ollama list` output |
 | EMBEDDING_MODEL      | BAAI/bge-m3                    | Used for RAG vector search     |
 | DB_PATH              | data/pentest.db                | Auto-created on first run      |
 | HOURLY_RATE          | $200/hour                      | Used for ROI calculations      |
@@ -257,7 +257,7 @@ The boot script performs an 8-step pre-flight:
 1. Verifies Python installation
 2. Verifies Ollama installation
 3. Checks Ollama daemon is running (HTTP health check to port 11434)
-4. Checks for the qwen3.6-27b model, pulls if missing
+4. Checks for the gemma3:4b model, pulls if missing
 5. Creates/activates the virtual environment
 6. Installs Python dependencies from requirements.txt
 7. Starts the Bridge service as a background process
@@ -281,7 +281,7 @@ streamlit run main.py --server.headless true
 
 ```
 PROJECT ASCENSION
-Model: qwen3.6-27b | Program: [empty] | Contract: [empty]
+Model: gemma3:4b | Program: [empty] | Contract: [empty]
 
 [Live Ops (Swarm)] [Analyst (Refine)] [Director (Metrics)] [RE Lab]
 ```
@@ -496,7 +496,7 @@ For each selected finding:
   2. Build a context string with all available data
   3. Query the Compliance Engine for NIST/MITRE/CAPEC/CWE mappings
   4. Query Qdrant RAG for relevant knowledge base context
-  5. Send the enriched prompt to Ollama (qwen3.6-27b)
+  5. Send the enriched prompt to Ollama (gemma3:4b)
   6. Stream the AI response token-by-token
   7. Save the completed report to SQLite via reporting.save_report()
   8. Update the progress bar
@@ -947,7 +947,7 @@ ollama list
 ollama serve
 
 # If the model is not listed, pull it
-ollama pull qwen3.6-27b
+ollama pull gemma3:4b
 ```
 
 **Fallback strategy:** If Ollama cannot be recovered during the demo, skip Steps M-N (Swarm) and S-U (Analyst AI generation). The scan ingestion, dashboards, CVSS calculator, data grid, and Director metrics all work without AI.

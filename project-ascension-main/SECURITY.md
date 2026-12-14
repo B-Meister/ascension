@@ -21,7 +21,7 @@ We will acknowledge your report within 48 hours and provide a timeline for remed
 ## Security Features
 
 - **Air-Gapped Operation**: Designed to run without internet access on isolated networks.
-- **Local AI**: Uses local LLMs (Ternary Bonsai 27B via `llama-server`, or Ollama for alternative models) to prevent data leakage to external services.
+- **Local AI**: Uses local LLMs (Gemma 4 E4B via `llama-server` by default, or Ollama for alternative models) to prevent data leakage to external services.
 - **Input Validation**: Strict validation on all file inputs, database operations, and user-supplied content.
 - **HTML Sanitization**: All LLM-generated content is escaped before rendering in PDF/HTML exports.
 - **Path Traversal Protection**: File operations validate against directory traversal attacks.

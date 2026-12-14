@@ -171,17 +171,16 @@ class _ConfigSettings(BaseSettings):
         default="llamacpp_server",
         description=(
             "Inference backend: 'ollama', 'atlas', 'vllm', 'sglang', 'llamacpp', or "
-            "'llamacpp_server'. Defaults to 'llamacpp_server' because Ternary Bonsai 27B "
-            "uses a vendor-specific GGUF architecture/quantization that only loads under "
-            "the PrismML llama.cpp fork's 'llama-server' — not under Ollama or stock "
-            "llama-cpp-python. See LLAMACPP_SERVER_ENDPOINT."
+            "'llamacpp_server'. Defaults to 'llamacpp_server': an HTTP client for an "
+            "externally-run, locally hosted `llama-server` (started by scripts/launcher.py). "
+            "See LLAMACPP_SERVER_ENDPOINT."
         ),
     )
     INFERENCE_ENGINE_FALLBACK: str = Field(
         default="",
         description="Fallback backend if the primary one fails to initialize or is unreachable. "
-        "Empty by default: this deployment is configured for Ternary Bonsai 27B exclusively "
-        "(via 'llamacpp_server'), with no automatic fallback to Ollama or any other engine. "
+        "Empty by default: this deployment uses a single locally hosted model via "
+        "'llamacpp_server', with no automatic fallback to Ollama or any other engine. "
         "If 'llama-server' is unreachable, requests fail clearly instead of silently routing "
         "to a different model. Set to 'ollama' (or another engine) only if you intentionally "
         "want a fallback.",
@@ -213,9 +212,8 @@ class _ConfigSettings(BaseSettings):
         default=os.path.join(_DATA_DIR, "models", "llama-3-70b.gguf"),
         description=(
             "Path to a GGUF model file for the IN-PROCESS 'llamacpp' engine "
-            "(llama-cpp-python / stock llama.cpp kernels only). Vendor-fork-only "
-            "builds such as Ternary Bonsai 27B will NOT load through this path — "
-            "use 'llamacpp_server' + LLAMACPP_SERVER_ENDPOINT instead."
+            "(llama-cpp-python / stock llama.cpp kernels only). For the default "
+            "deployment use 'llamacpp_server' + LLAMACPP_SERVER_ENDPOINT instead."
         ),
     )
     LLAMACPP_FLASH_ATTENTION: bool = Field(
@@ -230,58 +228,38 @@ class _ConfigSettings(BaseSettings):
         default="http://localhost:8080/v1",
         description=(
             "OpenAI-compatible endpoint for an externally-run `llama-server` process "
-            "(e.g. the PrismML llama.cpp fork serving Ternary Bonsai 27B). The server "
-            "must be started separately — see README.md / CLAUDE.md for the build and "
-            "launch commands. Default port matches `llama-server`'s default (8080)."
+            "(started by scripts/launcher.py, or by hand). Default port matches "
+            "`llama-server`'s default (8080)."
         ),
     )
-    # Optional second, genuinely-smaller model served by its own `llama-server`
-    # on a different port -- fits entirely in a small GPU's VRAM (unlike Bonsai
-    # 27B) for a large speed win on low-VRAM hardware, at the cost of using a
-    # smaller, non-specialized model. Selectable from the sidebar; Bonsai 27B
-    # remains the default.
+    # Optional second, smaller model served by its own `llama-server` on a different
+    # port -- fits entirely in a small GPU's VRAM for a speed win on low-VRAM hardware,
+    # at the cost of a less capable model. The sidebar toggle appears only while this
+    # second server is reachable; the primary model remains the default.
     FAST_MODEL_NAME: str = Field(
-        default="Qwen2.5-3B-Fast",
+        default="Phi-4-mini",
         description="Alias of the fast/small model served by FAST_MODEL_ENDPOINT.",
     )
     FAST_MODEL_ENDPOINT: str = Field(
         default="http://localhost:8081/v1",
         description=(
             "OpenAI-compatible endpoint for a second, separately-started "
-            "`llama-server` serving a small model (e.g. Qwen2.5-3B) that fits "
-            "entirely in VRAM on GPUs too small for Bonsai 27B."
-        ),
-    )
-    BONSAI_MODEL_DIR: str = Field(
-        default=os.path.join(_BASE_DIR, "Ternary"),
-        description=(
-            "Directory containing the Ternary Bonsai 27B GGUF files (language model, "
-            "DSpark speculative-decoding drafter, and mmproj vision-tower weights). "
-            "Not read directly by this application — it documents where to point the "
-            "external `llama-server -m ...` command referenced by LLAMACPP_SERVER_ENDPOINT."
-        ),
-    )
-    BONSAI_MODEL_FILE: str = Field(
-        default="Ternary-Bonsai-27B-PQ2_0.gguf",
-        description=(
-            "Primary language-model GGUF filename within BONSAI_MODEL_DIR to load with "
-            "`llama-server -m`. Use the PQ2_0 (group-128) file when running the PrismML "
-            "llama.cpp fork directly; see README.md for why stock llama.cpp/Ollama cannot "
-            "load this architecture."
+            "`llama-server` serving a small model (e.g. Phi-4-mini) that fits "
+            "entirely in VRAM on small GPUs."
         ),
     )
     MODEL_NAME: str = Field(
-        default="Ternary-Bonsai-27B",
+        default="Gemma-4-E4B",
         description=(
             "Primary LLM model for report generation. Served via an externally-run "
-            "llama-server process (see LLAMACPP_SERVER_ENDPOINT / BONSAI_MODEL_DIR); "
+            "llama-server process (see LLAMACPP_SERVER_ENDPOINT); "
             "this name is informational for a single-model llama-server (which ignores "
             "the 'model' field in requests) but is required if pointing at a multi-model "
             "router (e.g. vLLM/SGLang) instead."
         ),
     )
     MODEL_NAME_HEAVY: str = Field(
-        default="Ternary-Bonsai-27B",
+        default="Gemma-4-E4B",
         description="Heavy model for Critical/High findings. "
         "Leave empty to use MODEL_NAME for all.",
     )
@@ -291,7 +269,7 @@ class _ConfigSettings(BaseSettings):
         "Leave empty to use MODEL_NAME for all.",
     )
     MODEL_NAME_VISION: str = Field(
-        default="hf.co/unsloth/Qwen3-VL-30B-A3B-Thinking-GGUF:UD-Q8_K_XL",
+        default="Gemma-4-E4B",
         description="The vision model to use for image processing.",
     )
     MODEL_NAME_FALLBACK: str = Field(
@@ -299,7 +277,7 @@ class _ConfigSettings(BaseSettings):
         description="The fallback model to use if the primary model times out or fails.",
     )
     MODEL_NAME_CODER: str = Field(
-        default="qwen2.5-coder-32b",
+        default="Gemma-4-E4B",
         description="The coding model used for generating exploit scripts and code-heavy tasks.",
     )
     MODEL_NAME_CLOUD: str = Field(
@@ -333,7 +311,7 @@ class _ConfigSettings(BaseSettings):
     # VLLMProvider/AtlasProvider/SGLangProvider/LlamaCppServerProvider. The
     # `openai` library's own default (600s) is comfortably long enough for
     # GPU-served models, but a CPU-only, low-VRAM box running a 27B-class model
-    # (e.g. this deployment's Ternary Bonsai target hardware without enough
+    # (e.g. hardware without enough
     # VRAM to offload it) can run at only a few tokens/sec, so even a single
     # bounded-at-4096-token generation can legitimately take 15-20+ minutes --
     # longer than the library default. Without a larger timeout here, such a
@@ -455,7 +433,7 @@ class _ConfigSettings(BaseSettings):
     )
     RERANKER_TYPE: str = Field(
         default="cross-encoder",
-        description="Reranker type: 'cross-encoder' or 'decoder' (for Qwen3-Reranker)",
+        description="Reranker type: 'cross-encoder' or 'decoder' (for decoder-based rerankers)",
     )
 
     # Contextual Chunking & Query Expansion

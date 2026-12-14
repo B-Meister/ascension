@@ -64,7 +64,7 @@ python data/generate_compliance_data.py
 | Integrations | 5 external platforms | GW, VECTR, RedEye, CLIO, Logger |
 | Parsers | 4 scan formats | Nmap, Nessus, Burp, ZAP |
 | Export | 3 formats + 3 dashboards | DOCX, PDF, HTML |
-| AI Model | ~27B-class reasoning, ~7.2GB local | Ternary Bonsai 27B via `llama-server` |
+| AI Model | Compact local model, 4.2 GB | Gemma 4 E4B via `llama-server` |
 | Security | Zero cloud calls | Air-gapped by design |
 
 ---
@@ -74,7 +74,7 @@ python data/generate_compliance_data.py
 | Symptom | Quick Fix |
 |:---|:---|
 | "Connection refused" | `ollama serve` in new terminal |
-| Model not found | `ollama pull qwen3.6-27b` |
+| Model not found | `ollama pull gemma3:4b` |
 | Empty dashboard | `python seed_dashboard_data.py --reports 100` |
 | Slow generation | Close other apps, check RAM usage |
 | Import error | `pip install -r requirements.txt` |

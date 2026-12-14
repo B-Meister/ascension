@@ -145,7 +145,7 @@ def test_cache_invalidation_by_prompt_model_and_kb_version(temp_cache_dir, mock_
             response="Valid report content generated for testing",
             program="ProgA",
             contract="CTR-1",
-            model="Qwen3.8-27B",
+            model="test-model-27b",
             prompt_template_hash="tpl-v1",
             kb_version="1.0",
         )
@@ -165,7 +165,7 @@ def test_cache_invalidation_by_prompt_model_and_kb_version(temp_cache_dir, mock_
             prompt="Vulnerability Finding",
             program="ProgA",
             contract="CTR-1",
-            model="Qwen3.8-27B",
+            model="test-model-27b",
             prompt_template_hash="tpl-v2",
             kb_version="1.0",
         ) is None
@@ -175,13 +175,13 @@ def test_cache_invalidation_by_prompt_model_and_kb_version(temp_cache_dir, mock_
             prompt="Vulnerability Finding",
             program="ProgA",
             contract="CTR-1",
-            model="Qwen3.8-27B",
+            model="test-model-27b",
             prompt_template_hash="tpl-v1",
             kb_version="2.0",
         ) is None
 
         # Explicit invalidation APIs
-        cleared = cache.invalidate_by_model("Qwen3.8-27B")
+        cleared = cache.invalidate_by_model("test-model-27b")
         assert cleared == 1
         assert cache.count() == 0
 

@@ -29,12 +29,10 @@ The system consolidates four core MVP views into a single Streamlit application:
 - **AI Backend:** Pluggable inference provider (`modules/inference_provider.py`); default is
   `llamacpp_server`, an HTTP client for an externally-run `llama-server` process. Ollama,
   vLLM, SGLang, and Atlas are also supported.
-- **Model:** Ternary Bonsai 27B (PrismML, built from Qwen3.6-27B) — `Config.MODEL_NAME`,
-  served from `Ternary/Ternary-Bonsai-27B-PQ2_0.gguf` via the PrismML llama.cpp fork's
-  `llama-server` (vendor-specific GGUF architecture/quantization; **not** loadable by Ollama
-  or stock `llama-cpp-python` — see `README.md` § Deployment Instructions). Dual-model
-  strategy with `MODEL_NAME_HEAVY` for Critical/High findings (currently the same model;
-  no separate heavy variant ships with Bonsai).
+- **Model:** Gemma 4 E4B (Google, Apache-2.0) by default — `Config.MODEL_NAME`, a 4.2 GB GGUF served by
+  upstream `llama-server` (started by `scripts/launcher.py`; alternatives via `--profile`: `phi4mini`,
+  `granite`). No Qwen-family models are used anywhere (a deployment restriction). `MODEL_NAME_HEAVY`
+  exists for a separate Critical/High model (currently the same model).
 - **Prompts:** JSON templates (`data/prompts.json`)
 - **Embeddings:** HuggingFace `BAAI/bge-m3` (1024-dim dense, 8192 token context, multilingual)
 - **Vector DB:** Qdrant (embedded mode, Rust-based) via `rag_engine.py`
@@ -232,8 +230,8 @@ from pydantic_settings import BaseSettings
 
 class Config(BaseSettings):
     # AI Configuration
-    MODEL_NAME: str = "Ternary-Bonsai-27B"
-    MODEL_NAME_HEAVY: str = "Ternary-Bonsai-27B"  # For Critical/High findings
+    MODEL_NAME: str = "Gemma-4-E4B"
+    MODEL_NAME_HEAVY: str = "Gemma-4-E4B"  # For Critical/High findings
     INFERENCE_ENGINE: str = "llamacpp_server"  # talks to an external `llama-server`
     LLAMACPP_SERVER_ENDPOINT: str = "http://localhost:8080/v1"
     OLLAMA_MAX_REQUESTS_PER_MINUTE: int = 10
@@ -777,7 +775,7 @@ logger = get_logger("ascension.mymodule")
 | Generate test data | Root | `python3 scripts/generate_test_data.py` |
 | Preflight check | Root | `python3 scripts/preflight_check.py` |
 | Install deps | venv | `pip install -r requirements.txt` |
-| Start model server | System | `llama-server -m Ternary/Ternary-Bonsai-27B-PQ2_0.gguf --port 8080 -ngl 99` (PrismML llama.cpp fork) |
+| Start model server | System | `./start.sh` (or `Start.bat`); manual: `llama-server -m models/<model>.gguf --port 8080 --jinja` |
 | Generate API docs | Root | `python3 scripts/generate_docs.py` |
 | Convert all `.md` -> browsable HTML | Root | `python3 scripts/generate_html_docs.py` (output: `docs/html/index.html`) |
 

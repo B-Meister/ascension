@@ -38,7 +38,7 @@ graph TD
 
 To maintain compliance and deployment integrity, the system enforces the following constraints:
 1. **Air-Gapped Deployment:** Local execution only. No third-party or cloud API calls are allowed.
-2. **Local Inference:** AI generation is handled strictly through a local Ollama instance running the `qwen3.6-27b` model.
+2. **Local Inference:** AI generation is handled strictly through a local Ollama instance running the `gemma3:4b` model.
 3. **Professional Security Tone:** Zero emojis are used across any generated report or system output.
 4. **Thread-Safe Data Operations:** All persistent storage accesses must be thread-safe, utilizing SQLite WAL (Write-Ahead Logging) mode and retry decorators to prevent database locking during concurrent reads and writes.
 
@@ -59,7 +59,7 @@ Ensure the following system resources and packages are available:
 ### Step 1: Model Retrieval
 Before launching the application, download the required local LLM. Open a terminal and execute:
 ```bash
-ollama pull qwen3.6-27b
+ollama pull gemma3:4b
 ```
 
 ### Step 2: Environment Configuration
@@ -74,7 +74,7 @@ DB_PATH="data/pentest.db"
 VECTOR_DB_PATH="data/qdrant_db"
 LIVE_FEED_PATH="data/live_feed.json"
 MONITORED_DIR="data/monitored"
-MODEL_NAME="qwen3.6-27b"
+MODEL_NAME="gemma3:4b"
 ```
 
 ### Step 3: Package Installation
@@ -127,7 +127,7 @@ flowchart TD
 1.  **Python Check:** Verifies Python 3.10+ is available on the system PATH.
 2.  **Ollama Check:** Verifies the Ollama CLI binary is installed and accessible.
 3.  **Ollama Service Health:** Sends an HTTP request to `http://localhost:11434/api/tags` to confirm the Ollama inference server is running and responsive. Timeout: 2 seconds.
-4.  **Model Verification:** Runs `ollama list` and scans the output for `qwen3.6-27b`. If the model is not found, the script automatically executes `ollama pull qwen3.6-27b`. This is the only phase that requires network connectivity (initial pull only).
+4.  **Model Verification:** Runs `ollama list` and scans the output for `gemma3:4b`. If the model is not found, the script automatically executes `ollama pull gemma3:4b`. This is the only phase that requires network connectivity (initial pull only).
 5.  **Virtual Environment:** Checks if a `venv/` directory exists. If not, creates one via `python -m venv venv`, activates it, and installs all dependencies from `requirements.txt`.
 6.  **Data Directory Init:** Creates the `data/` directory if it does not exist, ensuring the database and feed files have a write target.
 7.  **Bridge Background Launch:** Starts the Bridge module (`python -m modules.bridge`) as a background process, redirecting stdout to `bridge.log` and stderr to `bridge_err.log`.
@@ -1288,7 +1288,7 @@ This processes large files to return parsing latencies, ensuring operations comp
 
 #### 11. Boot Script Fails at Model Pull
 *   **Cause:** The system lacks internet connectivity for the initial model download, the Ollama service is not running on port 11434, or there is insufficient disk space for the 27B parameter model (~20 GB).
-*   **Fix:** For air-gapped deployments, pre-download the model on a connected machine (`ollama pull qwen3.6-27b`) and transfer the model files. Verify Ollama is listening: `curl http://localhost:11434/api/tags`. Check available disk space with `df -h` or `Get-PSDrive`.
+*   **Fix:** For air-gapped deployments, pre-download the model on a connected machine (`ollama pull gemma3:4b`) and transfer the model files. Verify Ollama is listening: `curl http://localhost:11434/api/tags`. Check available disk space with `df -h` or `Get-PSDrive`.
 
 #### 12. Remediation Times Not Appearing in Director Dashboard
 *   **Cause:** The file `data/remediation_times.json` is missing, contains invalid JSON, or has an incompatible `metadata.version` field.

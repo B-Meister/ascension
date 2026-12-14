@@ -120,7 +120,7 @@ def test_nist_control_splitter_standard_behavior():
 
 
 def test_prompts_architecture_and_persona():
-    """Verify data/prompts.json enforces Qwen 3.8 27B instruction following and persona."""
+    """Verify data/prompts.json enforces default-model instruction following and persona."""
     import json
     import os
     from modules.config import Config

@@ -5,7 +5,7 @@
 **Hardware Target:** ASUS Ascent GX10 (128GB Unified Memory)
 **Role:** Automated Penetration Testing Reporting & Operation Orchestration
 **Strict Constraints:** No Cloud APIs (local inference only — llama.cpp/Ollama/vLLM/SGLang/Atlas), No Emojis, Thread-Safe SQLite.
-**Default Model:** Ternary Bonsai 27B (PrismML) — ~27B-class reasoning in a ~7.2GB ternary GGUF; served via `llama-server` (see § Deployment Instructions).
+**Default Model:** Gemma 4 E4B (Google, Apache-2.0) — a ~4B-effective-parameter model in a 4.2 GB GGUF; served locally via `llama-server`. Alternatives: Phi-4-mini (Microsoft, MIT) and Granite 4.0 Micro (IBM, Apache-2.0) via `--profile` (see § Choosing the model).
 
 ---
 
@@ -24,10 +24,10 @@ opens the app at **http://127.0.0.1:8501**:
 1. `uv` (a single ~15 MB binary) and an isolated Python 3.12; your system Python is not touched
 2. The Python packages from `requirements.txt`
 3. A prebuilt `llama-server` from llama.cpp (CUDA build if an NVIDIA GPU is found, otherwise CPU)
-4. The Ternary Bonsai 2 27B model (~7.1 GB, resumable, SHA-256 verified) into `models/`
+4. The language model (default Gemma 4 E4B, ~4.2 GB, resumable, SHA-256 verified) into `models/`
 5. The Knowledge Base's embedding and reranker models (~5 GB) into `.runtime/hf`
 
-Requirements: internet for the first run (about 14 GB total), ~20 GB free disk, and **16 GB RAM or
+Requirements: internet for the first run (about 10 GB total), ~15 GB free disk, and **16 GB RAM or
 more** (the model needs ~8 GB). Later runs start in under a minute and need no internet.
 
 Useful options (append to the command): `--backend cpu|cuda|vulkan`, `--ctx 8192` (less memory),
@@ -40,22 +40,28 @@ root (for example `C:\ascension`).
 
 The macOS/Linux path (`start.sh`) mirrors the Windows one but has not been tested on those systems.
 
-### Qwen-only mode (fast, small download, no Bonsai)
+### Choosing the model
 
-Ternary Bonsai 27B is a 7.6 GB download and generates only a few tokens per second on modest
-hardware. If you would rather trade capability for speed, run the Qwen-only launcher instead:
+The launcher downloads and serves one language model, chosen with `--profile` (or the
+`ASCENSION_PROFILE` environment variable). Every model is run by upstream `llama-server`,
+verified by SHA-256 and fully local.
 
-| OS | Run |
-|----|-----|
-| Windows | double-click **`Start-Qwen.bat`** |
-| macOS / Linux | `./start-qwen.sh` (or `bash start-qwen.sh`) |
+| Profile | Model | Size | License | Notes |
+|---|---|---|---|---|
+| `gemma4` (default) | Gemma 4 E4B (Google) | 4.2 GB | Apache-2.0 | Best quality of the three in our tests: correct CVSS vectors and ATT&CK mappings. About 30 tokens/s on a 4 GB laptop GPU. |
+| `phi4mini` | Phi-4-mini (Microsoft) | 2.5 GB | MIT | Fastest to finish structured reports, never invented an ATT&CK ID in testing. A bit less detailed. |
+| `granite` | Granite 4.0 Micro (IBM) | 2.1 GB | Apache-2.0 | Smallest download; good for very constrained disks or air-gapped transfers. |
 
-This is the same app with the same tabs. It downloads and serves **only Qwen2.5 3B Instruct
-(~2.1 GB, SHA-256 verified)** and never fetches Bonsai, so it needs roughly 8 GB less disk and
-starts much sooner. It is equivalent to `./start.sh --profile qwen` (or `ASCENSION_PROFILE=qwen`).
-Qwen2.5 3B is a small general-purpose model: expect noticeably weaker CVSS/MITRE mapping and
-structured-report quality than Bonsai 27B, so review its output carefully. The sidebar Fast Mode
-toggle is hidden in this mode because there is only one model. Add `--backend vulkan` to use a GPU.
+```bash
+./start.sh                      # default: gemma4
+./start.sh --profile phi4mini   # Windows: Start.bat --profile phi4mini
+```
+
+The launcher picks the fastest backend automatically: CUDA if your NVIDIA driver supports 12.4+,
+otherwise the Vulkan GPU build on NVIDIA systems (works with any driver), otherwise CPU. Force a
+choice with `--backend cpu|vulkan|cuda`. All three models are small enough to run on CPU only,
+just slower. Models are 3-4B-class: review CVSS scores, ATT&CK mappings and generated text
+before they go in a client report.
 
 ### MITRE ATT&CK analysis page
 
@@ -124,7 +130,7 @@ This section maps the specific requirements to the codebase implementation.
 
 ### A. Remediation & Hardening
 *Implemented in: `modules/ai_engine.py` (System Prompts)*
-*   **Step-by-Step Hardening:** The configured LLM (Ternary Bonsai 27B by default; see `Config.MODEL_NAME`) is prompted to provide specific CLI commands and config edits.
+*   **Step-by-Step Hardening:** The configured LLM (Gemma 4 E4B by default; see `Config.MODEL_NAME`) is prompted to provide specific CLI commands and config edits.
 *   **Defense Failure Analysis:** The AI analyzes *why* the defense failed (e.g., "Bypassed AV via memory injection").
 *   **Time Estimates:** The AI estimates "Time to Fix" based on the complexity of the finding (e.g., "2 hours").
 *   **Cleanup:** The report structure includes a mandatory "Cleanup" section for removing artifacts.
@@ -184,7 +190,7 @@ This section maps the specific requirements to the codebase implementation.
 ### Backend Modules (`modules/`)
 *   **`config.py`**: Central configuration (Pydantic Settings). Defines paths for `data/`, database locations, inference-engine selection, RAG tuning, and ROI constants.
 *   **`ai_engine.py`**:
-    *   Manages the Ternary Bonsai 27B model context via a pluggable inference provider (`llamacpp_server` by default, talking to an externally-run `llama-server`; Ollama/vLLM/SGLang/Atlas also supported).
+    *   Manages the local model context via a pluggable inference provider (`llamacpp_server` by default, talking to an externally-run `llama-server`; Ollama/vLLM/SGLang/Atlas also supported).
     *   Delegates all vector retrieval to `rag_engine.py`.
     *   Implements streaming report generation, model routing by severity/content, and structured-output extraction (`schemas.py`).
     *   Enforces the "Senior Penetration Tester" persona.
@@ -268,12 +274,16 @@ The system uses an atomic file-swap mechanism to handle high-frequency logging w
 
 ## 5. Deployment Instructions
 
-This deployment is configured for **Ternary Bonsai 27B exclusively**. Ollama is **not used and
-is not required** — `INFERENCE_ENGINE=llamacpp_server` is the configured default, and
+This deployment serves **one locally hosted model** through `llama-server`. Ollama is **not used
+and is not required**: `INFERENCE_ENGINE=llamacpp_server` is the configured default, and
 `INFERENCE_ENGINE_FALLBACK` is left empty on purpose so there is no automatic fallback to Ollama
 (or any other engine): if `llama-server` is unreachable, requests fail clearly instead of
 silently routing to a different model. (If you ever want a different model via Ollama instead,
 see § 5.6 — but it is not part of this deployment's default configuration.)
+
+**The easy path is the one-click launcher** (`Start.bat` / `./start.sh`, see Quick Start): it does
+everything in Step 2 below for you. The manual steps are for when you want to run `llama-server`
+yourself.
 
 This is a complete, from-zero, step-by-step guide for both **Windows** and **Linux/macOS**.
 Jump to § 5.1 (Windows) or § 5.2 (Linux/macOS).
@@ -300,27 +310,18 @@ git clone <this-repository-url> project-ascension
 cd project-ascension
 ```
 
-#### Step 2 — Build and start `llama-server` for Ternary Bonsai 27B
+#### Step 2 — Start `llama-server` with a model
 ```powershell
-# 1. Install build prerequisites
-winget install -e --id Kitware.CMake
-winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-# (Optional, for NVIDIA GPU acceleration -- check first with `nvidia-smi`)
-# Install the CUDA Toolkit from https://developer.nvidia.com/cuda-downloads if you have an NVIDIA GPU.
-
-# 2. Build the PrismML llama.cpp fork (run from a "Developer PowerShell for VS 2022" prompt
-#    so the C++ compiler is on PATH). This fork is required -- stock/upstream llama.cpp and
-#    Ollama cannot load Ternary Bonsai's vendor-specific GGUF architecture/quantization.
-git clone https://github.com/PrismML-Eng/llama.cpp
-cd llama.cpp
-cmake -B build -DGGML_CUDA=ON     # omit -DGGML_CUDA=ON if you have no NVIDIA GPU / want CPU-only
-cmake --build build --config Release -j
-cd ..
-
-# 3. Start llama-server pointed at the Bonsai GGUF, from the project-ascension root
-.\llama.cpp\build\bin\Release\llama-server.exe `
-    -m Ternary\Ternary-Bonsai-27B-PQ2_0.gguf `
-    --host 0.0.0.0 --port 8080 -ngl 99
+# 1. Download a prebuilt upstream llama.cpp for Windows from
+#    https://github.com/ggml-org/llama.cpp/releases (release b12530: llama-b12530-bin-win-cpu-x64.zip,
+#    or the -vulkan- build for GPU acceleration on any NVIDIA/AMD/Intel GPU) and unzip it.
+# 2. Download a model, for example Gemma 4 E4B (4.2 GB):
+#    https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf
+#    and save it in .\models\
+# 3. Start llama-server from the project-ascension root
+.\llama.cpp\llama-server.exe `
+    -m models\gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf `
+    --host 127.0.0.1 --port 8080 -c 8192 --jinja --alias Gemma-4-E4B -fa on
 # Leave this window open -- this is the model server the app talks to.
 # Config.LLAMACPP_SERVER_ENDPOINT (default http://localhost:8080/v1) must match this host/port.
 ```
@@ -339,7 +340,7 @@ pip install -r requirements-dev.txt   # optional: needed for tests/lint/type-che
 ```powershell
 Copy-Item .env.example .env
 ```
-The defaults in `.env.example` already point at Ternary Bonsai 27B / `llamacpp_server` — no
+The defaults in `.env.example` already point at `llamacpp_server` on port 8080 — no
 changes needed unless you used a different port in Step 2, in which case edit
 `LLAMACPP_SERVER_ENDPOINT` in `.env` to match.
 
@@ -377,20 +378,18 @@ git clone <this-repository-url> project-ascension
 cd project-ascension
 ```
 
-#### Step 2 — Build and start `llama-server` for Ternary Bonsai 27B
+#### Step 2 — Start `llama-server` with a model
 ```bash
-# 1. Build the PrismML llama.cpp fork -- required; stock/upstream llama.cpp and Ollama
-#    cannot load Ternary Bonsai's vendor-specific GGUF architecture/quantization.
-git clone https://github.com/PrismML-Eng/llama.cpp
-cd llama.cpp
-cmake -B build -DGGML_CUDA=ON   # Linux+NVIDIA: keep this flag. macOS: omit it (Metal is auto-detected).
-cmake --build build -j
-cd ..
-
-# 2. Start llama-server pointed at the Bonsai GGUF, from the project-ascension root
-./llama.cpp/build/bin/llama-server \
-    -m Ternary/Ternary-Bonsai-27B-PQ2_0.gguf \
-    --host 0.0.0.0 --port 8080 -ngl 99
+# 1. Download a prebuilt upstream llama.cpp for your OS from
+#    https://github.com/ggml-org/llama.cpp/releases (release b12530; e.g. the ubuntu-x64 or macos
+#    archive), extract it, and `chmod +x llama-server`.
+# 2. Download a model, for example Gemma 4 E4B (4.2 GB), into ./models:
+mkdir -p models && curl -L -C - -o models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf \
+  https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf
+# 3. Start llama-server from the project-ascension root
+./llama.cpp/llama-server \
+    -m models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf \
+    --host 127.0.0.1 --port 8080 -c 8192 --jinja --alias Gemma-4-E4B -fa on
 # Leave this running in its own terminal/service -- this is the model server the app talks to.
 # Config.LLAMACPP_SERVER_ENDPOINT (default http://localhost:8080/v1) must match this host/port.
 ```
@@ -407,7 +406,7 @@ pip install -r requirements-dev.txt   # optional: needed for tests/lint/type-che
 ```bash
 cp .env.example .env
 ```
-The defaults already point at Ternary Bonsai 27B / `llamacpp_server` — no changes needed unless
+The defaults already point at `llamacpp_server` on port 8080 — no changes needed unless
 you used a different port in Step 2.
 
 #### Step 5 — Preflight check (optional but recommended)
@@ -439,8 +438,7 @@ The app opens at **http://127.0.0.1:8501**.
 |---|---|
 | `preflight_check.py` fails with "server unreachable" | Start `llama-server` first — see § 5.1/5.2 Step 2. |
 | PowerShell: "running scripts is disabled on this system" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use the `.bat` launcher instead. |
-| Windows build: `cmake`/`cl.exe` not found | Re-run the build from a **"Developer PowerShell for VS 2022"** prompt (Start Menu), or re-open a normal terminal after installing so `PATH` refreshes. |
-| `llama-server` fails to load the Bonsai GGUF | You're likely running stock/upstream llama.cpp — rebuild from the **PrismML fork** URL in § 5.1/5.2 Step 2, not a generic llama.cpp release. |
+| `llama-server` fails to load the model | Check that the `.gguf` path is correct and fully downloaded (the launcher verifies a SHA-256). On low RAM, add `--ctx 4096`; on a GPU error, add `--backend cpu`. |
 | `llama-server` crashes mid-session | Requests will fail clearly (no silent fallback to Ollama or any other engine — see the note at the top of this section). Restart `llama-server` and retry. |
 | Want to skip model checks temporarily | `python scripts/preflight_check.py --skip-model-check`, or launch with `ASCENSION_SKIP_MODEL_CHECK=1` set. |
 
@@ -450,15 +448,14 @@ The app only cares about three `.env` values, so changing models or engines neve
 reinstall:
 ```
 INFERENCE_ENGINE=llamacpp_server    # or ollama / vllm / sglang / atlas
-MODEL_NAME=Ternary-Bonsai-27B       # or any name your chosen engine recognizes
+MODEL_NAME=Gemma-4-E4B              # or any name your chosen engine recognizes
 LLAMACPP_SERVER_ENDPOINT=http://localhost:8080/v1   # only read when INFERENCE_ENGINE=llamacpp_server
 ```
 
 ### 5.6 Alternative: Using a Different Model via Ollama
 
 This is **not** part of the default configuration and is **not required** — it exists only if
-you specifically want to run a *different* model than Ternary Bonsai 27B (which Ollama cannot
-load; see the compatibility note above).
+you specifically want to run a model that is not one of the bundled `--profile` choices.
 
 ```bash
 # Linux/macOS:

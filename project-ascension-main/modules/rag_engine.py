@@ -2075,7 +2075,7 @@ class RAGEngine:
         Rerank a list of ``SearchResult`` using a cross-encoder or decoder model.
 
         Supports both traditional CrossEncoder.predict() and decoder-based
-        rerankers (Qwen3-Reranker) that use the same API.
+        rerankers that use the same API.
 
         Falls back to the original ordering if scoring fails.
 

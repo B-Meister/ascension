@@ -122,32 +122,29 @@ try {
     $checksFailed++
 }
 
-# Ternary Bonsai 27B GGUF file present
-$BonsaiModelPath = Join-Path $ProjectRoot "Ternary\Ternary-Bonsai-27B-PQ2_0.gguf"
-if (Test-Path $BonsaiModelPath) {
-    Write-Success "Ternary Bonsai 27B GGUF found: $BonsaiModelPath"
+# Language-model GGUF file present (downloaded into models\ by Start.bat)
+$ModelFile = Get-ChildItem -Path (Join-Path $ProjectRoot "models") -Filter *.gguf -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($ModelFile) {
+    Write-Success "Model GGUF found: $($ModelFile.FullName)"
     $checksPassed++
 } else {
-    Write-Fail "Ternary Bonsai 27B GGUF not found at $BonsaiModelPath"
+    Write-Fail "No model GGUF found in $ProjectRoot\models (run Start.bat once to download it)"
     $checksFailed++
 }
 
 # ============================================================================
 # STEP 2: INFERENCE SERVER CHECK (llama-server, default engine)
 # ============================================================================
-Write-StepHeader "2/8" "Verifying llama-server (Ternary Bonsai 27B)"
+Write-StepHeader "2/8" "Verifying llama-server"
 
 # Default engine is 'llamacpp_server', talking to an externally-run llama-server
-# process (PrismML llama.cpp fork). Ollama cannot load this model's custom GGUF
-# architecture/quantization -- see README.md for why.
+# process started by Start.bat.
 try {
     $response = Invoke-RestMethod -Uri "http://localhost:8080/v1/models" -TimeoutSec 5 -ErrorAction Stop
-    Write-Success "llama-server responding on localhost:8080 (Ternary Bonsai 27B)"
+    Write-Success "llama-server responding on localhost:8080"
     $checksPassed++
 } catch {
-    Write-Warn "llama-server not responding on localhost:8080. Start it with:"
-    Write-Warn "  llama-server -m Ternary\Ternary-Bonsai-27B-PQ2_0.gguf --host 0.0.0.0 --port 8080 -ngl 99"
-    Write-Warn "(requires building https://github.com/PrismML-Eng/llama.cpp -- see README.md)"
+    Write-Warn "llama-server not responding on localhost:8080. Start the app with Start.bat (see README.md)."
     $checksFailed++
 }
 

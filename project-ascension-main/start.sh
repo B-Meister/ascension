@@ -2,7 +2,7 @@
 # Project ASCENSION - one-click start (macOS / Linux).
 # Needs only bash + curl + tar (present on stock macOS and mainstream Linux).
 # Everything is downloaded into this folder (.runtime and models); delete them to uninstall.
-# First run needs internet and downloads about 14 GB.
+# First run needs internet and downloads about 10 GB.
 #
 # AIR-GAPPED MACHINES: if an "offline-bundle" folder sits next to this file, nothing is
 # downloaded and no network is used. Build the bundle once on a connected machine with:

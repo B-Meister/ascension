@@ -15,8 +15,8 @@ echo "==========================================================================
 echo ""
 
 # These only take effect if INFERENCE_ENGINE=ollama (default is 'llamacpp_server',
-# which talks to an externally-run `llama-server` process serving Ternary Bonsai
-# 27B -- see README.md "Deployment Instructions" for how to build and start it).
+# which talks to an externally-run `llama-server` process -- see README.md for how
+# to start it).
 export OLLAMA_FLASH_ATTENTION=1
 export OLLAMA_KV_CACHE_TYPE="fp8"
 export TRANSFORMERS_VERBOSITY="error"

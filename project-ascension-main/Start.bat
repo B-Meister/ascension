@@ -7,7 +7,7 @@ rem ---------------------------------------------------------------------------
 rem  Project ASCENSION - one-click start (Windows).
 rem  Needs nothing pre-installed except Windows 10/11 (curl and tar ship with it).
 rem  Everything is downloaded into this folder (.runtime and models); delete them
-rem  to uninstall. First run needs internet and downloads about 14 GB.
+rem  to uninstall. First run needs internet and downloads about 10 GB.
 rem
 rem  AIR-GAPPED MACHINES: if an "offline-bundle" folder sits next to this file,
 rem  nothing is downloaded and no network is used. Build the bundle once on a

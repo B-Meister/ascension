@@ -9,7 +9,7 @@ deleting the .runtime and models folders removes everything this script download
 First run (needs internet; afterwards everything works offline):
   1. Python dependencies    -> .runtime/venv           (uv, from requirements.txt)
   2. llama.cpp llama-server -> .runtime/llama.cpp      (pinned release, SHA-256 verified)
-  3. Ternary Bonsai 27B     -> models/                 (~7.1 GB, resumable, SHA-256 verified)
+  3. Language model         -> models/                 (--profile; default Gemma 4 E4B ~4.2 GB, SHA-256 verified)
   4. RAG embedding models   -> .runtime/hf             (~5 GB, for the Knowledge Base)
 Then it starts llama-server and the Streamlit UI and opens http://127.0.0.1:8501.
 
@@ -67,30 +67,41 @@ LLAMA_ASSETS = {
                      "2d295bdc9eed2bbba0c938e36b6ab771a0e78a557b78e7132e2f6cc9932ffa35"),
 }
 
-# Official PrismML build of Ternary Bonsai 2 27B (Q2_0 runs on upstream llama.cpp >= b11556).
-MODEL_FILE = "Ternary-Bonsai-2-27B-Q2_0.gguf"
-MODEL_URL = "https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/main/" + MODEL_FILE
-MODEL_SHA256 = "4f99aed01b8a877e153f9aa6569a4440fe17c59701cc0953e36d7f460549e70e"
-MODEL_SIZE = 7626008928
-MODEL_ALIAS = "Ternary-Bonsai-27B"  # what the app calls it (Config.MODEL_NAME)
-MODEL_LABEL = "Ternary Bonsai 27B"
-
-# Selectable with --profile. "bonsai" is the default (the module-level constants above).
-# "qwen" is a small general-purpose model that downloads in minutes and runs several times
-# faster on modest hardware, at the cost of being much less capable than Bonsai 27B.
+# Language models, selectable with --profile (default: gemma4). All are permissively licensed,
+# run on upstream llama.cpp and are SHA-256 verified on download. "reasoning" is the default
+# --reasoning-effort for thinking models (None = the flag is not passed).
 PROFILES = {
-    "bonsai": {
-        "file": MODEL_FILE, "url": MODEL_URL, "sha256": MODEL_SHA256, "size": MODEL_SIZE,
-        "alias": MODEL_ALIAS, "label": MODEL_LABEL, "reasoning": True,
+    "gemma4": {
+        "file": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+        "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+        "sha256": "df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3",
+        "size": 4215695776, "alias": "Gemma-4-E4B", "label": "Gemma 4 E4B (Google, Apache-2.0)",
+        "reasoning": None, "ctx": 8192,
     },
-    "qwen": {
-        "file": "qwen2.5-3b-instruct-q4_k_m.gguf",
-        "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
-        "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
-        "size": 2104932768,
-        "alias": "Qwen2.5-3B", "label": "Qwen2.5 3B Instruct", "reasoning": False,
+    "phi4mini": {
+        "file": "Phi-4-mini-instruct-Q4_K_M.gguf",
+        "url": "https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf",
+        "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
+        "size": 2491874272, "alias": "Phi-4-mini", "label": "Phi-4-mini (Microsoft, MIT)",
+        "reasoning": None, "ctx": 8192,
+    },
+    "granite": {
+        "file": "granite-4.0-micro-Q4_K_M.gguf",
+        "url": "https://huggingface.co/ibm-granite/granite-4.0-micro-GGUF/resolve/main/granite-4.0-micro-Q4_K_M.gguf",
+        "sha256": "97c417dcc0534b0737c74016fb2af083cb17c3b51eaac621192d23961b7024eb",
+        "size": 2099502528, "alias": "Granite-4.0-Micro", "label": "Granite 4.0 Micro (IBM, Apache-2.0)",
+        "reasoning": None, "ctx": 8192,
     },
 }
+DEFAULT_PROFILE = "gemma4"
+
+# Module-level defaults; apply_profile() rebinds them from the chosen profile before use.
+MODEL_FILE = PROFILES[DEFAULT_PROFILE]["file"]
+MODEL_URL = PROFILES[DEFAULT_PROFILE]["url"]
+MODEL_SHA256 = PROFILES[DEFAULT_PROFILE]["sha256"]
+MODEL_SIZE = PROFILES[DEFAULT_PROFILE]["size"]
+MODEL_ALIAS = PROFILES[DEFAULT_PROFILE]["alias"]  # what the app calls it (Config.MODEL_NAME)
+MODEL_LABEL = PROFILES[DEFAULT_PROFILE]["label"]
 
 
 def apply_profile(name):
@@ -121,7 +132,7 @@ UV_ASSETS = {
 # Offline bundle (see README "Air-gapped install"): built once on a connected machine with
 # `--prepare-offline`, then carried to the isolated machine inside the project folder.
 BUNDLE = ROOT / "offline-bundle"
-STATE = {"offline": False, "profile": "bonsai"}  # offline: True when installing/running from the bundle: no network calls at all
+STATE = {"offline": False, "profile": DEFAULT_PROFILE}  # offline: True when installing/running from the bundle: no network calls at all
 
 
 def say(msg=""):
@@ -400,7 +411,13 @@ def choose_llama(backend):
                 "pass --server PATH_TO\\llama-server.exe" % LLAMA_TAG)
         cuda = nvidia_cuda_version()
         if backend == "auto":
-            backend = "cuda" if cuda and cuda >= (12, 4) else "cpu"
+            if cuda and cuda >= (12, 4):
+                backend = "cuda"
+            elif cuda:
+                backend = "vulkan"  # NVIDIA GPU, but the driver is too old for the CUDA build: Vulkan works on any driver
+                say("    NVIDIA driver supports CUDA %d.%d only; using the Vulkan GPU build (use --backend cpu to disable)." % cuda)
+            else:
+                backend = "cpu"
         if backend == "cuda" and not (cuda and cuda >= (12, 4)):
             warn("No NVIDIA driver with CUDA 12.4+ detected; using the CPU build instead.")
             backend = "cpu"
@@ -664,9 +681,13 @@ def pick_ctx(requested):
     ram = total_ram_gb()
     if ram is None:
         return 16384
-    if ram < 10 and STATE["profile"] == "bonsai":
-        warn("Only %.1f GB RAM detected. The model alone needs ~8 GB; expect swapping or a failed load." % ram)
+    want = PROFILES[STATE["profile"]].get("ctx")
+    if ram < MODEL_SIZE / 1e9 + 4:
+        warn("Only %.1f GB RAM detected. The model alone needs ~%.0f GB; expect swapping or a failed load."
+             % (ram, MODEL_SIZE / 1e9 + 1))
         return 4096
+    if want:
+        return want
     return 32768 if ram >= 32 else 16384 if ram >= 16 else 8192
 
 
@@ -785,12 +806,11 @@ def app_env(llm_port):
         "TRANSFORMERS_VERBOSITY": "error",
         "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false",
     })
-    if STATE["profile"] != "bonsai":
-        # Every role the app routes to resolves to the one model llama-server has loaded; leaving the
-        # Bonsai/Gemma defaults would only produce "cannot switch models at runtime" warnings.
-        for k in ("MODEL_NAME", "MODEL_NAME_HEAVY", "MODEL_NAME_LIGHT", "MODEL_NAME_FALLBACK",
-                  "MODEL_NAME_CODER", "MODEL_NAME_WEB", "MODEL_NAME_IOT"):
-            env[k] = MODEL_ALIAS
+    # Every role the app routes to resolves to the one model llama-server has loaded; leaving the
+    # per-role defaults would only produce "cannot switch models at runtime" warnings.
+    for k in ("MODEL_NAME", "MODEL_NAME_HEAVY", "MODEL_NAME_LIGHT", "MODEL_NAME_FALLBACK",
+              "MODEL_NAME_CODER", "MODEL_NAME_WEB", "MODEL_NAME_IOT", "MODEL_NAME_VISION", "MODEL_NAME_CLOUD"):
+        env[k] = MODEL_ALIAS
     # The app talks to llama-server on localhost; a configured HTTP(S)_PROXY (common on locked-down networks)
     # must never be used for that, or every model call fails.
     for k in ("NO_PROXY", "no_proxy"):
@@ -823,11 +843,12 @@ def main():
     ap.add_argument("--bundle-backends", default="auto,cpu",
                     help="with --prepare-offline: llama.cpp builds to include, e.g. cpu,cuda,vulkan "
                          "(default: auto = CUDA if an NVIDIA GPU is present, plus cpu)")
-    ap.add_argument("--reasoning-effort", default="medium", choices=["medium", "high", "xhigh", "default"])
-    ap.add_argument("--profile", default=os.environ.get("ASCENSION_PROFILE", "bonsai"), choices=sorted(PROFILES),
-                    help="which language model to download and serve: bonsai = Ternary Bonsai 27B (default, "
-                         "7.6 GB, most capable, slow on modest hardware); qwen = Qwen2.5 3B Instruct "
-                         "(2.1 GB, much faster, less capable). Also: env ASCENSION_PROFILE")
+    ap.add_argument("--reasoning-effort", default=None, choices=["low", "medium", "high", "xhigh", "default"],
+                    help="for thinking models only (none of the bundled profiles need it)")
+    ap.add_argument("--profile", default=os.environ.get("ASCENSION_PROFILE", DEFAULT_PROFILE), choices=sorted(PROFILES),
+                    help="which language model to download and serve: gemma4 = Gemma 4 E4B (default, 4.2 GB, "
+                         "best quality of the bundled models); phi4mini = Phi-4-mini (2.5 GB, fastest, MIT); "
+                         "granite = Granite 4.0 Micro (2.1 GB, smallest, Apache-2.0). Also: env ASCENSION_PROFILE")
     a = ap.parse_args()
     apply_profile(a.profile)
 
@@ -913,8 +934,9 @@ def main():
                    "--port", str(a.llm_port), "--jinja", "-np", "1", "--alias", MODEL_ALIAS, "-fa", "on"]
             if backend == "cpu":
                 cmd += ["-ngl", "0"]  # GPU backends: leave -ngl unset so llama.cpp fits layers to free VRAM
-            if a.reasoning_effort != "default" and PROFILES[a.profile]["reasoning"]:
-                cmd += ["--reasoning-effort", a.reasoning_effort]
+            effort = a.reasoning_effort or PROFILES[a.profile]["reasoning"]
+            if effort and effort != "default":
+                cmd += ["--reasoning-effort", effort]
             log = LOGS_DIR / "llama-server.log"
             say("    Loading the model (context %d tokens, log: %s)..." % (ctx, log))
             llama = subprocess.Popen(cmd, stdout=open(log, "w"), stderr=subprocess.STDOUT, cwd=str(server.parent))

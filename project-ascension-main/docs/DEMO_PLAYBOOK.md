@@ -4,7 +4,7 @@
 **Classification:** UNCLASSIFIED // FOR OFFICIAL USE ONLY  
 **Audience:** Stakeholders, Program Directors, AI Team Handoff Recipients  
 **Duration:** Approximately 60–90 minutes (full walkthrough)  
-**Presenter Requirements:** Local workstation with Ollama installed and `qwen3.6-27b` model pulled
+**Presenter Requirements:** Local workstation with Ollama installed and `gemma3:4b` model pulled
 
 ---
 
@@ -43,9 +43,9 @@ Before beginning the demonstration, verify every item on this checklist. A faile
 |:---|:---|:---|
 | Python 3.10+ | `python --version` | `Python 3.10.x` or higher |
 | PrismML llama.cpp fork built | `./llama.cpp/build/bin/llama-server --version` | Version string displayed |
-| `llama-server` running with Bonsai loaded | `curl http://localhost:8080/v1/models` | JSON response listing the loaded model |
-| Ternary Bonsai 27B GGUF present | `ls Ternary/Ternary-Bonsai-27B-PQ2_0.gguf` | File present (~7.2GB) |
-| 16GB+ RAM/VRAM (recommended) | System info check | Any laptop/GPU with ~8-15GB free for the ternary build |
+| `llama-server` running with the model loaded | `curl http://localhost:8080/v1/models` | JSON response listing the loaded model |
+| Model GGUF present | `ls models/*.gguf` | File present (~4.2GB) |
+| 16GB+ RAM/VRAM (recommended) | System info check | Any laptop/GPU with ~8GB free for the model and runtime |
 
 ### Files & Environment
 
@@ -94,7 +94,7 @@ python data/generate_compliance_data.py
 ### Key Constraints (By Design)
 
 1. **Air-Gapped:** Zero cloud API calls. All AI inference runs locally via `llama-server`.
-2. **Local LLM:** Ternary Bonsai 27B, a ~27B-class ternary model with a ~7.2GB footprint — fits on a single laptop or GPU, no 128GB server required.
+2. **Local LLM:** Gemma 4 E4B, a compact 4B-class model with a 4.2 GB footprint — fits on a single laptop or GPU, no 128GB server required.
 3. **Thread-Safe:** SQLite WAL mode ensures concurrent read/write safety.
 4. **Professional Tone:** No emojis. Enterprise-grade output only.
 
@@ -128,7 +128,7 @@ python data/generate_compliance_data.py
                     │  │  ┌──▼──┐    ┌───▼────┐ ┌───▼────┐  │ │
                     │  │  │SQLite│    │llama-  │ │Qdrant  │  │ │
                     │  │  │(WAL) │    │server  │ │(RAG)   │  │ │
-                    │  │  │      │    │Bonsai27B│ │        │  │ │
+                    │  │  │      │    │Gemma4E4B│ │        │  │ │
                     │  │  └──────┘    └────────┘ └────────┘  │ │
                     │  └─────────────────────────────────────┘ │
                     └──────────────────────────────────────────┘
@@ -185,7 +185,7 @@ if (Test-Path .env) { Write-Host "OK: .env found" } else { Copy-Item .env.exampl
 ```
 
 The `.env` file configures:
-- **AI Model:** `MODEL_NAME=qwen3.6-27b`
+- **AI Model:** `MODEL_NAME=gemma3:4b`
 - **Embedding Model:** `EMBEDDING_MODEL=BAAI/bge-m3`
 - **Database:** `DB_PATH=data/pentest.db`
 - **Vector Store:** `VECTOR_DB_PATH=data/qdrant_db`
@@ -253,7 +253,7 @@ The boot script performs 8 automated phases:
 Phase 1 ✓ Python 3.10+ detected
 Phase 2 ✓ Ollama CLI found
 Phase 3 ✓ Ollama service responding on localhost:11434
-Phase 4 ✓ qwen3.6-27b model loaded
+Phase 4 ✓ gemma3:4b model loaded
 Phase 5 ✓ Virtual environment activated, dependencies installed
 Phase 6 ✓ data/ directory verified
 Phase 7 ✓ Bridge service started (background)
@@ -451,7 +451,7 @@ Compliance Suggestions (NIST, MITRE, CAPEC, CWE)
 Prompt Assembly (Senior Pentester persona)
     │
     ▼
-llama-server (Ternary Bonsai 27B) → Streaming Response
+llama-server (Gemma 4 E4B) → Streaming Response
     │
     ▼
 Real-time Markdown Rendering (with ▌ cursor)
@@ -906,7 +906,7 @@ rule ASCENSION_Auto_20260602 {
 | Problem | Cause | Solution |
 |:---|:---|:---|
 | "Ollama connection refused" | Ollama service not running | Run `ollama serve` in a separate terminal |
-| "Model not found" | qwen3.6-27b not pulled | Run `ollama pull qwen3.6-27b` |
+| "Model not found" | gemma3:4b not pulled | Run `ollama pull gemma3:4b` |
 | Streamlit crashes on startup | Missing dependencies | `pip install -r requirements.txt` |
 | Empty Director Dashboard | No seeded data | Run `python seed_dashboard_data.py --reports 100` |
 | "Database is locked" | Concurrent write conflict | WAL mode auto-retries; restart if persistent |

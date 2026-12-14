@@ -318,7 +318,7 @@ class AIEngine:
         self._using_fast_model = False
 
     def set_fast_model(self, enabled: bool) -> None:
-        """Switches between the primary model (Bonsai 27B, Config.LLAMACPP_SERVER_ENDPOINT)
+        """Switches between the primary model (Config.LLAMACPP_SERVER_ENDPOINT)
         and an optional second, smaller model (Config.FAST_MODEL_NAME/FAST_MODEL_ENDPOINT)
         served by its own separately-started `llama-server` on a different port.
 

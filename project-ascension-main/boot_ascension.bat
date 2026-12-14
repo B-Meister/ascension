@@ -11,7 +11,7 @@ echo.
 :: Ollama & Transformers Environment Tuning
 :: (OLLAMA_* vars only take effect if INFERENCE_ENGINE=ollama; default is
 ::  'llamacpp_server', which talks to an externally-run llama-server process
-::  serving Ternary Bonsai 27B -- see README.md "Deployment Instructions".)
+::  -- see README.md for how to start it.)
 set OLLAMA_FLASH_ATTENTION=1
 set OLLAMA_KV_CACHE_TYPE=fp8
 set TRANSFORMERS_VERBOSITY=error

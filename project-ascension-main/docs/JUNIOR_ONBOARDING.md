@@ -20,7 +20,7 @@ Our application takes the raw, messy data from hacking tools (like Nmap or Burp 
 
 When reading the code, you will see a lot of jargon. Here is your cheat sheet:
 
-- **LLM / llama-server**: A Large Language Model (like ChatGPT, but running entirely on our own local machine so we don't leak secret data to the internet). By default we use **`llama-server`** (from the PrismML llama.cpp fork) to run our model, Ternary Bonsai 27B; Ollama is also supported for other models.
+- **LLM / llama-server**: A Large Language Model (like ChatGPT, but running entirely on our own local machine so we don't leak secret data to the internet). By default we use **`llama-server`** (from upstream llama.cpp) to run our model, Gemma 4 E4B; Ollama is also supported for other models.
 - **RAG (Retrieval-Augmented Generation)**: A fancy term for "giving the AI a textbook to read before asking it a question." We feed the AI our cybersecurity policies so it can write reports that follow our specific rules.
 - **Qdrant**: A special kind of database (a "Vector Database") used for RAG. It stores text mathematically so the AI can quickly find similar paragraphs.
 - **Streamlit**: The Python framework we use to build the web interface. It turns python scripts into web apps very quickly.
